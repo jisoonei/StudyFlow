@@ -1,0 +1,81 @@
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 1rem;
+
+    /* Cream background */
+    --background: 0.975 0.015 75;
+    --foreground: 0.25 0.05 300;
+
+    /* Cards: soft white with warm tint */
+    --card: 0.99 0.008 75;
+    --card-foreground: 0.25 0.05 300;
+
+    --popover: 0.99 0.008 75;
+    --popover-foreground: 0.25 0.05 300;
+
+    /* Primary: soft pink */
+    --primary: 0.82 0.1 5;
+    --primary-foreground: 0.99 0.005 5;
+
+    /* Secondary: light lavender */
+    --secondary: 0.88 0.07 300;
+    --secondary-foreground: 0.3 0.07 300;
+
+    /* Muted: very light lavender */
+    --muted: 0.94 0.04 300;
+    --muted-foreground: 0.55 0.05 300;
+
+    /* Accent: medium lavender */
+    --accent: 0.88 0.07 300;
+    --accent-foreground: 0.3 0.07 300;
+
+    --destructive: 0.62 0.2 20;
+    --destructive-foreground: 0.99 0 0;
+
+    --border: 0.9 0.04 300;
+    --input: 0.92 0.04 300;
+    --ring: 0.76 0.09 300;
+
+    --chart-1: 0.82 0.1 5;
+    --chart-2: 0.76 0.09 300;
+    --chart-3: 0.78 0.12 50;
+    --chart-4: 0.72 0.1 200;
+    --chart-5: 0.8 0.1 130;
+
+    /* Sidebar: soft lavender */
+    --sidebar: 0.93 0.055 300;
+    --sidebar-foreground: 0.25 0.05 300;
+    --sidebar-primary: 0.82 0.1 5;
+    --sidebar-primary-foreground: 0.99 0.005 5;
+    --sidebar-accent: 0.88 0.07 300;
+    --sidebar-accent-foreground: 0.3 0.07 300;
+    --sidebar-border: 0.86 0.07 300;
+    --sidebar-ring: 0.76 0.09 300;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Nunito", sans-serif;
+  }
+}
+
+@layer utilities {
+  .cat-card {
+    @apply rounded-2xl bg-card shadow-cat border border-border;
+  }
+
+  .paw-divider::before {
+    content: "🐾";
+    @apply mx-2 text-primary opacity-60;
+  }
+}

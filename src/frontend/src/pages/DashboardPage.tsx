@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import HoverCard from "@/components/HoverCard";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, Clock, Flame } from "lucide-react";
@@ -10,12 +11,12 @@ import {
 } from "../hooks/useQueries";
 
 const MOTIVATIONAL_MESSAGES = [
-  "You're doing paw-some! Keep it up! 🐾",
-  "Every minute counts, little scholar! 📖",
-  "Meow-velous progress today! ✨",
-  "Stay focused, stay cozy! ☕",
-  "You've got this! The cat believes in you! 🐱",
-  "One step at a time, purr-fectly! 🌸",
+  "做得太棒了！继续保持！🐾",
+  "每一分钟都算数，小学霸！📖",
+  "今天的进度太喵了！✨",
+  "保持专注，保持舒适！☕",
+  "你能行！小猫都相信你！🐱",
+  "一步一步来，完美通关！🌸",
 ];
 
 interface Props {
@@ -39,12 +40,10 @@ export default function DashboardPage({ onLogSession }: Props) {
       ? Math.min(100, Math.round((todayMinutes / goalMinutes) * 100))
       : 0;
 
-  const greeting = profile?.name
-    ? `Hello, ${profile.name}! 🌸`
-    : "Hello, scholar! 🌸";
+  const greeting = profile?.name ? `你好，${profile.name}！🌸` : "你好，小学霸！🌸";
 
   return (
-    <div className="p-6 max-w-4xl mx-auto" data-ocid="dashboard.page">
+    <div className="p-6 max-w-5xl mx-auto" data-ocid="dashboard.page">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -56,92 +55,81 @@ export default function DashboardPage({ onLogSession }: Props) {
       </motion.div>
 
       {/* Mascot + CTA hero */}
-      <motion.div
+      <HoverCard
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.1 }}
-        className="bg-card rounded-3xl shadow-cat border border-border p-6 mb-6 flex items-center gap-6"
+        className="p-6 mb-6 flex items-center gap-6"
       >
         <motion.img
           src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
           alt="Study Cat"
           className="w-28 h-28 object-contain shrink-0 drop-shadow-md"
-          animate={{ y: [-4, 4, -4] }}
-          transition={{
-            duration: 3,
-            repeat: Number.POSITIVE_INFINITY,
-            ease: "easeInOut",
-          }}
+          whileHover={{ y: [0, -6, 0, 6, 0] }}
+          transition={{ duration: 0.8, ease: "easeInOut" }}
         />
         <div className="flex-1">
-          <p className="font-bold text-lg text-foreground">
-            Ready to study? 📚
-          </p>
+          <p className="font-bold text-lg text-foreground">准备好学习了吗？📚</p>
           <p className="text-sm text-muted-foreground mt-1 mb-4">
-            Log a study session and keep your streak going!
+            记录一次学习，让连续打卡不断档！
           </p>
           <Button
             onClick={onLogSession}
             className="rounded-2xl bg-primary text-primary-foreground font-bold px-6 shadow-cat-pink hover:opacity-90"
             data-ocid="dashboard.primary_button"
           >
-            ✏️ Log a Session
+            ✏️ 记录学习
           </Button>
         </div>
-      </motion.div>
+      </HoverCard>
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard
           icon={<Clock className="w-5 h-5" />}
-          label="Today"
-          value={statsLoading ? null : `${todayMinutes} min`}
+          label="今日"
+          value={statsLoading ? null : `${todayMinutes} 分钟`}
           color="#FFB7C5"
-          delay={0.15}
           ocid="dashboard.today.card"
         />
         <StatCard
           icon={<CalendarDays className="w-5 h-5" />}
-          label="This Week"
-          value={statsLoading ? null : `${weekMinutes} min`}
+          label="本周"
+          value={statsLoading ? null : `${weekMinutes} 分钟`}
           color="#C8B4E3"
-          delay={0.2}
           ocid="dashboard.week.card"
         />
         <StatCard
           icon={<Flame className="w-5 h-5" />}
-          label="Streak"
+          label="连续打卡"
           value={
-            statsLoading ? null : `${streak} ${streak === 1 ? "day" : "days"}`
+            statsLoading ? null : `${streak} ${streak === 1 ? "天" : "天"}`
           }
           color="#FFD1A9"
-          delay={0.25}
           ocid="dashboard.streak.card"
         />
       </div>
 
       {/* Daily goal progress */}
       {goalMinutes > 0 && (
-        <motion.div
+        <HoverCard
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-card rounded-3xl shadow-cat border border-border p-5"
+          className="p-5"
           data-ocid="dashboard.goal.card"
         >
           <div className="flex justify-between items-center mb-3">
-            <p className="font-bold text-foreground">🎯 Daily Goal</p>
+            <p className="font-bold text-foreground">🎯 每日目标</p>
             <span className="text-sm font-semibold text-muted-foreground">
-              {todayMinutes}/{goalMinutes} min
+              {todayMinutes}/{goalMinutes} 分钟
             </span>
           </div>
           <Progress value={progressPct} className="h-3 rounded-full" />
           <p className="text-xs text-muted-foreground mt-2">
             {progressPct >= 100
-              ? "🎉 Goal achieved! You're amazing!"
-              : `${progressPct}% complete — keep going! 💪`}
+              ? "🎉 目标达成！你太棒了！"
+              : `已完成 ${progressPct}% —— 继续加油！💪`}
           </p>
-        </motion.div>
+        </HoverCard>
       )}
     </div>
   );
@@ -152,22 +140,19 @@ function StatCard({
   label,
   value,
   color,
-  delay,
   ocid,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string | null;
   color: string;
-  delay: number;
   ocid: string;
 }) {
   return (
-    <motion.div
+    <HoverCard
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-      className="bg-card rounded-3xl shadow-cat border border-border p-5"
+      className="p-5"
       data-ocid={ocid}
     >
       <div
@@ -176,12 +161,12 @@ function StatCard({
       >
         {icon}
       </div>
-      <p className="text-2xl font-extrabold text-foreground">
+      <div className="text-2xl font-extrabold text-foreground">
         {value === null ? <Skeleton className="h-7 w-20" /> : value}
-      </p>
+      </div>
       <p className="text-sm text-muted-foreground mt-0.5 font-semibold">
         {label}
       </p>
-    </motion.div>
+    </HoverCard>
   );
 }

@@ -61,6 +61,17 @@ export type InternetIdentityContext = {
 const ONE_HOUR_IN_NANOSECONDS = BigInt(3_600_000_000_000);
 const DEFAULT_IDENTITY_PROVIDER = process.env.II_URL;
 
+// Mock mode: skip Internet Identity entirely and use a fake identity.
+// Enabled via VITE_USE_MOCK=true (see src/mocks/backend.ts).
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+
+const MOCK_IDENTITY = {
+  getPrincipal: () => ({
+    toString: () => "mock-user-principal",
+    isAnonymous: () => false,
+  }),
+} as unknown as Identity;
+
 type ProviderValue = InternetIdentityContext;
 const InternetIdentityReactContext = createContext<ProviderValue | undefined>(
   undefined,
@@ -233,6 +244,13 @@ export function InternetIdentityProvider({
 
   useEffect(() => {
     let cancelled = false;
+    if (USE_MOCK) {
+      setIdentity(MOCK_IDENTITY);
+      setStatus("success");
+      return () => {
+        cancelled = true;
+      };
+    }
     void (async () => {
       try {
         setStatus("initializing");

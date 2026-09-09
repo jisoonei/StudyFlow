@@ -41,18 +41,18 @@ export default function ProfileSetup({ open }: Props) {
             />
           </div>
           <DialogTitle className="text-xl font-bold text-foreground">
-            What's your name? 🐱
+            你叫什么名字呀？🐱
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Let's set up your study space!
+            一起布置你的学习小窝吧！
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-2">
           <div className="space-y-1.5">
-            <Label htmlFor="profile-name">Your name</Label>
+            <Label htmlFor="profile-name">你的名字</Label>
             <Input
               id="profile-name"
-              placeholder="e.g. Sakura"
+              placeholder="例如：小樱"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="rounded-xl"
@@ -68,10 +68,10 @@ export default function ProfileSetup({ open }: Props) {
           >
             {saveProfile.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Setting up...
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 设置中...
               </>
             ) : (
-              "Let's Study! 🎀"
+              "开始学习！🎀"
             )}
           </Button>
         </form>

@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
 type Day = (typeof DAYS)[number];
 
 interface Reminder {
@@ -35,18 +35,18 @@ function saveReminders(reminders: Reminder[]) {
 }
 
 const DAY_INDEX: Record<Day, number> = {
-  Mon: 1,
-  Tue: 2,
-  Wed: 3,
-  Thu: 4,
-  Fri: 5,
-  Sat: 6,
-  Sun: 0,
+  周一: 1,
+  周二: 2,
+  周三: 3,
+  周四: 4,
+  周五: 5,
+  周六: 6,
+  周日: 0,
 };
 
 function getCurrentDayName(): Day {
   const idx = new Date().getDay();
-  return (DAYS.find((d) => DAY_INDEX[d] === idx) ?? "Mon") as Day;
+  return (DAYS.find((d) => DAY_INDEX[d] === idx) ?? "周一") as Day;
 }
 
 function getCurrentTime(): string {
@@ -58,7 +58,7 @@ export default function RemindersPage() {
   const [reminders, setReminders] = useState<Reminder[]>(loadReminders);
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("09:00");
-  const [days, setDays] = useState<Day[]>(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+  const [days, setDays] = useState<Day[]>(["周一", "周二", "周三", "周四", "周五"]);
   const [message, setMessage] = useState("");
   const firedRef = useRef<Set<string>>(new Set());
 
@@ -80,7 +80,7 @@ export default function RemindersPage() {
         if (firedRef.current.has(key)) continue;
         firedRef.current.add(key);
         toast(`🔔 ${r.title}`, {
-          description: r.message || "Time for your scheduled reminder!",
+          description: r.message || "你安排的提醒时间到啦！",
           duration: 8000,
         });
       }
@@ -92,11 +92,11 @@ export default function RemindersPage() {
 
   const addReminder = () => {
     if (!title.trim()) {
-      toast.error("Please enter a title! 🐾");
+      toast.error("请输入标题！🐾");
       return;
     }
     if (days.length === 0) {
-      toast.error("Select at least one day! 📅");
+      toast.error("请至少选择一天！📅");
       return;
     }
     const r: Reminder = {
@@ -110,9 +110,9 @@ export default function RemindersPage() {
     persist([...reminders, r]);
     setTitle("");
     setTime("09:00");
-    setDays(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+    setDays(["周一", "周二", "周三", "周四", "周五"]);
     setMessage("");
-    toast.success("Reminder set! 🔔");
+    toast.success("提醒已设置！🔔");
   };
 
   const toggleDay = (d: Day) => {
@@ -129,7 +129,7 @@ export default function RemindersPage() {
 
   const deleteReminder = (id: string) => {
     persist(reminders.filter((r) => r.id !== id));
-    toast.success("Reminder removed 🗑️");
+    toast.success("提醒已删除 🗑️");
   };
 
   return (
@@ -140,10 +140,10 @@ export default function RemindersPage() {
         className="mb-6"
       >
         <h1 className="text-3xl font-extrabold text-foreground">
-          Reminders 🔔
+          提醒 🔔
         </h1>
         <p className="text-muted-foreground mt-1">
-          Let your study cat nudge you at the right time!
+          让学习小猫在合适的时间轻轻提醒你！
         </p>
       </motion.div>
 
@@ -154,24 +154,24 @@ export default function RemindersPage() {
         transition={{ delay: 0.05 }}
         className="bg-card rounded-3xl border border-border p-5 mb-6 space-y-4"
       >
-        <p className="font-bold text-foreground">✨ New Reminder</p>
+        <p className="font-bold text-foreground">✨ 新建提醒</p>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label className="text-xs font-bold text-muted-foreground mb-1 block">
-              Title
+              标题
             </Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Daily math review"
+              placeholder="例如：每日数学复习"
               className="rounded-2xl"
               data-ocid="reminders.title.input"
             />
           </div>
           <div>
             <Label className="text-xs font-bold text-muted-foreground mb-1 block">
-              Time
+              时间
             </Label>
             <Input
               type="time"
@@ -185,7 +185,7 @@ export default function RemindersPage() {
 
         <div>
           <Label className="text-xs font-bold text-muted-foreground mb-2 block">
-            Days
+            星期
           </Label>
           <div className="flex gap-2 flex-wrap">
             {DAYS.map((d) => (
@@ -193,7 +193,7 @@ export default function RemindersPage() {
                 key={d}
                 type="button"
                 onClick={() => toggleDay(d)}
-                data-ocid={`reminders.day.${d.toLowerCase()}.toggle`}
+                data-ocid={`reminders.day.${d}.toggle`}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   days.includes(d)
                     ? "bg-primary text-primary-foreground"
@@ -208,12 +208,12 @@ export default function RemindersPage() {
 
         <div>
           <Label className="text-xs font-bold text-muted-foreground mb-1 block">
-            Message (optional)
+            留言（可选）
           </Label>
           <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Optional note to yourself... 🐱"
+            placeholder="给自己留句话... 🐱"
             className="rounded-2xl resize-none"
             rows={2}
             data-ocid="reminders.message.textarea"
@@ -225,14 +225,14 @@ export default function RemindersPage() {
           className="rounded-2xl w-full font-bold shadow-cat-pink"
           data-ocid="reminders.add.button"
         >
-          <Plus className="w-4 h-4 mr-2" /> Set Reminder
+          <Plus className="w-4 h-4 mr-2" /> 设置提醒
         </Button>
       </motion.div>
 
       {/* Reminders list */}
       <div className="space-y-3">
         <p className="font-bold text-foreground text-sm">
-          {reminders.length > 0 ? `Your Reminders (${reminders.length})` : ""}
+          {reminders.length > 0 ? `我的提醒（${reminders.length}）` : ""}
         </p>
 
         <AnimatePresence>
@@ -245,9 +245,9 @@ export default function RemindersPage() {
               data-ocid="reminders.empty_state"
             >
               <p className="text-5xl mb-3">😺</p>
-              <p className="font-bold text-foreground">No reminders yet!</p>
+              <p className="font-bold text-foreground">还没有提醒！</p>
               <p className="text-sm text-muted-foreground mt-1">
-                Your cat is napping... set a reminder to wake them up! 🌸
+                你的小猫在打盹... 设置一个提醒叫醒它吧！🌸
               </p>
             </motion.div>
           )}
@@ -258,7 +258,8 @@ export default function RemindersPage() {
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 10 }}
-              transition={{ delay: i * 0.05 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+              whileHover={{ y: -3, scale: 1.015, boxShadow: "0 12px 32px -12px rgba(244,114,182,0.55)" }}
               data-ocid={`reminders.item.${i + 1}`}
               className={`bg-card rounded-2xl border p-4 flex items-start gap-3 transition-opacity ${
                 r.enabled ? "border-border" : "border-border opacity-50"

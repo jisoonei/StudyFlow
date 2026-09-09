@@ -1,0 +1,30 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+dist/
+build/
+*.tsbuildinfo
+
+# 本地环境变量（含密钥的不要提交；.env 仅含 VITE_USE_MOCK 开关，可提交）
+.env.local
+.env.*.local
+
+# 日志与缓存
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.cache/
+.vite/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ICP / Motoko 本地产物
+.dfx/
+dfx/

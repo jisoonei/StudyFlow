@@ -24,9 +24,9 @@ export default function GoalsPage() {
     if (!val || val <= 0) return;
     try {
       await setGoal.mutateAsync(BigInt(Math.round(val)));
-      toast.success("Goal updated! Keep it up! 🎯");
+      toast.success("目标已更新！继续保持！🎯");
     } catch {
-      toast.error("Failed to update goal");
+      toast.error("更新目标失败");
     }
   };
 
@@ -37,10 +37,8 @@ export default function GoalsPage() {
         animate={{ opacity: 1, y: 0 }}
         className="mb-8"
       >
-        <h1 className="text-3xl font-extrabold text-foreground">Goals 🎯</h1>
-        <p className="text-muted-foreground mt-1">
-          Set your daily study target
-        </p>
+        <h1 className="text-3xl font-extrabold text-foreground">目标 🎯</h1>
+        <p className="text-muted-foreground mt-1">设定你每天的学习目标</p>
       </motion.div>
 
       <motion.div
@@ -57,12 +55,12 @@ export default function GoalsPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">
-                Current Goal
+                当前目标
               </p>
               <p className="text-2xl font-extrabold text-foreground">
                 {Number(goal.dailyMinutes)}{" "}
                 <span className="text-sm font-semibold text-muted-foreground">
-                  min/day
+                  分钟/天
                 </span>
               </p>
             </div>
@@ -72,22 +70,22 @@ export default function GoalsPage() {
         {!isLoading && !goal && (
           <div className="text-center py-4 mb-6">
             <p className="text-muted-foreground font-semibold">
-              No goal set yet 🐱
+              还没有设置目标 🐱
             </p>
             <p className="text-sm text-muted-foreground mt-1">
-              Set a daily study goal to track your progress!
+              设定每日学习目标，跟踪你的进度吧！
             </p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="goal-minutes">Daily goal (minutes)</Label>
+            <Label htmlFor="goal-minutes">每日目标（分钟）</Label>
             <Input
               id="goal-minutes"
               type="number"
               min="1"
-              placeholder="e.g. 120"
+              placeholder="例如：120"
               value={minutes}
               onChange={(e) => setMinutes(e.target.value)}
               className="rounded-xl"
@@ -104,7 +102,7 @@ export default function GoalsPage() {
                 onClick={() => setMinutes(m.toString())}
                 className="px-3 py-1.5 rounded-xl text-sm font-semibold border border-border bg-muted hover:bg-secondary transition-colors"
               >
-                {m} min
+                {m} 分钟
               </button>
             ))}
           </div>
@@ -118,12 +116,12 @@ export default function GoalsPage() {
             {setGoal.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
+                保存中...
               </>
             ) : goal ? (
-              "Update Goal 🎯"
+              "更新目标 🎯"
             ) : (
-              "Set Goal 🎯"
+              "设定目标 🎯"
             )}
           </Button>
         </form>
@@ -133,22 +131,23 @@ export default function GoalsPage() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
+        transition={{ type: "spring", stiffness: 300, damping: 22 }}
+        whileHover={{ y: -3, scale: 1.015, boxShadow: "0 12px 32px -12px rgba(244,114,182,0.55)" }}
         className="mt-5 bg-card rounded-3xl shadow-cat border border-border p-5"
       >
-        <p className="font-bold text-foreground mb-3">🌸 Study Tips</p>
+        <p className="font-bold text-foreground mb-3">🌸 学习小贴士</p>
         <ul className="space-y-2 text-sm text-muted-foreground">
           <li>
-            🐾 <span>Start with 25-minute Pomodoro sessions</span>
+            🐾 <span>先从 25 分钟的番茄钟开始</span>
           </li>
           <li>
-            🐾 <span>Take 5-minute breaks every 30 minutes</span>
+            🐾 <span>每 30 分钟休息 5 分钟</span>
           </li>
           <li>
-            🐾 <span>Aim for consistency over intensity</span>
+            🐾 <span>追求坚持，而不是一时的高强度</span>
           </li>
           <li>
-            🐾 <span>Even 15 minutes a day builds great habits!</span>
+            🐾 <span>哪怕每天 15 分钟，也能养成好习惯！</span>
           </li>
         </ul>
       </motion.div>

@@ -30,36 +30,30 @@ export default function LoginPage() {
         className="bg-card rounded-3xl shadow-cat border border-border p-10 max-w-sm w-full text-center"
       >
         {/* Cat mascot */}
-        <motion.div
-          animate={{ y: [-6, 6, -6] }}
-          transition={{
-            duration: 3,
-            repeat: Number.POSITIVE_INFINITY,
-            ease: "easeInOut",
-          }}
-          className="flex justify-center mb-5"
-        >
-          <img
+        <div className="flex justify-center mb-5">
+          <motion.img
             src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
             alt="Study Cat Mascot"
             className="w-36 h-36 object-contain drop-shadow-lg"
+            whileHover={{ y: [0, -6, 0, 6, 0] }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
           />
-        </motion.div>
+        </div>
 
         <h1 className="text-3xl font-extrabold text-foreground mb-2 tracking-tight">
           StudyNeko 🎀
         </h1>
         <p className="text-muted-foreground text-sm mb-8 leading-relaxed">
-          Your cozy study companion~
+          你的温馨学习伙伴~
           <br />
-          Track sessions, build streaks, stay focused! ✨
+          记录学习、养成打卡习惯、保持专注！✨
         </p>
 
         {/* Cat ear divider */}
         <div className="flex items-center justify-center gap-3 mb-7">
           <CatEarSVG />
           <span className="text-xs text-muted-foreground font-semibold uppercase tracking-widest">
-            Sign in to start
+            登录后开始
           </span>
           <CatEarSVG flip />
         </div>
@@ -73,15 +67,15 @@ export default function LoginPage() {
           {isLoggingIn ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Connecting...
+              连接中...
             </>
           ) : (
-            "🐱 Let's Study!"
+            "🐱 开始学习！"
           )}
         </Button>
 
         <p className="text-xs text-muted-foreground mt-5 opacity-70">
-          Powered by Internet Identity — secure & private
+          由 Internet Identity 提供支持——安全又私密
         </p>
       </motion.div>
     </div>

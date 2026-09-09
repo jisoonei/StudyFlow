@@ -38,12 +38,12 @@ export default function LogSessionPage({ onSuccess }: Props) {
         notes: notes.trim() || null,
       });
       setSubmitted(true);
-      toast.success("Session logged! Great work! 🎉");
+      toast.success("已记录学习！干得漂亮！🎉");
       setTimeout(() => {
         onSuccess();
       }, 1500);
     } catch {
-      toast.error("Failed to log session");
+      toast.error("记录学习失败");
     }
   };
 
@@ -60,10 +60,10 @@ export default function LogSessionPage({ onSuccess }: Props) {
         >
           <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
           <h2 className="text-2xl font-extrabold text-foreground">
-            Logged! 🎉
+            已记录！🎉
           </h2>
           <p className="text-muted-foreground mt-2">
-            Paw-some work today! Keep it up~ 🐾
+            今天学得真棒！继续保持~ 🐾
           </p>
         </motion.div>
       </div>
@@ -78,26 +78,27 @@ export default function LogSessionPage({ onSuccess }: Props) {
         className="mb-8"
       >
         <h1 className="text-3xl font-extrabold text-foreground">
-          Log Session ✏️
+          记录学习 ✏️
         </h1>
-        <p className="text-muted-foreground mt-1">Record your study time</p>
+        <p className="text-muted-foreground mt-1">记录你的学习时间</p>
       </motion.div>
 
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
+        transition={{ type: "spring", stiffness: 300, damping: 22 }}
+        whileHover={{ y: -3, scale: 1.015, boxShadow: "0 12px 32px -12px rgba(244,114,182,0.55)" }}
         className="bg-card rounded-3xl shadow-cat border border-border p-6"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5">
-            <Label>Subject</Label>
+            <Label>科目</Label>
             <Select value={subjectId} onValueChange={setSubjectId}>
               <SelectTrigger
                 className="rounded-xl"
                 data-ocid="log_session.select"
               >
-                <SelectValue placeholder="Pick a subject..." />
+                <SelectValue placeholder="选择一个科目..." />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
                 {subjects?.map((s) => (
@@ -113,7 +114,7 @@ export default function LogSessionPage({ onSuccess }: Props) {
                 ))}
                 {(!subjects || subjects.length === 0) && (
                   <SelectItem value="_" disabled>
-                    No subjects yet — add one first!
+                    还没有科目——先添加一个吧！
                   </SelectItem>
                 )}
               </SelectContent>
@@ -121,12 +122,12 @@ export default function LogSessionPage({ onSuccess }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="duration">Duration (minutes)</Label>
+            <Label htmlFor="duration">时长（分钟）</Label>
             <Input
               id="duration"
               type="number"
               min="1"
-              placeholder="e.g. 45"
+              placeholder="例如：45"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               className="rounded-xl"
@@ -135,10 +136,10 @@ export default function LogSessionPage({ onSuccess }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">备注（可选）</Label>
             <Textarea
               id="notes"
-              placeholder="What did you study? Any reflections..."
+              placeholder="学了什么？有什么心得..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="rounded-xl resize-none"
@@ -161,10 +162,10 @@ export default function LogSessionPage({ onSuccess }: Props) {
             {addSession.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Logging...
+                记录中...
               </>
             ) : (
-              "Log Session 🐾"
+              "记录学习 🐾"
             )}
           </Button>
         </form>

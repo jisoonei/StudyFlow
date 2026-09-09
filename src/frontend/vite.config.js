@@ -14,6 +14,7 @@ process.env.STORAGE_GATEWAY_URL =
 
 export default defineConfig({
   logLevel: "error",
+  publicDir: fileURLToPath(new URL("../../frontend/public", import.meta.url)),
   build: {
     emptyOutDir: true,
     sourcemap: false,

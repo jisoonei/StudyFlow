@@ -52,22 +52,22 @@ export default function SubjectsPage() {
         : null;
     try {
       await addSubject.mutateAsync({ name: name.trim(), color, dailyGoal });
-      toast.success(`"${name.trim()}" added! 📚`);
+      toast.success(`已添加「${name.trim()}」📚`);
       setName("");
       setGoalStr("");
       setColor(PRESET_COLORS[0]);
       setOpen(false);
     } catch {
-      toast.error("Failed to add subject");
+      toast.error("添加科目失败");
     }
   };
 
   const handleDelete = async (subject: Subject) => {
     try {
       await deleteSubject.mutateAsync(subject.id);
-      toast.success(`"${subject.name}" removed`);
+      toast.success(`已删除「${subject.name}」`);
     } catch {
-      toast.error("Failed to delete subject");
+      toast.error("删除科目失败");
     }
   };
 
@@ -76,11 +76,9 @@ export default function SubjectsPage() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-extrabold text-foreground">
-            My Subjects 📚
+            我的科目 📚
           </h1>
-          <p className="text-muted-foreground mt-1">
-            Organize your study topics
-          </p>
+          <p className="text-muted-foreground mt-1">整理你的学习主题</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -88,7 +86,7 @@ export default function SubjectsPage() {
               className="rounded-2xl bg-primary text-primary-foreground font-bold shadow-cat-pink hover:opacity-90"
               data-ocid="subjects.open_modal_button"
             >
-              <Plus className="w-4 h-4 mr-1" /> Add Subject
+              <Plus className="w-4 h-4 mr-1" /> 添加科目
             </Button>
           </DialogTrigger>
           <DialogContent
@@ -97,14 +95,14 @@ export default function SubjectsPage() {
           >
             <DialogHeader>
               <DialogTitle className="font-extrabold">
-                New Subject 🌸
+                新建科目 🌸
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleAdd} className="space-y-4 mt-2">
               <div className="space-y-1.5">
-                <Label>Subject name</Label>
+                <Label>科目名称</Label>
                 <Input
-                  placeholder="e.g. Mathematics"
+                  placeholder="例如：数学"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="rounded-xl"
@@ -113,7 +111,7 @@ export default function SubjectsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Color tag</Label>
+                <Label>颜色标签</Label>
                 <div className="flex flex-wrap gap-2">
                   {PRESET_COLORS.map((c) => (
                     <button
@@ -132,11 +130,11 @@ export default function SubjectsPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Daily goal (minutes, optional)</Label>
+                <Label>每日目标（分钟，可选）</Label>
                 <Input
                   type="number"
                   min="1"
-                  placeholder="e.g. 60"
+                  placeholder="例如：60"
                   value={goalStr}
                   onChange={(e) => setGoalStr(e.target.value)}
                   className="rounded-xl"
@@ -151,7 +149,7 @@ export default function SubjectsPage() {
                   onClick={() => setOpen(false)}
                   data-ocid="subjects.cancel_button"
                 >
-                  Cancel
+                  取消
                 </Button>
                 <Button
                   type="submit"
@@ -162,10 +160,10 @@ export default function SubjectsPage() {
                   {addSubject.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Adding...
+                      添加中...
                     </>
                   ) : (
-                    "Add 🌸"
+                    "添加 🌸"
                   )}
                 </Button>
               </div>
@@ -189,10 +187,10 @@ export default function SubjectsPage() {
         >
           <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
           <p className="text-muted-foreground font-semibold">
-            No subjects yet!
+            还没有科目哦！
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            Add your first subject to start tracking 🐱
+            添加你的第一个科目，开始记录学习吧 🐱
           </p>
         </motion.div>
       ) : (
@@ -204,7 +202,8 @@ export default function SubjectsPage() {
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
-                transition={{ delay: idx * 0.05 }}
+                transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                whileHover={{ y: -3, scale: 1.015, boxShadow: "0 12px 32px -12px rgba(244,114,182,0.55)" }}
                 className="bg-card rounded-2xl shadow-cat border border-border p-4 flex items-center gap-4"
                 data-ocid={`subjects.item.${idx + 1}`}
               >
@@ -219,7 +218,7 @@ export default function SubjectsPage() {
                   {subject.dailyGoal !== undefined &&
                     subject.dailyGoal !== null && (
                       <p className="text-xs text-muted-foreground">
-                        🎯 Goal: {Number(subject.dailyGoal)} min/day
+                        🎯 目标：每天 {Number(subject.dailyGoal)} 分钟
                       </p>
                     )}
                 </div>

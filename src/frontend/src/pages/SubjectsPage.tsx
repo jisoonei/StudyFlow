@@ -1,3 +1,13 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,10 +23,11 @@ import { BookOpen, Loader2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Subject } from "../backend.d";
+import type { Subject } from "../api/types";
 import {
   useAddSubject,
   useDeleteSubject,
+  useGetSessions,
   useGetSubjects,
 } from "../hooks/useQueries";
 
@@ -35,6 +46,7 @@ const PRESET_COLORS = [
 
 export default function SubjectsPage() {
   const { data: subjects, isLoading } = useGetSubjects();
+  const { data: sessions } = useGetSessions();
   const addSubject = useAddSubject();
   const deleteSubject = useDeleteSubject();
 
@@ -42,14 +54,16 @@ export default function SubjectsPage() {
   const [name, setName] = useState("");
   const [color, setColor] = useState(PRESET_COLORS[0]);
   const [goalStr, setGoalStr] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<Subject | null>(null);
+
+  const sessionCountFor = (subjectId: Subject["id"]) =>
+    (sessions ?? []).filter((s) => s.subjectId === subjectId).length;
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     const dailyGoal =
-      goalStr && Number(goalStr) > 0
-        ? BigInt(Math.round(Number(goalStr)))
-        : null;
+      goalStr && Number(goalStr) > 0 ? Math.round(Number(goalStr)) : null;
     try {
       await addSubject.mutateAsync({ name: name.trim(), color, dailyGoal });
       toast.success(`已添加「${name.trim()}」📚`);
@@ -62,12 +76,20 @@ export default function SubjectsPage() {
     }
   };
 
-  const handleDelete = async (subject: Subject) => {
+  const handleDelete = (subject: Subject) => {
+    setPendingDelete(subject);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const target = pendingDelete;
     try {
-      await deleteSubject.mutateAsync(subject.id);
-      toast.success(`已删除「${subject.name}」`);
+      await deleteSubject.mutateAsync(target.id);
+      toast.success(`已删除「${target.name}」`);
     } catch {
       toast.error("删除科目失败");
+    } finally {
+      setPendingDelete(null);
     }
   };
 
@@ -236,6 +258,40 @@ export default function SubjectsPage() {
           </AnimatePresence>
         </ul>
       )}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+      >
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除「{pendingDelete?.name}」？</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete &&
+              sessionCountFor(pendingDelete.id) > 0 ? (
+                <>
+                  该科目下还有{" "}
+                  <span className="font-semibold text-foreground">
+                    {sessionCountFor(pendingDelete.id)}
+                  </span>{" "}
+                  条学习记录。删除后，这些记录会变成「未知」科目，但学习时长不会丢失。
+                </>
+              ) : (
+                "删除后无法恢复。"
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="rounded-xl bg-destructive text-destructive-foreground hover:opacity-90"
+            >
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

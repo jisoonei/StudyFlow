@@ -1,0 +1,123 @@
+// API 客户端：按 VITE_USE_MOCK 在「内存 Mock」与「FastAPI 后端」之间切换。
+import { getToken, notifyUnauthorized } from "../lib/authToken";
+import { mockApi } from "./mock";
+import type {
+  Api,
+  AuthResult,
+  Goal,
+  Session,
+  Stats,
+  Subject,
+  Task,
+  TaskCollection,
+  TaskInput,
+  TaskPatch,
+  TaskStatus,
+  UserProfile,
+} from "./types";
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken();
+  const res = await fetch(`/api${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    ...init,
+  });
+  if (res.status === 401) {
+    notifyUnauthorized();
+    throw new Error("登录已过期，请重新登录");
+  }
+  if (!res.ok) {
+    let detail = `API ${init?.method ?? "GET"} ${path} -> ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.detail) detail = String(body.detail);
+    } catch {
+      // 忽略：用默认信息
+    }
+    throw new Error(detail);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+const httpApi: Api = {
+  // 认证
+  login: (username, password) =>
+    request<AuthResult>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+  register: (username, password) =>
+    request<AuthResult>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+  me: () => request<{ username: string }>("/auth/me"),
+
+  // 学习计划
+  getTasks: (status?: TaskStatus) =>
+    request<Task[]>(`/tasks${status ? `?status=${status}` : ""}`),
+  createTask: (input: TaskInput) =>
+    request<number>("/tasks", { method: "POST", body: JSON.stringify(input) }),
+  updateTask: (taskId, patch: TaskPatch) =>
+    request<Task>(`/tasks/${taskId}`, {
+      method: "PUT",
+      body: JSON.stringify(patch),
+    }),
+  deleteTask: (taskId) => request<void>(`/tasks/${taskId}`, { method: "DELETE" }),
+  completeTask: (taskId, actualSeconds) =>
+    request<Task>(`/tasks/${taskId}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ actualSeconds }),
+    }),
+
+  listCollections: () => request<TaskCollection[]>("/collections"),
+  createCollection: (name) =>
+    request<number>("/collections", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  renameCollection: (collectionId, name) =>
+    request<TaskCollection>(`/collections/${collectionId}`, {
+      method: "PUT",
+      body: JSON.stringify({ name }),
+    }),
+  deleteCollection: (collectionId) =>
+    request<void>(`/collections/${collectionId}`, { method: "DELETE" }),
+
+  // 学习记录
+  addSession: (subjectId, duration, notes) =>
+    request<number>("/sessions", {
+      method: "POST",
+      body: JSON.stringify({ subjectId, duration, notes }),
+    }),
+  getSessions: () => request<Session[]>("/sessions"),
+  deleteSession: (sessionId) =>
+    request<void>(`/sessions/${sessionId}`, { method: "DELETE" }),
+
+  // 旧接口
+  addSubject: (name, color, dailyGoal) =>
+    request<number>("/subjects", {
+      method: "POST",
+      body: JSON.stringify({ name, color, dailyGoal }),
+    }),
+  getSubjects: () => request<Subject[]>("/subjects"),
+  deleteSubject: (subjectId) =>
+    request<void>(`/subjects/${subjectId}`, { method: "DELETE" }),
+
+  setGoal: (dailyMinutes) =>
+    request<void>("/goal", { method: "PUT", body: JSON.stringify({ dailyMinutes }) }),
+  getGoal: () => request<Goal | null>("/goal"),
+
+  getProfile: () => request<UserProfile | null>("/profile"),
+  saveProfile: (input) =>
+    request<void>("/profile", { method: "PUT", body: JSON.stringify(input) }),
+  getStats: () => request<Stats>("/stats"),
+};
+
+export const api: Api = USE_MOCK ? mockApi : httpApi;

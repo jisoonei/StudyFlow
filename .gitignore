@@ -28,3 +28,9 @@ Thumbs.db
 # ICP / Motoko 本地产物
 .dfx/
 dfx/
+
+# Python 后端
+__pycache__/
+*.pyc
+backend/app/*.db
+backend/app/*.db-journal

@@ -3,21 +3,20 @@ import { Toaster } from "@/components/ui/sonner";
 import { useState } from "react";
 import Layout, { type Page } from "./components/Layout";
 import ProfileSetup from "./components/ProfileSetup";
-import { useInternetIdentity } from "./hooks/useInternetIdentity";
+import ReminderWatcher from "./components/ReminderWatcher";
+import { useAuth } from "./hooks/useAuth";
 import { useGetCallerUserProfile } from "./hooks/useQueries";
 import DashboardPage from "./pages/DashboardPage";
-import GoalsPage from "./pages/GoalsPage";
+import FocusPage from "./pages/FocusPage";
 import HistoryPage from "./pages/HistoryPage";
-import LogSessionPage from "./pages/LogSessionPage";
 import LoginPage from "./pages/LoginPage";
-import PomodoroPage from "./pages/PomodoroPage";
+import PlanPage from "./pages/PlanPage";
 import RemindersPage from "./pages/RemindersPage";
 import StudyTipsPage from "./pages/StudyTipsPage";
-import SubjectsPage from "./pages/SubjectsPage";
 
 export default function App() {
-  const { identity, isInitializing } = useInternetIdentity();
-  const isAuthenticated = !!identity;
+  const { token, isInitializing } = useAuth();
+  const isAuthenticated = !!token;
 
   const {
     data: profile,
@@ -58,23 +57,19 @@ export default function App() {
   const renderPage = () => {
     switch (currentPage) {
       case "dashboard":
-        return <DashboardPage onLogSession={() => setCurrentPage("log")} />;
-      case "subjects":
-        return <SubjectsPage />;
-      case "log":
-        return <LogSessionPage onSuccess={() => setCurrentPage("dashboard")} />;
+        return <DashboardPage onStartPlan={() => setCurrentPage("plan")} onStartFocus={() => setCurrentPage("focus")} />;
+      case "plan":
+        return <PlanPage />;
       case "history":
         return <HistoryPage />;
-      case "goals":
-        return <GoalsPage />;
-      case "pomodoro":
-        return <PomodoroPage />;
+      case "focus":
+        return <FocusPage />;
       case "reminders":
         return <RemindersPage />;
       case "study-tips":
         return <StudyTipsPage />;
       default:
-        return <DashboardPage onLogSession={() => setCurrentPage("log")} />;
+        return <DashboardPage onStartPlan={() => setCurrentPage("plan")} onStartFocus={() => setCurrentPage("focus")} />;
     }
   };
 
@@ -84,6 +79,7 @@ export default function App() {
         {renderPage()}
       </Layout>
       <ProfileSetup open={showProfileSetup} />
+      <ReminderWatcher />
       <Toaster />
     </>
   );

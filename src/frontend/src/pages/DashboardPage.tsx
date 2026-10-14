@@ -1,13 +1,12 @@
 import { Button } from "@/components/ui/button";
 import HoverCard from "@/components/HoverCard";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, Clock, Flame } from "lucide-react";
 import { motion } from "motion/react";
 import {
   useGetCallerUserProfile,
   useGetCurrentStats,
-  useGetGoal,
+  useGetTasks,
 } from "../hooks/useQueries";
 
 const MOTIVATIONAL_MESSAGES = [
@@ -20,12 +19,13 @@ const MOTIVATIONAL_MESSAGES = [
 ];
 
 interface Props {
-  onLogSession: () => void;
+  onStartPlan: () => void;
+  onStartFocus: () => void;
 }
 
-export default function DashboardPage({ onLogSession }: Props) {
+export default function DashboardPage({ onStartPlan, onStartFocus }: Props) {
   const { data: stats, isLoading: statsLoading } = useGetCurrentStats();
-  const { data: goal } = useGetGoal();
+  const { data: todoTasks } = useGetTasks("todo");
   const { data: profile } = useGetCallerUserProfile();
 
   const msgIndex = new Date().getDate() % MOTIVATIONAL_MESSAGES.length;
@@ -34,16 +34,17 @@ export default function DashboardPage({ onLogSession }: Props) {
   const todayMinutes = stats ? Number(stats.totalToday) : 0;
   const weekMinutes = stats ? Number(stats.totalWeek) : 0;
   const streak = stats ? Number(stats.streak) : 0;
-  const goalMinutes = goal ? Number(goal.dailyMinutes) : 0;
-  const progressPct =
-    goalMinutes > 0
-      ? Math.min(100, Math.round((todayMinutes / goalMinutes) * 100))
-      : 0;
+  const todoCount = todoTasks?.length ?? 0;
 
   const greeting = profile?.name ? `你好，${profile.name}！🌸` : "你好，小学霸！🌸";
+  const todayLabel = new Date().toLocaleDateString("zh-CN", {
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  });
 
   return (
-    <div className="p-6 max-w-5xl mx-auto" data-ocid="dashboard.page">
+    <div className="p-6 w-full" data-ocid="dashboard.page">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -51,34 +52,46 @@ export default function DashboardPage({ onLogSession }: Props) {
         className="mb-8"
       >
         <h1 className="text-3xl font-extrabold text-foreground">{greeting}</h1>
-        <p className="text-muted-foreground mt-1">{message}</p>
+        <p className="text-muted-foreground mt-1">
+          {todayLabel} · {message}
+        </p>
       </motion.div>
 
       {/* Mascot + CTA hero */}
       <HoverCard
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="p-6 mb-6 flex items-center gap-6"
+        className="p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
       >
         <motion.img
           src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
           alt="Study Cat"
-          className="w-28 h-28 object-contain shrink-0 drop-shadow-md"
+          className="w-40 h-40 object-contain shrink-0 drop-shadow-md"
           whileHover={{ y: [0, -6, 0, 6, 0] }}
           transition={{ duration: 0.8, ease: "easeInOut" }}
         />
         <div className="flex-1">
-          <p className="font-bold text-lg text-foreground">准备好学习了吗？📚</p>
+          <p className="font-bold text-xl text-foreground">准备好学习了吗？📚</p>
           <p className="text-sm text-muted-foreground mt-1 mb-4">
             记录一次学习，让连续打卡不断档！
           </p>
-          <Button
-            onClick={onLogSession}
-            className="rounded-2xl bg-primary text-primary-foreground font-bold px-6 shadow-cat-pink hover:opacity-90"
-            data-ocid="dashboard.primary_button"
-          >
-            ✏️ 记录学习
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              onClick={onStartPlan}
+              className="rounded-2xl bg-primary text-primary-foreground font-bold px-6 shadow-cat-pink hover:opacity-90"
+              data-ocid="dashboard.primary_button"
+            >
+              去学习计划
+            </Button>
+            <Button
+              onClick={onStartFocus}
+              variant="outline"
+              className="rounded-2xl font-bold px-6"
+              data-ocid="dashboard.focus_button"
+            >
+              开始专注
+            </Button>
+          </div>
         </div>
       </HoverCard>
 
@@ -109,25 +122,22 @@ export default function DashboardPage({ onLogSession }: Props) {
         />
       </div>
 
-      {/* Daily goal progress */}
-      {goalMinutes > 0 && (
+      {/* Today's plan */}
+      {todoCount > 0 && (
         <HoverCard
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="p-5"
-          data-ocid="dashboard.goal.card"
+          data-ocid="dashboard.plan.card"
         >
           <div className="flex justify-between items-center mb-3">
-            <p className="font-bold text-foreground">🎯 每日目标</p>
+            <p className="font-bold text-foreground">今天的学习计划</p>
             <span className="text-sm font-semibold text-muted-foreground">
-              {todayMinutes}/{goalMinutes} 分钟
+              {todoCount} 项待办
             </span>
           </div>
-          <Progress value={progressPct} className="h-3 rounded-full" />
           <p className="text-xs text-muted-foreground mt-2">
-            {progressPct >= 100
-              ? "🎉 目标达成！你太棒了！"
-              : `已完成 ${progressPct}% —— 继续加油！💪`}
+            今天的任务在等着你，去「学习计划」开始吧！
           </p>
         </HoverCard>
       )}

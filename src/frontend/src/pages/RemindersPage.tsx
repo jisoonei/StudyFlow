@@ -5,54 +5,15 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Bell, BellOff, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-
-const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
-type Day = (typeof DAYS)[number];
-
-interface Reminder {
-  id: string;
-  title: string;
-  time: string; // HH:MM
-  days: Day[];
-  message: string;
-  enabled: boolean;
-}
-
-const STORAGE_KEY = "studyneko_reminders";
-
-function loadReminders(): Reminder[] {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveReminders(reminders: Reminder[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders));
-}
-
-const DAY_INDEX: Record<Day, number> = {
-  周一: 1,
-  周二: 2,
-  周三: 3,
-  周四: 4,
-  周五: 5,
-  周六: 6,
-  周日: 0,
-};
-
-function getCurrentDayName(): Day {
-  const idx = new Date().getDay();
-  return (DAYS.find((d) => DAY_INDEX[d] === idx) ?? "周一") as Day;
-}
-
-function getCurrentTime(): string {
-  const now = new Date();
-  return `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-}
+import {
+  DAYS,
+  loadReminders,
+  saveReminders,
+  type Day,
+  type Reminder,
+} from "../lib/reminders";
 
 export default function RemindersPage() {
   const [reminders, setReminders] = useState<Reminder[]>(loadReminders);
@@ -60,35 +21,11 @@ export default function RemindersPage() {
   const [time, setTime] = useState("09:00");
   const [days, setDays] = useState<Day[]>(["周一", "周二", "周三", "周四", "周五"]);
   const [message, setMessage] = useState("");
-  const firedRef = useRef<Set<string>>(new Set());
 
   const persist = (next: Reminder[]) => {
     setReminders(next);
     saveReminders(next);
   };
-
-  // Check reminders every minute
-  useEffect(() => {
-    const check = () => {
-      const now = getCurrentTime();
-      const today = getCurrentDayName();
-      for (const r of reminders) {
-        if (!r.enabled) continue;
-        if (r.time !== now) continue;
-        if (!r.days.includes(today)) continue;
-        const key = `${r.id}-${now}`;
-        if (firedRef.current.has(key)) continue;
-        firedRef.current.add(key);
-        toast(`🔔 ${r.title}`, {
-          description: r.message || "你安排的提醒时间到啦！",
-          duration: 8000,
-        });
-      }
-    };
-    check();
-    const interval = setInterval(check, 60_000);
-    return () => clearInterval(interval);
-  }, [reminders]);
 
   const addReminder = () => {
     if (!title.trim()) {
@@ -133,7 +70,7 @@ export default function RemindersPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto" data-ocid="reminders.page">
+    <div className="p-6 w-full" data-ocid="reminders.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}

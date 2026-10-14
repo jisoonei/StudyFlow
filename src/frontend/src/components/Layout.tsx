@@ -1,29 +1,26 @@
 import { cn } from "@/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
-  BookOpen,
   History,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Menu,
   MessageCircle,
-  PlusCircle,
-  Target,
+  Pencil,
   Timer,
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { useInternetIdentity } from "../hooks/useInternetIdentity";
+import { useAuth } from "../hooks/useAuth";
 import { useGetCallerUserProfile } from "../hooks/useQueries";
+import ProfileSetup from "./ProfileSetup";
 
 export type Page =
   | "dashboard"
-  | "subjects"
-  | "log"
+  | "plan"
   | "history"
-  | "goals"
-  | "pomodoro"
+  | "focus"
   | "reminders"
   | "study-tips";
 
@@ -37,55 +34,36 @@ const navItems: {
   id: Page;
   label: string;
   icon: React.ReactNode;
-  emoji: string;
 }[] = [
   {
     id: "dashboard",
     label: "荣誉小窝",
     icon: <LayoutDashboard className="w-5 h-5" />,
-    emoji: "🎀",
   },
   {
-    id: "subjects",
-    label: "科目",
-    icon: <BookOpen className="w-5 h-5" />,
-    emoji: "📚",
-  },
-  {
-    id: "log",
-    label: "记录学习",
-    icon: <PlusCircle className="w-5 h-5" />,
-    emoji: "✏️",
+    id: "plan",
+    label: "学习计划",
+    icon: <ListChecks className="w-5 h-5" />,
   },
   {
     id: "history",
     label: "历史记录",
     icon: <History className="w-5 h-5" />,
-    emoji: "📋",
   },
   {
-    id: "goals",
-    label: "目标",
-    icon: <Target className="w-5 h-5" />,
-    emoji: "🎯",
-  },
-  {
-    id: "pomodoro",
-    label: "番茄钟",
+    id: "focus",
+    label: "开始专注",
     icon: <Timer className="w-5 h-5" />,
-    emoji: "🍅",
   },
   {
     id: "reminders",
     label: "提醒",
     icon: <Bell className="w-5 h-5" />,
-    emoji: "🔔",
   },
   {
     id: "study-tips",
     label: "学习建议",
     icon: <MessageCircle className="w-5 h-5" />,
-    emoji: "💬",
   },
 ];
 
@@ -110,14 +88,13 @@ function PawIcon() {
 }
 
 export default function Layout({ children, currentPage, onNavigate }: Props) {
-  const { clear, identity } = useInternetIdentity();
-  const qc = useQueryClient();
+  const { logout, username } = useAuth();
   const { data: profile } = useGetCallerUserProfile();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
-  const handleLogout = async () => {
-    await clear();
-    qc.clear();
+  const handleLogout = () => {
+    logout();
   };
 
   const handleNavigate = (page: Page) => {
@@ -125,11 +102,10 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
     setMobileOpen(false);
   };
 
-  const userName =
-    profile?.name ?? identity?.getPrincipal().toString().slice(0, 8);
+  const userName = profile?.name ?? username ?? "";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* 手机端顶部栏（桌面端隐藏） */}
       <div className="md:hidden sticky top-0 z-30 flex items-center gap-3 h-16 px-4 bg-sidebar border-b border-sidebar-border">
         <button
@@ -148,7 +124,7 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         <p className="font-extrabold text-foreground text-lg">StudyNeko</p>
       </div>
 
-      <div className="flex">
+      <div className="flex flex-1">
         {/* 手机端遮罩 */}
         {mobileOpen && (
           <div
@@ -192,14 +168,32 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
           </div>
 
           {/* User */}
-          {userName && (
-            <div className="px-4 py-3 border-b border-sidebar-border">
-              <p className="text-sm text-muted-foreground">当前用户</p>
-              <p className="font-bold text-base text-foreground truncate">
-                🐾 {userName}
-              </p>
+          <div className="px-4 py-3 border-b border-sidebar-border">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-xl shrink-0">
+                {profile?.avatar ?? "🐱"}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-base text-foreground truncate">
+                  {userName}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {profile?.signature || "这个人很懒，什么都没写"}
+                </p>
+                <p className="text-[11px] text-muted-foreground/70 truncate">
+                  账号：{username}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                aria-label="编辑资料"
+                className="p-1.5 rounded-lg text-muted-foreground hover:bg-sidebar-accent transition-colors shrink-0"
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
             </div>
-          )}
+          </div>
 
           {/* Nav */}
           <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -216,7 +210,7 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
                     : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                 )}
               >
-                <span>{item.emoji}</span>
+                {item.icon}
                 <span>{item.label}</span>
               </button>
             ))}
@@ -244,15 +238,16 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         </aside>
 
         {/* Main content */}
-        <main className="flex-1 min-w-0 overflow-auto">
-          {children}
+        <main className="flex-1 min-w-0 overflow-auto flex flex-col">
+          <div className="flex-1 flex flex-col">{children}</div>
 
-          {/* Footer */}
-          <footer className="text-center py-6 text-xs text-muted-foreground px-4">
+          {/* Footer：内容不足一屏时也固定在底部 */}
+          <footer className="text-center py-5 text-xs text-muted-foreground px-4 border-t border-border/60">
             © {new Date().getFullYear()} StudyFlow · 学习伙伴 🐾
           </footer>
         </main>
       </div>
+      <ProfileSetup open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
 }

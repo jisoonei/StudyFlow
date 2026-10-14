@@ -23,7 +23,7 @@ export default function GoalsPage() {
     const val = Number(minutes);
     if (!val || val <= 0) return;
     try {
-      await setGoal.mutateAsync(BigInt(Math.round(val)));
+      await setGoal.mutateAsync(Math.round(val));
       toast.success("目标已更新！继续保持！🎯");
     } catch {
       toast.error("更新目标失败");

@@ -173,8 +173,8 @@ export default function PomodoroPage() {
     }
     try {
       await addSession.mutateAsync({
-        subjectId: BigInt(subjectId),
-        duration: BigInt(elapsedMin),
+        subjectId: Number(subjectId),
+        duration: elapsedMin,
         notes: notes.trim() || null,
       });
       toast.success(`已记录 ${elapsedMin} 分钟学习！🐾`);
@@ -198,8 +198,8 @@ export default function PomodoroPage() {
       return;
     }
     await addSession.mutateAsync({
-      subjectId: BigInt(subjectId),
-      duration: BigInt(25),
+      subjectId: Number(subjectId),
+      duration: 25,
       notes: notes.trim() || null,
     });
     toast.success("学习已记录！🐾");

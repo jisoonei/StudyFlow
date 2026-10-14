@@ -33,8 +33,8 @@ export default function LogSessionPage({ onSuccess }: Props) {
     if (!subjectId || !duration || Number(duration) <= 0) return;
     try {
       await addSession.mutateAsync({
-        subjectId: BigInt(subjectId),
-        duration: BigInt(Math.round(Number(duration))),
+        subjectId: Number(subjectId),
+        duration: Math.round(Number(duration)),
         notes: notes.trim() || null,
       });
       setSubmitted(true);

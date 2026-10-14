@@ -1,6 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -396,7 +394,7 @@ export default function StudyTipsPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, []);
+  }, [messages]);
 
   const sendMessage = (userText: string, aiResponse: string) => {
     const userMsg: Message = { id: msgId++, type: "user", text: userText };
@@ -429,52 +427,60 @@ export default function StudyTipsPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col" data-ocid="study_tips.page">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-border bg-card">
-        <div className="flex items-center gap-3 mb-4">
-          <img
-            src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-            alt="Study Cat"
-            className="w-10 h-10 object-contain"
-          />
-          <div>
-            <h1 className="text-xl font-extrabold text-foreground">
-              学习建议聊天
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              想问你的猫猫学习伙伴什么？🐾
-            </p>
+    <div className="flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
+      {/* Header：钉顶 */}
+      <div className="px-6 pt-6 pb-4 border-b border-border bg-card/60">
+        <div className="w-full">
+          <div className="flex items-center gap-4 mb-4">
+            <img
+              src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
+              alt="Study Cat"
+              className="w-14 h-14 object-contain"
+            />
+            <div>
+              <h1 className="text-2xl font-extrabold text-foreground">
+                学习建议
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                想问你的猫猫学习伙伴什么？
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Style selector */}
-        <div className="flex flex-wrap gap-2" data-ocid="study_tips.style.tab">
-          {(Object.keys(styleConfig) as Style[]).map((s) => {
-            const cfg = styleConfig[s];
-            return (
-              <button
-                key={s}
-                type="button"
-                onClick={() => handleStyleChange(s)}
-                data-ocid={`study_tips.${s}.toggle`}
-                className={cn(
-                  "px-4 py-1.5 rounded-full text-sm font-semibold border transition-all",
-                  style === s
-                    ? `${cfg.color} shadow-sm scale-105`
-                    : "bg-muted text-muted-foreground border-border hover:scale-105",
-                )}
-              >
-                {cfg.emoji} {cfg.label}
-              </button>
-            );
-          })}
+          {/* Style selector */}
+          <div
+            className="flex flex-wrap gap-2"
+            data-ocid="study_tips.style.tab"
+          >
+            {(Object.keys(styleConfig) as Style[]).map((s) => {
+              const cfg = styleConfig[s];
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => handleStyleChange(s)}
+                  data-ocid={`study_tips.${s}.toggle`}
+                  className={cn(
+                    "px-4 py-1.5 rounded-full text-sm font-semibold border transition-colors",
+                    style === s
+                      ? cfg.color
+                      : "bg-muted text-muted-foreground border-border hover:bg-secondary",
+                  )}
+                >
+                  {cfg.emoji} {cfg.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Chat area */}
-      <ScrollArea className="flex-1 px-4 py-4">
-        <div className="max-w-2xl mx-auto space-y-4">
+      {/* Chat messages：中间滚动区 */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-6">
+        <div
+          className="w-full space-y-4"
+          data-ocid="study_tips.chat"
+        >
           <AnimatePresence initial={false}>
             {messages.map((msg) => (
               <motion.div
@@ -489,19 +495,15 @@ export default function StudyTipsPage() {
                 data-ocid={`study_tips.${msg.type === "user" ? "user" : "ai"}.item.${msg.id}`}
               >
                 {msg.type === "ai" && (
-                  <Avatar className="w-8 h-8 shrink-0">
-                    <AvatarImage
-                      src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-                      alt="Study Cat"
-                    />
-                    <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                      🐱
-                    </AvatarFallback>
-                  </Avatar>
+                  <img
+                    src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
+                    alt="Study Cat"
+                    className="w-10 h-10 object-contain shrink-0"
+                  />
                 )}
                 <div
                   className={cn(
-                    "max-w-xs md:max-w-sm lg:max-w-md px-4 py-3 rounded-2xl text-sm leading-relaxed",
+                    "max-w-[85%] md:max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed",
                     msg.type === "user"
                       ? "bg-primary text-primary-foreground rounded-br-sm"
                       : "bg-card border border-border text-foreground rounded-bl-sm shadow-sm",
@@ -514,50 +516,50 @@ export default function StudyTipsPage() {
           </AnimatePresence>
           <div ref={bottomRef} />
         </div>
-      </ScrollArea>
-
-      {/* Topic chips */}
-      <div className="px-4 py-3 border-t border-border bg-muted/40">
-        <p className="text-xs text-muted-foreground mb-2 font-medium px-1">
-          快捷话题：
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {topics.map((topic) => (
-            <button
-              key={topic}
-              type="button"
-              onClick={() => handleTopicClick(topic)}
-              data-ocid={"study_tips.topic.button"}
-              className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-primary hover:text-primary-foreground transition-all hover:scale-105 border border-border"
-            >
-              {topic}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {/* Input */}
-      <form
-        onSubmit={handleSubmit}
-        className="px-4 py-3 border-t border-border bg-card flex gap-2"
-        data-ocid="study_tips.input.panel"
-      >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={`想问你的 ${styleConfig[style].emoji} 学习伙伴什么...`}
-          data-ocid="study_tips.input"
-          className="flex-1 px-4 py-2.5 rounded-full bg-muted border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
-        />
-        <Button
-          type="submit"
-          data-ocid="study_tips.submit_button"
-          className="rounded-full px-5"
-          disabled={!input.trim()}
-        >
-          发送 🐾
-        </Button>
-      </form>
+      {/* Composer：钉底 */}
+      <div className="border-t border-border bg-card px-6 py-4">
+        <div className="w-full">
+          <p className="text-xs text-muted-foreground mb-2 font-medium">
+            快捷话题：
+          </p>
+          <div className="flex flex-wrap gap-2 mb-3" data-ocid="study_tips.topics">
+            {topics.map((topic) => (
+              <button
+                key={topic}
+                type="button"
+                onClick={() => handleTopicClick(topic)}
+                data-ocid="study_tips.topic.button"
+                className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-primary hover:text-primary-foreground transition-colors border border-border"
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
+          <form
+            onSubmit={handleSubmit}
+            className="flex gap-2"
+            data-ocid="study_tips.input.panel"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={`想问你的 ${styleConfig[style].emoji} 学习伙伴什么...`}
+              data-ocid="study_tips.input"
+              className="flex-1 px-4 py-2.5 rounded-full bg-muted border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
+            />
+            <Button
+              type="submit"
+              data-ocid="study_tips.submit_button"
+              className="rounded-full px-5"
+              disabled={!input.trim()}
+            >
+              发送
+            </Button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,94 @@
+"""SQLAlchemy ORM 模型。
+
+字段对应前端契约，bigint/Principal 已转换为常规类型：
+- id / duration / timestamp / planned_minutes 用 int（timestamp 为毫秒）
+- user_id 关联 users 表，实现多用户数据隔离。
+  旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
+"""
+
+from sqlalchemy import Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    username: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Subject(Base):
+    __tablename__ = "subjects"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    color: Mapped[str] = mapped_column(String, nullable=False, default="#FFB7C5")
+    daily_goal: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class StudySession(Base):
+    __tablename__ = "sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    # subject_id 为空 = 专注记录（不绑科目）
+    subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    duration: Mapped[int] = mapped_column(Integer, nullable=False)  # 分钟
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    timestamp: Mapped[int] = mapped_column(Integer, nullable=False)  # 毫秒时间戳
+
+
+class Goal(Base):
+    __tablename__ = "goal"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    daily_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Profile(Base):
+    __tablename__ = "profile"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    signature: Mapped[str | None] = mapped_column(String, nullable=True)  # 个性签名
+    avatar: Mapped[str | None] = mapped_column(String, nullable=True)  # 头像（emoji）
+
+
+class Collection(Base):
+    """待办集合：用户自命名，把同科目/同类型的任务归到一起。"""
+
+    __tablename__ = "collections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Task(Base):
+    """学习计划任务。
+
+    status: todo（待办）/ done（已完成，进入历史记录）
+    planned_minutes: 设定时长（分钟），不限制下限
+    actual_minutes: 实际完成分钟数，待办完成的全部记录
+    """
+
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    planned_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    actual_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="todo")
+    collection_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)

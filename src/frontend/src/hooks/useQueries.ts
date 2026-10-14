@@ -1,113 +1,119 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Goal, Session, Subject, UserProfile } from "../backend.d";
-import { useActor } from "./useActor";
+import { api } from "../api/client";
+import type {
+  Goal,
+  Session,
+  Stats,
+  Subject,
+  Task,
+  TaskCollection,
+  TaskInput,
+  TaskPatch,
+  TaskStatus,
+  UserProfile,
+} from "../api/types";
 
-export function useGetSubjects() {
-  const { actor, isFetching } = useActor();
-  return useQuery<Subject[]>({
-    queryKey: ["subjects"],
-    queryFn: async () => {
-      if (!actor) return [];
-      return actor.getSubjects();
-    },
-    enabled: !!actor && !isFetching,
+// ---- 学习计划：任务 ----
+export function useGetTasks(status?: TaskStatus) {
+  return useQuery<Task[]>({
+    queryKey: ["tasks", status ?? "all"],
+    queryFn: () => api.getTasks(status),
   });
 }
 
-export function useGetSessions() {
-  const { actor, isFetching } = useActor();
-  return useQuery<Session[]>({
-    queryKey: ["sessions"],
-    queryFn: async () => {
-      if (!actor) return [];
-      return actor.getSessions();
-    },
-    enabled: !!actor && !isFetching,
+export function useCreateTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: TaskInput) => api.createTask(input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
 }
 
-export function useGetCurrentStats() {
-  const { actor, isFetching } = useActor();
-  return useQuery<{ streak: bigint; totalToday: bigint; totalWeek: bigint }>({
-    queryKey: ["stats"],
-    queryFn: async () => {
-      if (!actor) return { streak: 0n, totalToday: 0n, totalWeek: 0n };
-      return actor.getCurrentStats();
-    },
-    enabled: !!actor && !isFetching,
+export function useUpdateTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ taskId, patch }: { taskId: number; patch: TaskPatch }) =>
+      api.updateTask(taskId, patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
 }
 
-export function useGetGoal() {
-  const { actor, isFetching } = useActor();
-  return useQuery<Goal | null>({
-    queryKey: ["goal"],
-    queryFn: async () => {
-      if (!actor) return null;
-      return actor.getGoal();
+export function useDeleteTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (taskId: number) => api.deleteTask(taskId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
-    enabled: !!actor && !isFetching,
   });
 }
 
-export function useGetCallerUserProfile() {
-  const { actor, isFetching: actorFetching } = useActor();
-  const query = useQuery<UserProfile | null>({
-    queryKey: ["currentUserProfile"],
-    queryFn: async () => {
-      if (!actor) throw new Error("Actor not available");
-      return actor.getCallerUserProfile();
-    },
-    enabled: !!actor && !actorFetching,
-    retry: false,
-  });
-  return {
-    ...query,
-    isLoading: actorFetching || query.isLoading,
-    isFetched: !!actor && query.isFetched,
-  };
-}
-
-export function useAddSubject() {
-  const { actor } = useActor();
+export function useCompleteTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({
-      name,
-      color,
-      dailyGoal,
-    }: { name: string; color: string; dailyGoal: bigint | null }) => {
-      if (!actor) throw new Error("Not connected");
-      return actor.addSubject(name, color, dailyGoal);
+      taskId,
+      actualSeconds,
+    }: {
+      taskId: number;
+      actualSeconds: number;
+    }) => api.completeTask(taskId, actualSeconds),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["subjects"] }),
   });
 }
 
-export function useDeleteSubject() {
-  const { actor } = useActor();
+// ---- 学习计划：集合 ----
+export function useGetCollections() {
+  return useQuery<TaskCollection[]>({
+    queryKey: ["collections"],
+    queryFn: () => api.listCollections(),
+  });
+}
+
+export function useCreateCollection() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (subjectId: bigint) => {
-      if (!actor) throw new Error("Not connected");
-      return actor.deleteSubject(subjectId);
+    mutationFn: async (name: string) => api.createCollection(name),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["collections"] }),
+  });
+}
+
+export function useDeleteCollection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (collectionId: number) =>
+      api.deleteCollection(collectionId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["collections"] });
+      qc.invalidateQueries({ queryKey: ["tasks"] });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["subjects"] }),
+  });
+}
+
+// ---- 学习记录 ----
+export function useGetSessions() {
+  return useQuery<Session[]>({
+    queryKey: ["sessions"],
+    queryFn: () => api.getSessions(),
   });
 }
 
 export function useAddSession() {
-  const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({
       subjectId,
       duration,
       notes,
-    }: { subjectId: bigint; duration: bigint; notes: string | null }) => {
-      if (!actor) throw new Error("Not connected");
-      return actor.addSession(subjectId, duration, notes);
-    },
+    }: {
+      subjectId: number | null;
+      duration: number;
+      notes: string | null;
+    }) => api.addSession(subjectId, duration, notes),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sessions"] });
       qc.invalidateQueries({ queryKey: ["stats"] });
@@ -116,13 +122,9 @@ export function useAddSession() {
 }
 
 export function useDeleteSession() {
-  const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (sessionId: bigint) => {
-      if (!actor) throw new Error("Not connected");
-      return actor.deleteSession(sessionId);
-    },
+    mutationFn: async (sessionId: number) => api.deleteSession(sessionId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sessions"] });
       qc.invalidateQueries({ queryKey: ["stats"] });
@@ -130,26 +132,78 @@ export function useDeleteSession() {
   });
 }
 
-export function useSetGoal() {
-  const { actor } = useActor();
+// ---- 旧科目（过渡期保留） ----
+export function useGetSubjects() {
+  return useQuery<Subject[]>({
+    queryKey: ["subjects"],
+    queryFn: () => api.getSubjects(),
+  });
+}
+
+export function useAddSubject() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (dailyMinutes: bigint) => {
-      if (!actor) throw new Error("Not connected");
-      return actor.setGoal(dailyMinutes);
-    },
+    mutationFn: async ({
+      name,
+      color,
+      dailyGoal,
+    }: {
+      name: string;
+      color: string;
+      dailyGoal: number | null;
+    }) => api.addSubject(name, color, dailyGoal),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["subjects"] }),
+  });
+}
+
+export function useDeleteSubject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (subjectId: number) => api.deleteSubject(subjectId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["subjects"] }),
+  });
+}
+
+// ---- 目标（页面已移除，接口过渡期保留） ----
+export function useGetGoal() {
+  return useQuery<Goal | null>({
+    queryKey: ["goal"],
+    queryFn: () => api.getGoal(),
+  });
+}
+
+export function useSetGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (dailyMinutes: number) => api.setGoal(dailyMinutes),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["goal"] }),
   });
 }
 
+// ---- 统计 / 资料 ----
+export function useGetCurrentStats() {
+  return useQuery<Stats>({
+    queryKey: ["stats"],
+    queryFn: () => api.getStats(),
+  });
+}
+
+export function useGetCallerUserProfile() {
+  return useQuery<UserProfile | null>({
+    queryKey: ["currentUserProfile"],
+    queryFn: () => api.getProfile(),
+    retry: false,
+  });
+}
+
 export function useSaveProfile() {
-  const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (name: string) => {
-      if (!actor) throw new Error("Not connected");
-      return actor.saveCallerUserProfile({ name });
-    },
+    mutationFn: async (input: {
+      name: string;
+      signature: string | null;
+      avatar: string | null;
+    }) => api.saveProfile(input),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["currentUserProfile"] }),
   });
 }

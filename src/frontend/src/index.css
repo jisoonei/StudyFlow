@@ -79,3 +79,13 @@
     @apply mx-2 text-primary opacity-60;
   }
 }
+
+@layer components {
+  .page-title {
+    @apply text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight text-foreground;
+  }
+
+  .section-title {
+    @apply text-base font-bold leading-snug text-foreground;
+  }
+}

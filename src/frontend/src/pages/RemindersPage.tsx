@@ -76,7 +76,7 @@ export default function RemindersPage() {
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="text-3xl font-extrabold text-foreground">
+        <h1 className="page-title">
           提醒 🔔
         </h1>
         <p className="text-muted-foreground mt-1">
@@ -91,7 +91,7 @@ export default function RemindersPage() {
         transition={{ delay: 0.05 }}
         className="bg-card rounded-3xl border border-border p-5 mb-6 space-y-4"
       >
-        <p className="font-bold text-foreground">✨ 新建提醒</p>
+        <p className="section-title">✨ 新建提醒</p>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -168,7 +168,7 @@ export default function RemindersPage() {
 
       {/* Reminders list */}
       <div className="space-y-3">
-        <p className="font-bold text-foreground text-sm">
+        <p className="section-title">
           {reminders.length > 0 ? `我的提醒（${reminders.length}）` : ""}
         </p>
 

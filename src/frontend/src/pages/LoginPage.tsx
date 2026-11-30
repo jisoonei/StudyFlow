@@ -50,11 +50,11 @@ export default function LoginPage() {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="bg-card rounded-3xl shadow-cat border border-border p-8 max-w-sm w-full text-center"
       >
-        <div className="flex justify-center mb-4">
+        <div className="flex h-24 justify-center items-center mb-1">
           <img
             src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
             alt="Study Cat Mascot"
-            className="w-32 h-32 object-contain drop-shadow-lg"
+            className="w-36 h-36 object-contain drop-shadow-lg"
           />
         </div>
 
@@ -109,7 +109,7 @@ export default function LoginPage() {
           <Button
             type="submit"
             disabled={pending}
-            className="w-full rounded-2xl bg-primary text-primary-foreground font-bold py-5 shadow-cat-pink hover:opacity-90 transition-opacity"
+            className="w-full rounded-2xl bg-primary text-foreground font-bold py-5 shadow-cat-pink hover:opacity-90 transition-opacity"
           >
             {pending ? (
               <>

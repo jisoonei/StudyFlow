@@ -390,10 +390,11 @@ export default function StudyTipsPage() {
     },
   ]);
   const [input, setInput] = useState("");
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = messageListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages]);
 
   const sendMessage = (userText: string, aiResponse: string) => {
@@ -429,7 +430,7 @@ export default function StudyTipsPage() {
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
       {/* Header：钉顶 */}
-      <div className="px-6 pt-6 pb-4 border-b border-border bg-card/60">
+      <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-border bg-card/60">
         <div className="w-full">
           <div className="flex items-center gap-4 mb-4">
             <img
@@ -438,7 +439,7 @@ export default function StudyTipsPage() {
               className="w-14 h-14 object-contain"
             />
             <div>
-              <h1 className="text-2xl font-extrabold text-foreground">
+              <h1 className="page-title">
                 学习建议
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -476,7 +477,7 @@ export default function StudyTipsPage() {
       </div>
 
       {/* Chat messages：中间滚动区 */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-6">
+      <div ref={messageListRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
         <div
           className="w-full space-y-4"
           data-ocid="study_tips.chat"
@@ -503,7 +504,7 @@ export default function StudyTipsPage() {
                 )}
                 <div
                   className={cn(
-                    "max-w-[85%] md:max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed",
+                    "break-words min-w-0 max-w-[85%] md:max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed",
                     msg.type === "user"
                       ? "bg-primary text-primary-foreground rounded-br-sm"
                       : "bg-card border border-border text-foreground rounded-bl-sm shadow-sm",
@@ -514,24 +515,23 @@ export default function StudyTipsPage() {
               </motion.div>
             ))}
           </AnimatePresence>
-          <div ref={bottomRef} />
         </div>
       </div>
 
       {/* Composer：钉底 */}
-      <div className="border-t border-border bg-card px-6 py-4">
+      <div className="shrink-0 border-t border-border bg-card px-4 sm:px-6 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
         <div className="w-full">
           <p className="text-xs text-muted-foreground mb-2 font-medium">
             快捷话题：
           </p>
-          <div className="flex flex-wrap gap-2 mb-3" data-ocid="study_tips.topics">
+          <div className="flex gap-2 overflow-x-auto pb-1 mb-2" data-ocid="study_tips.topics">
             {topics.map((topic) => (
               <button
                 key={topic}
                 type="button"
                 onClick={() => handleTopicClick(topic)}
                 data-ocid="study_tips.topic.button"
-                className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-primary hover:text-primary-foreground transition-colors border border-border"
+                className="shrink-0 px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-primary hover:text-primary-foreground transition-colors border border-border"
               >
                 {topic}
               </button>
@@ -547,7 +547,7 @@ export default function StudyTipsPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={`想问你的 ${styleConfig[style].emoji} 学习伙伴什么...`}
               data-ocid="study_tips.input"
-              className="flex-1 px-4 py-2.5 rounded-full bg-muted border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
+              className="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-muted border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
             />
             <Button
               type="submit"

@@ -105,9 +105,9 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
   const userName = profile?.name ?? username ?? "";
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className={cn("bg-background flex flex-col", currentPage === "study-tips" ? "h-dvh overflow-hidden" : "min-h-screen")}>
       {/* 手机端顶部栏（桌面端隐藏） */}
-      <div className="md:hidden sticky top-0 z-30 flex items-center gap-3 h-16 px-4 bg-sidebar border-b border-sidebar-border">
+      <div className="md:hidden shrink-0 sticky top-0 z-30 flex items-center gap-3 h-16 px-4 bg-sidebar border-b border-sidebar-border">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
@@ -124,7 +124,7 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         <p className="font-extrabold text-foreground text-lg">StudyNeko</p>
       </div>
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-h-0">
         {/* 手机端遮罩 */}
         {mobileOpen && (
           <div
@@ -137,7 +137,7 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         {/* 侧边栏：手机端为抽屉，桌面端常驻 */}
         <aside
           className={cn(
-            "fixed md:sticky top-0 z-50 md:z-auto w-72 h-screen bg-sidebar border-r border-sidebar-border flex flex-col shrink-0 transition-transform duration-300 ease-in-out",
+            "fixed md:sticky top-0 z-50 md:z-auto w-72 md:w-56 xl:w-64 h-dvh bg-sidebar border-r border-sidebar-border flex flex-col shrink-0 transition-transform duration-300 ease-in-out",
             mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           )}
         >
@@ -238,13 +238,13 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         </aside>
 
         {/* Main content */}
-        <main className="flex-1 min-w-0 overflow-auto flex flex-col">
-          <div className="flex-1 flex flex-col">{children}</div>
+        <main className={cn("flex-1 min-w-0 flex flex-col", currentPage === "study-tips" ? "min-h-0 overflow-hidden" : "overflow-auto")}>
+          <div className="flex-1 min-h-0 flex flex-col">{children}</div>
 
           {/* Footer：内容不足一屏时也固定在底部 */}
-          <footer className="text-center py-5 text-xs text-muted-foreground px-4 border-t border-border/60">
+          {currentPage !== "study-tips" && <footer className="text-center py-5 text-xs text-muted-foreground px-4 border-t border-border/60">
             © {new Date().getFullYear()} StudyFlow · 学习伙伴 🐾
-          </footer>
+          </footer>}
         </main>
       </div>
       <ProfileSetup open={editOpen} onOpenChange={setEditOpen} />

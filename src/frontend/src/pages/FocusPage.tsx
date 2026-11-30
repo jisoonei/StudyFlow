@@ -288,16 +288,16 @@ export default function FocusPage() {
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="text-3xl font-extrabold text-foreground">开始专注</h1>
+        <h1 className="page-title">开始专注</h1>
         <p className="text-muted-foreground mt-1">
           考研 · 公务员 · 四六级 · 期末周，一次专注一件事
         </p>
       </motion.div>
 
       {/* 考试倒计时 */}
-      <div className="mb-6">
+      {!timer && <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+          <p className="section-title">
             考试倒计时
           </p>
           <Dialog open={cdOpen} onOpenChange={setCdOpen}>
@@ -380,7 +380,7 @@ export default function FocusPage() {
             })}
           </div>
         )}
-      </div>
+      </div>}
 
       {timer ? (
         /* 进行中 */
@@ -469,7 +469,7 @@ export default function FocusPage() {
 
           {/* 时长 */}
           <div className="bg-card rounded-3xl border border-border p-5 mb-4">
-            <p className="text-sm font-bold text-foreground mb-3">专注时长</p>
+            <p className="section-title mb-3">专注时长</p>
             <div className="flex flex-wrap gap-2">
               {DURATION_PRESETS.map((m) => (
                 <button

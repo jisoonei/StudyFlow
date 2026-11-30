@@ -144,7 +144,7 @@ export default function HistoryPage() {
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="text-3xl font-extrabold text-foreground">历史记录</h1>
+        <h1 className="page-title">历史记录</h1>
         <p className="text-muted-foreground mt-1">
           已完成的学习任务与专注记录
         </p>

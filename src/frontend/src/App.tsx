@@ -10,7 +10,7 @@ import DashboardPage from "./pages/DashboardPage";
 import FocusPage from "./pages/FocusPage";
 import HistoryPage from "./pages/HistoryPage";
 import LoginPage from "./pages/LoginPage";
-import PlanPage from "./pages/PlanPage";
+import PlanPage, { startTaskTimer } from "./pages/PlanPage";
 import RemindersPage from "./pages/RemindersPage";
 import StudyTipsPage from "./pages/StudyTipsPage";
 
@@ -54,10 +54,14 @@ export default function App() {
   const showProfileSetup =
     isAuthenticated && !profileLoading && isFetched && profile === null;
 
+  const handleStartTask = (id: number) => {
+    if (startTaskTimer(id)) setCurrentPage("plan");
+  };
+
   const renderPage = () => {
     switch (currentPage) {
       case "dashboard":
-        return <DashboardPage onStartPlan={() => setCurrentPage("plan")} onStartFocus={() => setCurrentPage("focus")} />;
+        return <DashboardPage onStartTask={handleStartTask} onStartPlan={() => setCurrentPage("plan")} onStartFocus={() => setCurrentPage("focus")} />;
       case "plan":
         return <PlanPage />;
       case "history":
@@ -69,7 +73,7 @@ export default function App() {
       case "study-tips":
         return <StudyTipsPage />;
       default:
-        return <DashboardPage onStartPlan={() => setCurrentPage("plan")} onStartFocus={() => setCurrentPage("focus")} />;
+        return <DashboardPage onStartTask={handleStartTask} onStartPlan={() => setCurrentPage("plan")} onStartFocus={() => setCurrentPage("focus")} />;
     }
   };
 

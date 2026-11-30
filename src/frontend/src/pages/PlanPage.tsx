@@ -50,6 +50,19 @@ interface RunningTimer {
 }
 let timerStore: RunningTimer | null = null;
 
+export function startTaskTimer(taskId: number) {
+  if (timerStore) {
+    toast.error("已有进行中的任务，请先结束它");
+    return false;
+  }
+  if (!claimTimer("task")) {
+    toast.error("「开始专注」正在计时，请先结束它");
+    return false;
+  }
+  timerStore = { taskId, accumulatedSec: 0, resumedAt: Date.now() };
+  return true;
+}
+
 const UNGROUPED = "__none";
 
 export default function PlanPage() {
@@ -84,16 +97,7 @@ export default function PlanPage() {
   }, [timer]);
 
   const startTimer = (taskId: number) => {
-    if (timerStore) {
-      toast.error("已有进行中的任务，请先结束它");
-      return;
-    }
-    if (!claimTimer("task")) {
-      toast.error("「开始专注」正在计时，请先结束它");
-      return;
-    }
-    timerStore = { taskId, accumulatedSec: 0, resumedAt: Date.now() };
-    setTimer(timerStore);
+    if (startTaskTimer(taskId)) setTimer(timerStore);
   };
 
   const pauseTimer = () => {
@@ -227,7 +231,7 @@ export default function PlanPage() {
     <div className="p-6 w-full" data-ocid="plan.page">
       <div className="flex flex-wrap items-center justify-between mb-8 gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold text-foreground">学习计划</h1>
+          <h1 className="page-title">学习计划</h1>
           <p className="text-muted-foreground mt-1">
             今天想完成哪些任务？添加后点开始计时
           </p>
@@ -392,7 +396,7 @@ export default function PlanPage() {
               key={group.collection ? `c${group.collection.id}` : "ungrouped"}
             >
               <div className="flex items-center justify-between mb-2 px-1">
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+                <h2 className="section-title">
                   {group.collection ? group.collection.name : "未分组"} ·{" "}
                   {group.items.length}
                 </h2>

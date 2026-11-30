@@ -18,7 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { elapsedOf, formatClock } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
 import {
   FolderPlus,
   Pause,
@@ -88,6 +88,10 @@ export default function PlanPage() {
       toast.error("已有进行中的任务，请先结束它");
       return;
     }
+    if (!claimTimer("task")) {
+      toast.error("「开始专注」正在计时，请先结束它");
+      return;
+    }
     timerStore = { taskId, accumulatedSec: 0, resumedAt: Date.now() };
     setTimer(timerStore);
   };
@@ -113,6 +117,7 @@ export default function PlanPage() {
     const t = timerStore;
     const seconds = Math.max(1, elapsedOf(t.accumulatedSec, t.resumedAt));
     timerStore = null;
+    releaseTimer("task");
     setTimer(null);
     try {
       const done = await completeTask.mutateAsync({
@@ -121,13 +126,14 @@ export default function PlanPage() {
       });
       toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
     } catch {
-      toast.error("记录失败，请重试");
+      toast.error("记录失败，已保留本次时长，可点「结束」重试");
       // 恢复计时器，避免白学
       timerStore = {
         taskId: t.taskId,
         accumulatedSec: seconds,
         resumedAt: Date.now(),
       };
+      claimTimer("task");
       setTimer(timerStore);
     }
   };

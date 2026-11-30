@@ -91,10 +91,10 @@ const httpApi: Api = {
     request<void>(`/collections/${collectionId}`, { method: "DELETE" }),
 
   // 学习记录
-  addSession: (subjectId, duration, notes) =>
+  addSession: (subjectId, duration, notes, clientId) =>
     request<number>("/sessions", {
       method: "POST",
-      body: JSON.stringify({ subjectId, duration, notes }),
+      body: JSON.stringify({ subjectId, duration, notes, clientId }),
     }),
   getSessions: () => request<Session[]>("/sessions"),
   deleteSession: (sessionId) =>

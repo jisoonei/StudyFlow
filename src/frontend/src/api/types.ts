@@ -93,6 +93,7 @@ export interface Api {
     subjectId: number | null,
     duration: number,
     notes: string | null,
+    clientId?: string,
   ): Promise<number>;
   getSessions(): Promise<Session[]>;
   deleteSession(sessionId: number): Promise<void>;

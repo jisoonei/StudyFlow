@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { elapsedOf, formatClock } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
 import {
   daysLeft,
   loadCountdowns,
@@ -71,6 +71,7 @@ interface FocusTimer {
   targetSec: number | null; // null = 不限时，正向计时
   accumulatedSec: number;
   resumedAt: number | null; // null = 暂停中
+  clientId?: string; // 幂等键：重试保存时复用，避免重复记录
 }
 let focusStore: FocusTimer | null = null;
 
@@ -101,6 +102,8 @@ interface AskRecord {
   mode: FocusMode;
   description: string;
   minutes: number;
+  seconds: number;
+  clientId: string;
 }
 
 export default function FocusPage() {
@@ -150,6 +153,10 @@ export default function FocusPage() {
 
   const startFocus = () => {
     if (focusStore) return;
+    if (!claimTimer("focus")) {
+      toast.error("已有进行中的计时，请先结束它");
+      return;
+    }
     focusStore = {
       mode,
       description: description.trim(),
@@ -183,6 +190,8 @@ export default function FocusPage() {
     recMode: FocusMode,
     recDescription: string,
     minutes: number,
+    seconds: number,
+    clientId: string,
   ) => {
     const cfg = MODE_CONFIG[recMode];
     const notes = recDescription.trim()
@@ -193,10 +202,22 @@ export default function FocusPage() {
         subjectId: null,
         duration: minutes,
         notes,
+        clientId,
       });
       toast.success(`已记录 ${minutes} 分钟专注`);
     } catch {
-      toast.error("记录失败，请重试");
+      // 保存失败不丢时长：恢复为暂停中的草稿，复用同一 clientId 重试
+      focusStore = {
+        mode: recMode,
+        description: recDescription,
+        targetSec: null,
+        accumulatedSec: seconds,
+        resumedAt: null,
+        clientId,
+      };
+      claimTimer("focus");
+      setTimer(focusStore);
+      toast.error("记录失败，已保留本次时长，可点「结束」重试");
     }
   };
 
@@ -204,7 +225,13 @@ export default function FocusPage() {
     const f = focusStore;
     if (!f) return;
     const seconds = Math.max(1, elapsedOf(f.accumulatedSec, f.resumedAt));
+    const clientId =
+      f.clientId ??
+      (typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random()}`);
     focusStore = null;
+    releaseTimer("focus");
     setTimer(null);
     if (auto) playChime();
     if (seconds < 60) {
@@ -213,10 +240,16 @@ export default function FocusPage() {
     }
     const minutes = Math.max(1, Math.round(seconds / 60));
     if (seconds < 300) {
-      setAskRecord({ mode: f.mode, description: f.description, minutes });
+      setAskRecord({
+        mode: f.mode,
+        description: f.description,
+        minutes,
+        seconds,
+        clientId,
+      });
       return;
     }
-    void recordFocus(f.mode, f.description, minutes);
+    void recordFocus(f.mode, f.description, minutes, seconds, clientId);
   };
 
   const handleAddCountdown = (e: React.FormEvent) => {
@@ -515,7 +548,13 @@ export default function FocusPage() {
               className="rounded-xl bg-primary text-primary-foreground hover:opacity-90"
               onClick={async () => {
                 if (askRecord) {
-                  await recordFocus(askRecord.mode, askRecord.description, askRecord.minutes);
+                  await recordFocus(
+                    askRecord.mode,
+                    askRecord.description,
+                    askRecord.minutes,
+                    askRecord.seconds,
+                    askRecord.clientId,
+                  );
                 }
                 setAskRecord(null);
               }}

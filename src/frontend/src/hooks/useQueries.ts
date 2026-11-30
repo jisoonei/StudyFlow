@@ -109,11 +109,13 @@ export function useAddSession() {
       subjectId,
       duration,
       notes,
+      clientId,
     }: {
       subjectId: number | null;
       duration: number;
       notes: string | null;
-    }) => api.addSession(subjectId, duration, notes),
+      clientId?: string;
+    }) => api.addSession(subjectId, duration, notes, clientId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sessions"] });
       qc.invalidateQueries({ queryKey: ["stats"] });

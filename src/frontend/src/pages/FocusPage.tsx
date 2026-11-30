@@ -28,6 +28,7 @@ import {
 } from "../lib/countdowns";
 import {
   BookOpen,
+  Sprout,
   CalendarDays,
   FileCheck,
   Pause,
@@ -42,9 +43,14 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAddSession } from "../hooks/useQueries";
 
-type FocusMode = "recite" | "problems" | "mock";
+type FocusMode = "free" | "recite" | "problems" | "mock";
 
 const MODE_CONFIG: Record<FocusMode, { label: string; hint: string; icon: React.ReactNode }> = {
+  free: {
+    label: "自由专注",
+    hint: "阅读 · 写作 · 自我提升",
+    icon: <Sprout className="w-5 h-5" />,
+  },
   recite: {
     label: "背诵",
     hint: "单词 · 政治 · 大题",
@@ -109,7 +115,7 @@ interface AskRecord {
 export default function FocusPage() {
   const addSession = useAddSession();
 
-  const [mode, setMode] = useState<FocusMode>("recite");
+  const [mode, setMode] = useState<FocusMode>("free");
   const [description, setDescription] = useState("");
   const [targetMin, setTargetMin] = useState<number | null>(null); // null = 不限时
 
@@ -282,7 +288,7 @@ export default function FocusPage() {
     : 0;
 
   return (
-    <div className="p-6 w-full" data-ocid="focus.page">
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 flex flex-1 flex-col" data-ocid="focus.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -290,7 +296,7 @@ export default function FocusPage() {
       >
         <h1 className="page-title">开始专注</h1>
         <p className="text-muted-foreground mt-1">
-          考研 · 公务员 · 四六级 · 期末周，一次专注一件事
+          选一件想做的事，按自己的节奏开始。
         </p>
       </motion.div>
 
@@ -387,9 +393,9 @@ export default function FocusPage() {
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-card rounded-3xl border border-border shadow-cat p-8 flex flex-col items-center"
+          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border bg-card shadow-cat px-5 py-8 flex flex-col items-center"
         >
-          <div className="flex items-center gap-2 mb-1 text-sm font-bold text-primary">
+          <div className="flex items-center gap-2 mb-3 text-base font-bold text-foreground">
             {MODE_CONFIG[timer.mode].icon}
             {MODE_CONFIG[timer.mode].label}
           </div>
@@ -398,15 +404,18 @@ export default function FocusPage() {
               {timer.description}
             </p>
           )}
-          <span className="text-6xl font-extrabold tabular-nums text-foreground mb-2">
-            {formatClock(displaySec)}
-          </span>
-          <span className="text-xs text-muted-foreground mb-6">
-            {timer.targetSec !== null
-              ? `预计 ${Math.round(timer.targetSec / 60)} 分钟`
-              : "不限时"}
-            {timer.resumedAt === null && " · 已暂停"}
-          </span>
+          <div className="mb-6 grid h-48 w-48 sm:h-56 sm:w-56 place-items-center rounded-full p-2"
+            style={{ background: timer.targetSec
+              ? `conic-gradient(#bd77a2 ${Math.min(1, runningElapsed / timer.targetSec) * 360}deg, #eee4f1 0)`
+              : "linear-gradient(135deg, #dec9e5, #f1d6cb)" }}>
+            <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-card">
+              <span className="text-xs text-muted-foreground mb-1">
+                {timer.resumedAt === null ? "已暂停" : timer.targetSec ? "剩余时间" : "已专注"}
+              </span>
+              <span className="text-4xl sm:text-5xl tracking-tight font-extrabold tabular-nums">{formatClock(displaySec)}</span>
+              {timer.targetSec && <span className="mt-2 text-sm text-muted-foreground">共 {timer.targetSec / 60} 分钟</span>}
+            </div>
+          </div>
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
@@ -436,7 +445,7 @@ export default function FocusPage() {
         <>
           {/* 模式 */}
           <div
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
             data-ocid="focus.mode"
           >
             {(Object.keys(MODE_CONFIG) as FocusMode[]).map((m) => {
@@ -446,6 +455,7 @@ export default function FocusPage() {
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setMode(m)}
                   data-ocid={`focus.${m}.tab`}
                   className={cn(
@@ -512,7 +522,7 @@ export default function FocusPage() {
               专注描述（可选）
             </Label>
             <Input
-              placeholder="例如：背英语作文模板"
+              placeholder="例如：读完第三章、练习六级阅读"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="rounded-xl"
@@ -522,7 +532,7 @@ export default function FocusPage() {
 
           <Button
             onClick={startFocus}
-            className="w-full rounded-2xl bg-primary text-primary-foreground font-bold py-5 shadow-cat-pink hover:opacity-90"
+            className="w-full sm:w-52 sm:self-end rounded-2xl bg-primary text-foreground font-bold py-5 shadow-cat-pink hover:opacity-90"
             data-ocid="focus.start_button"
           >
             <Play className="w-5 h-5 mr-2" /> 开始专注

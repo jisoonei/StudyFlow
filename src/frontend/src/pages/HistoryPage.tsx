@@ -55,6 +55,7 @@ interface HistoryRecord {
   description?: string | null;
   minutes: number;
   fromTask: boolean;
+  group: string;
 }
 
 export default function HistoryPage() {
@@ -82,6 +83,9 @@ export default function HistoryPage() {
       description: s.notes,
       minutes: s.duration,
       fromTask: s.taskId != null,
+      group: s.taskId != null ? `计划 · ${s.title || "未命名任务"}`
+        : s.subjectId != null ? subjectName(s.subjectId)
+        : /^(自由专注|背诵|刷题|真题模拟)(?:：|$)/.exec(s.notes ?? "")?.[1] || "其他专注",
     }));
     return list.sort((a, b) => b.time - a.time);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,6 +104,14 @@ export default function HistoryPage() {
   }, [records, range]);
 
   const rangeMinutes = filtered.reduce((sum, r) => sum + r.minutes, 0);
+
+  const totals = new Map<string, { minutes: number; count: number }>();
+  for (const record of filtered) {
+    const total = totals.get(record.group) ?? { minutes: 0, count: 0 };
+    total.minutes += record.minutes;
+    total.count++;
+    totals.set(record.group, total);
+  }
 
   const openEdit = (rec: HistoryRecord) => {
     setEditing(rec);
@@ -174,6 +186,19 @@ export default function HistoryPage() {
         </span>
       </div>
 
+      {filtered.length > 0 && (
+        <details className="mb-4 rounded-2xl border border-border bg-card px-4 py-3">
+          <summary className="cursor-pointer font-bold">分类累计时长</summary>
+          <ul className="mt-3 divide-y divide-border">
+            {[...totals].sort((a, b) => b[1].minutes - a[1].minutes).map(([group, total]) => (
+              <li key={group} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="break-words min-w-0">{group}</span>
+                <span className="shrink-0 tabular-nums">{total.count} 次 · {total.minutes} 分钟</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {isLoading ? (
         <div className="space-y-3" data-ocid="history.loading_state">
           {[1, 2, 3, 4].map((i) => (

@@ -99,6 +99,11 @@ const httpApi: Api = {
   getSessions: () => request<Session[]>("/sessions"),
   deleteSession: (sessionId) =>
     request<void>(`/sessions/${sessionId}`, { method: "DELETE" }),
+  updateSessionDuration: (sessionId, minutes) =>
+    request<void>(`/sessions/${sessionId}/duration`, {
+      method: "PUT",
+      body: JSON.stringify({ minutes }),
+    }),
 
   // 旧接口
   addSubject: (name, color, dailyGoal) =>

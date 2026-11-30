@@ -10,9 +10,12 @@ export interface Subject {
   dailyGoal?: number | null;
 }
 
+// 学习事件 = 唯一的学习时长来源（专注记录 + 已完成任务），统计与历史都只读它
 export interface Session {
   id: number;
   subjectId?: number | null; // null = 专注记录（不绑科目）
+  taskId?: number | null; // 由任务完成产生时记录来源任务
+  title?: string | null; // 标题快照：任务删除后历史仍可读
   duration: number; // 分钟
   notes?: string;
   timestamp: number; // 毫秒
@@ -97,6 +100,7 @@ export interface Api {
   ): Promise<number>;
   getSessions(): Promise<Session[]>;
   deleteSession(sessionId: number): Promise<void>;
+  updateSessionDuration(sessionId: number, minutes: number): Promise<void>;
 
   // 旧接口（过渡期保留：科目 / 目标）
   addSubject(name: string, color: string, dailyGoal: number | null): Promise<number>;

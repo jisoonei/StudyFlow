@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
 import HoverCard from "@/components/HoverCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CalendarDays, Clock, Flame } from "lucide-react";
+import { CalendarDays, Clock, Flame, ListChecks } from "lucide-react";
 import { motion } from "motion/react";
+import { useMemo } from "react";
 import {
   useGetCallerUserProfile,
   useGetCurrentStats,
@@ -35,6 +36,12 @@ export default function DashboardPage({ onStartPlan, onStartFocus }: Props) {
   const weekMinutes = stats ? Number(stats.totalWeek) : 0;
   const streak = stats ? Number(stats.streak) : 0;
   const todoCount = todoTasks?.length ?? 0;
+
+  // 下一项任务：按创建时间先到先做
+  const nextTask = useMemo(() => {
+    if (!todoTasks || todoTasks.length === 0) return null;
+    return [...todoTasks].sort((a, b) => a.createdAt - b.createdAt)[0];
+  }, [todoTasks]);
 
   const greeting = profile?.name ? `你好，${profile.name}！🌸` : "你好，小学霸！🌸";
   const todayLabel = new Date().toLocaleDateString("zh-CN", {
@@ -136,6 +143,33 @@ export default function DashboardPage({ onStartPlan, onStartFocus }: Props) {
               {todoCount} 项待办
             </span>
           </div>
+          {nextTask && (
+            <div className="flex items-start gap-3 rounded-2xl bg-secondary/60 p-3">
+              <div className="mt-0.5 shrink-0 text-primary">
+                <ListChecks className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+                  下一项
+                </p>
+                <p className="font-bold text-foreground truncate">
+                  {nextTask.title}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  计划 {nextTask.plannedMinutes} 分钟
+                  {nextTask.description ? ` · ${nextTask.description}` : ""}
+                </p>
+              </div>
+              <Button
+                onClick={onStartPlan}
+                size="sm"
+                className="rounded-xl shrink-0 font-bold"
+                data-ocid="dashboard.next_task_button"
+              >
+                开始
+              </Button>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-2">
             今天的任务在等着你，去「学习计划」开始吧！
           </p>

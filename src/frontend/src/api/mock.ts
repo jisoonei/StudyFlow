@@ -15,7 +15,8 @@ import type {
   UserProfile,
 } from "./types";
 
-const STORAGE_KEY = "studyflow:mock:v1";
+const STORAGE_KEY = "studyflow:mock:v2";
+const LEGACY_KEY = "studyflow:mock:v1";
 
 interface MockState {
   subjects: Subject[];
@@ -84,32 +85,60 @@ function createSeedState(): MockState {
   };
 }
 
+function normalize(parsed: Partial<MockState>): MockState {
+  const seeded = createSeedState();
+  const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : seeded.tasks;
+  const collections = Array.isArray(parsed.collections)
+    ? parsed.collections
+    : seeded.collections;
+  return {
+    subjects: Array.isArray(parsed.subjects) ? parsed.subjects : seeded.subjects,
+    sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+    goal: parsed.goal ?? null,
+    profile: parsed.profile ?? null,
+    collections,
+    tasks,
+    nextTaskId:
+      parsed.nextTaskId ??
+      (tasks.length ? Math.max(...tasks.map((t) => t.id)) + 1 : 1),
+    nextCollectionId:
+      parsed.nextCollectionId ??
+      (collections.length ? Math.max(...collections.map((c) => c.id)) + 1 : 1),
+    sessionClientIds: parsed.sessionClientIds ?? {},
+  };
+}
+
+// v1 -> v2：把已完成任务迁移成学习事件，之后历史与统计只读事件表
+function migrateLegacy(parsed: Partial<MockState>): Partial<MockState> {
+  const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+  const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+  let nextId = sessions.length ? Math.max(...sessions.map((s) => s.id)) + 1 : 0;
+  const events = [...sessions];
+  for (const t of tasks) {
+    if (t.status === "done" && t.completedAt != null && t.actualMinutes != null) {
+      events.push({
+        id: nextId++,
+        taskId: t.id,
+        title: t.title,
+        duration: t.actualMinutes,
+        notes: t.description ?? undefined,
+        timestamp: t.completedAt,
+      });
+    }
+  }
+  return { ...parsed, sessions: events };
+}
+
 function loadState(): MockState {
   if (typeof window === "undefined") return createSeedState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<MockState>;
-      if (Array.isArray(parsed.tasks) && Array.isArray(parsed.sessions)) {
-        const seeded = createSeedState();
-        return {
-          subjects: Array.isArray(parsed.subjects) ? parsed.subjects : seeded.subjects,
-          sessions: parsed.sessions,
-          goal: parsed.goal ?? null,
-          profile: parsed.profile ?? null,
-          collections: Array.isArray(parsed.collections) ? parsed.collections : seeded.collections,
-          tasks: parsed.tasks,
-          nextTaskId:
-            parsed.nextTaskId ??
-            (parsed.tasks.length ? Math.max(...parsed.tasks.map((t) => t.id)) + 1 : 1),
-          nextCollectionId:
-            parsed.nextCollectionId ??
-            (Array.isArray(parsed.collections) && parsed.collections.length
-              ? Math.max(...parsed.collections.map((c) => c.id)) + 1
-              : 1),
-          sessionClientIds: parsed.sessionClientIds ?? {},
-        };
-      }
+    if (raw) return normalize(JSON.parse(raw));
+    const legacy = window.localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const migrated = normalize(migrateLegacy(JSON.parse(legacy)));
+      saveState(migrated);
+      return migrated;
     }
   } catch (err) {
     // 数据损坏或不可用时回退到种子数据
@@ -118,16 +147,20 @@ function loadState(): MockState {
   return createSeedState();
 }
 
-const state: MockState = loadState();
-
-function persist() {
+function saveState(s: MockState) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   } catch (err) {
     // 配额不足等写入失败不影响当前会话内使用
     console.warn("[mock] 写入本地数据失败", err);
   }
+}
+
+const state: MockState = loadState();
+
+function persist() {
+  saveState(state);
 }
 
 function dayKey(d: Date): string {
@@ -140,15 +173,10 @@ function computeStats(): Stats {
   const todayStartMs = startOfToday.getTime();
   const dayMs = 24 * 60 * 60 * 1000;
 
-  // 学习事件 = 旧学习记录 + 已完成任务（与后端口径一致）
+  // 统计只读事件表：专注记录与任务完成都写入 sessions，不再单独累加任务
   const events: Array<[number, number]> = state.sessions.map(
     (s) => [s.timestamp, s.duration] as [number, number],
   );
-  for (const t of state.tasks) {
-    if (t.status === "done" && t.completedAt != null && t.actualMinutes != null) {
-      events.push([t.completedAt, t.actualMinutes] as [number, number]);
-    }
-  }
 
   let totalToday = 0;
   let totalWeek = 0;
@@ -167,6 +195,12 @@ function computeStats(): Stats {
   }
 
   return { streak, totalToday, totalWeek };
+}
+
+function nextSessionId(): number {
+  return state.sessions.length
+    ? Math.max(...state.sessions.map((s) => s.id)) + 1
+    : 0;
 }
 
 export const mockApi: Api = {
@@ -220,6 +254,15 @@ export const mockApi: Api = {
     t.status = "done";
     t.actualMinutes = Math.max(1, Math.round(actualSeconds / 60));
     t.completedAt = Date.now();
+    // 任务完成写入同一条事件表，历史与统计只读事件
+    state.sessions.push({
+      id: nextSessionId(),
+      taskId: t.id,
+      title: t.title,
+      duration: t.actualMinutes,
+      notes: t.description ?? undefined,
+      timestamp: t.completedAt,
+    });
     persist();
     return { ...t };
   },
@@ -259,9 +302,7 @@ export const mockApi: Api = {
       const existing = state.sessionClientIds[clientId];
       if (existing !== undefined) return existing;
     }
-    const id = state.sessions.length
-      ? Math.max(...state.sessions.map((s) => s.id)) + 1
-      : 0;
+    const id = nextSessionId();
     state.sessions.push({
       id,
       subjectId: subjectId ?? null,
@@ -281,6 +322,18 @@ export const mockApi: Api = {
   async deleteSession(sessionId) {
     const i = state.sessions.findIndex((s) => s.id === sessionId);
     if (i >= 0) state.sessions.splice(i, 1);
+    persist();
+  },
+
+  async updateSessionDuration(sessionId, minutes) {
+    const s = state.sessions.find((x) => x.id === sessionId);
+    if (!s) throw new Error("session not found");
+    s.duration = Math.max(1, Math.round(minutes));
+    // 若该事件来自任务完成，同步任务的实耗时长
+    if (s.taskId != null) {
+      const t = state.tasks.find((x) => x.id === s.taskId);
+      if (t) t.actualMinutes = s.duration;
+    }
     persist();
   },
 

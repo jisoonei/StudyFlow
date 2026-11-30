@@ -134,6 +134,24 @@ export function useDeleteSession() {
   });
 }
 
+export function useUpdateSessionDuration() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      sessionId,
+      minutes,
+    }: {
+      sessionId: number;
+      minutes: number;
+    }) => api.updateSessionDuration(sessionId, minutes),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+    },
+  });
+}
+
 // ---- 旧科目（过渡期保留） ----
 export function useGetSubjects() {
   return useQuery<Subject[]>({

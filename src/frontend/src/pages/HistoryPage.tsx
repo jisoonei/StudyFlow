@@ -9,18 +9,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, FileText, ListChecks, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Clock, FileText, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import type { Task } from "../api/types";
+import type { Session } from "../api/types";
 import {
   useDeleteSession,
-  useDeleteTask,
   useGetSessions,
   useGetSubjects,
-  useGetTasks,
+  useUpdateSessionDuration,
 } from "../hooks/useQueries";
 
 function formatDate(timestamp: number): string {
@@ -32,23 +40,34 @@ function formatDate(timestamp: number): string {
   });
 }
 
+type Range = "all" | "today" | "week";
+
+const RANGE_OPTIONS: Array<{ value: Range; label: string }> = [
+  { value: "all", label: "全部" },
+  { value: "today", label: "今天" },
+  { value: "week", label: "近七天" },
+];
+
 interface HistoryRecord {
-  key: string;
-  kind: "task" | "session";
   id: number;
   time: number; // 毫秒
   title: string;
   description?: string | null;
   minutes: number;
+  fromTask: boolean;
 }
 
 export default function HistoryPage() {
-  const { data: doneTasks, isLoading: tasksLoading } = useGetTasks("done");
-  const { data: sessions, isLoading: sessionsLoading } = useGetSessions();
+  // 历史只读单一事件表
+  const { data: sessions, isLoading } = useGetSessions();
   const { data: subjects } = useGetSubjects();
-  const deleteTask = useDeleteTask();
   const deleteSession = useDeleteSession();
+  const updateDuration = useUpdateSessionDuration();
+
+  const [range, setRange] = useState<Range>("all");
   const [pendingDelete, setPendingDelete] = useState<HistoryRecord | null>(null);
+  const [editing, setEditing] = useState<HistoryRecord | null>(null);
+  const [minutesInput, setMinutesInput] = useState("");
 
   const subjectName = (id?: number | null): string => {
     if (id == null) return "专注";
@@ -56,39 +75,60 @@ export default function HistoryPage() {
   };
 
   const records = useMemo<HistoryRecord[]>(() => {
-    const taskRecs: HistoryRecord[] = (doneTasks ?? []).map((t: Task) => ({
-      key: `task-${t.id}`,
-      kind: "task",
-      id: t.id,
-      time: t.completedAt ?? t.createdAt,
-      title: t.title,
-      description: t.description,
-      minutes: t.actualMinutes ?? 0,
-    }));
-    const sessRecs: HistoryRecord[] = (sessions ?? []).map((s) => ({
-      key: `session-${s.id}`,
-      kind: "session",
+    const list = (sessions ?? []).map((s: Session) => ({
       id: s.id,
       time: s.timestamp,
-      title: subjectName(s.subjectId),
+      title: s.title || subjectName(s.subjectId),
       description: s.notes,
       minutes: s.duration,
+      fromTask: s.taskId != null,
     }));
-    return [...taskRecs, ...sessRecs].sort((a, b) => b.time - a.time);
+    return list.sort((a, b) => b.time - a.time);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doneTasks, sessions, subjects]);
+  }, [sessions, subjects]);
 
-  const loading = tasksLoading || sessionsLoading;
+  const filtered = useMemo(() => {
+    if (range === "all") return records;
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const dayMs = 24 * 60 * 60 * 1000;
+    const from =
+      range === "today"
+        ? startOfToday.getTime()
+        : startOfToday.getTime() - 6 * dayMs;
+    return records.filter((r) => r.time >= from);
+  }, [records, range]);
+
+  const rangeMinutes = filtered.reduce((sum, r) => sum + r.minutes, 0);
+
+  const openEdit = (rec: HistoryRecord) => {
+    setEditing(rec);
+    setMinutesInput(String(rec.minutes));
+  };
+
+  const saveDuration = async () => {
+    if (!editing) return;
+    const minutes = Number(minutesInput);
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      toast.error("请输入大于 0 的分钟数");
+      return;
+    }
+    try {
+      await updateDuration.mutateAsync({
+        sessionId: editing.id,
+        minutes: Math.round(minutes),
+      });
+      toast.success("时长已修正");
+      setEditing(null);
+    } catch {
+      toast.error("修正失败，请重试");
+    }
+  };
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const target = pendingDelete;
     try {
-      if (target.kind === "task") {
-        await deleteTask.mutateAsync(target.id);
-      } else {
-        await deleteSession.mutateAsync(target.id);
-      }
+      await deleteSession.mutateAsync(pendingDelete.id);
       toast.success("记录已删除");
     } catch {
       toast.error("删除失败");
@@ -102,7 +142,7 @@ export default function HistoryPage() {
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
+        className="mb-6"
       >
         <h1 className="text-3xl font-extrabold text-foreground">历史记录</h1>
         <p className="text-muted-foreground mt-1">
@@ -110,13 +150,37 @@ export default function HistoryPage() {
         </p>
       </motion.div>
 
-      {loading ? (
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
+        <div className="inline-flex bg-secondary rounded-xl p-1">
+          {RANGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setRange(opt.value)}
+              className={cn(
+                "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors",
+                range === opt.value
+                  ? "bg-card text-foreground shadow-cat"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+              data-ocid={`history.range.${opt.value}`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-sm font-semibold text-muted-foreground">
+          共 {filtered.length} 条 · {rangeMinutes} 分钟
+        </span>
+      </div>
+
+      {isLoading ? (
         <div className="space-y-3" data-ocid="history.loading_state">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />
           ))}
         </div>
-      ) : records.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -124,7 +188,9 @@ export default function HistoryPage() {
           data-ocid="history.empty_state"
         >
           <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
-          <p className="text-muted-foreground font-semibold">暂无学习记录</p>
+          <p className="text-muted-foreground font-semibold">
+            {records.length === 0 ? "暂无学习记录" : "这个时间段还没有记录"}
+          </p>
           <p className="text-sm text-muted-foreground mt-1">
             完成一个学习任务或一次专注后，就会在这里看到它
           </p>
@@ -132,9 +198,9 @@ export default function HistoryPage() {
       ) : (
         <ul className="space-y-3" data-ocid="history.list">
           <AnimatePresence>
-            {records.map((rec, idx) => (
+            {filtered.map((rec, idx) => (
               <motion.li
-                key={rec.key}
+                key={rec.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, x: 20 }}
@@ -143,7 +209,7 @@ export default function HistoryPage() {
                 data-ocid={`history.item.${idx + 1}`}
               >
                 <div className="mt-0.5 shrink-0 text-muted-foreground">
-                  {rec.kind === "task" ? (
+                  {rec.fromTask ? (
                     <ListChecks className="w-4 h-4" />
                   ) : (
                     <Clock className="w-4 h-4" />
@@ -168,21 +234,74 @@ export default function HistoryPage() {
                     </p>
                   )}
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setPendingDelete(rec)}
-                  disabled={deleteTask.isPending || deleteSession.isPending}
-                  className="shrink-0 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                  data-ocid={`history.delete_button.${idx + 1}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => openEdit(rec)}
+                    className="rounded-xl text-muted-foreground hover:text-foreground"
+                    data-ocid={`history.edit_button.${idx + 1}`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setPendingDelete(rec)}
+                    disabled={deleteSession.isPending}
+                    className="rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    data-ocid={`history.delete_button.${idx + 1}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
               </motion.li>
             ))}
           </AnimatePresence>
         </ul>
       )}
+
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+      >
+        <DialogContent className="rounded-3xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-extrabold">修正学习时长</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-1.5 mt-2">
+            <p className="text-sm text-muted-foreground">
+              {editing?.title} · 原记录 {editing?.minutes} 分钟
+            </p>
+            <Input
+              type="number"
+              min={1}
+              value={minutesInput}
+              onChange={(e) => setMinutesInput(e.target.value)}
+              className="rounded-xl"
+              autoFocus
+              data-ocid="history.edit_minutes_input"
+            />
+          </div>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="ghost"
+              className="rounded-xl"
+              onClick={() => setEditing(null)}
+            >
+              取消
+            </Button>
+            <Button
+              className="rounded-xl bg-primary text-primary-foreground font-bold"
+              onClick={saveDuration}
+              disabled={updateDuration.isPending}
+              data-ocid="history.edit_save_button"
+            >
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog
         open={pendingDelete !== null}
@@ -193,7 +312,7 @@ export default function HistoryPage() {
             <AlertDialogTitle>删除这条记录？</AlertDialogTitle>
             <AlertDialogDescription>
               删除后无法恢复，{pendingDelete?.minutes ?? 0}
-              分钟学习时长也会相应剔除。
+              分钟学习时长也会相应剔除；关联的学习任务本身不受影响。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -7,9 +7,9 @@
 
 1. 本文件：项目现状、已定决策、不可协商原则
 2. [ROADMAP.md](./ROADMAP.md)：完整批次计划、数据模型、接口契约、验收标准
-3. `API_CONTRACT.md`（B0 产出）：逐字段接口定义
-4. `DEPLOY.md`（B0 产出）：部署与回滚步骤
-5. `IP_STRATEGY.md`（B0 产出）：软著材料与专利门槛
+3. [API_CONTRACT.md](./API_CONTRACT.md)：逐端点契约 v1（含实现状态标注）
+4. [DEPLOY.md](./DEPLOY.md)：部署与回滚步骤
+5. [IP_STRATEGY.md](./IP_STRATEGY.md)：软著材料与专利门槛
 
 ## 项目一句话
 

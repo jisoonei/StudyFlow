@@ -6,7 +6,7 @@
 
 1. [docs/README.md](docs/README.md)：现状、决策、不可协商原则
 2. [docs/ROADMAP.md](docs/ROADMAP.md)：批次计划、数据模型、接口契约、验收标准
-3. `docs/API_CONTRACT.md`（B0 产出后）：逐字段接口定义
+3. [docs/API_CONTRACT.md](docs/API_CONTRACT.md)：逐端点契约 v1（接口变更先改这里）
 
 文档与代码冲突时，以文档为准；确需变更，先改文档再改代码。
 

@@ -1,0 +1,86 @@
+# AGENTS.md
+
+本文件供自动化编码代理（Codex）在改动仓库前阅读。人类协作者同样适用。
+
+## 先读什么
+
+1. [docs/README.md](docs/README.md)：现状、决策、不可协商原则
+2. [docs/ROADMAP.md](docs/ROADMAP.md)：批次计划、数据模型、接口契约、验收标准
+3. `docs/API_CONTRACT.md`（B0 产出后）：逐字段接口定义
+
+文档与代码冲突时，以文档为准；确需变更，先改文档再改代码。
+
+## 项目现状
+
+- 网页端：React + Vite，已部署 Cloudflare Pages；生产仍为 Mock（`VITE_USE_MOCK=true`）。
+- 后端：`backend/` FastAPI + SQLAlchemy，本地可运行，未部署。
+- 小程序：未开始，计划 Taro。
+- 目标：网页与小程序共用同一后端和 MySQL，数据互通。
+
+## 不可协商原则
+
+1. 网页端与小程序端共用同一套 API、同一个数据库。
+2. 不删除、不降级网页现有功能；接口字段只增不改。
+3. `study_events` 是唯一学习时长来源；统计不得再叠加任务表。
+4. 任何可专利的技术方案，在专利申请前不得推送到公开仓库或公开展示。
+5. 密钥、AppSecret、数据库密码只放服务端环境变量，禁止提交到仓库。
+6. 数据模型变更必须配 Alembic 迁移，禁止直接改生产表。
+7. API 前缀统一为 `/api/v1`；不要另起前缀。
+
+## 目录边界
+
+| 路径 | 归属 | 规则 |
+|---|---|---|
+| `src/frontend/` | 网页前端 | 可改页面与组件；不要改后端契约 |
+| `backend/` | 后端 | 前端代理不要直接改；如需接口变更先提 PR |
+| `docs/` | 契约与计划 | 改契约必须同步 `API_CONTRACT.md` |
+| `miniapp/` | 小程序 | 新建前先确认目录与构建方案 |
+
+## 常用命令
+
+前端（仓库根目录）：
+
+```bash
+pnpm --dir src/frontend build
+pnpm --dir src/frontend typecheck
+```
+
+后端：
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+pytest
+```
+
+## 接口与数据约定
+
+- 请求/响应使用 camelCase（后端已配置 alias）。
+- 时间统一毫秒时间戳。
+- 列表接口支持 `limit` / `offset`，默认按时间倒序。
+- 写学习事件必须带 `clientId`；重复 `clientId` 不得重复记账。
+- 完成任务必须同时写一条学习事件。
+- 删除事件使用软删除（`deleted_at`），不要物理删除历史。
+
+## 分支与发布
+
+- 前端日常改动：可继续 `main` 自动构建部署。
+- 涉及 `backend/`、`docs/API_CONTRACT.md`、数据库结构：使用 `feature/*` 分支 + PR。
+- 推送前先 `git pull --rebase origin main`。
+- 禁止 force push 到 `main`。
+- 提交信息：`feat|fix|docs|chore|test(scope): 描述`。
+
+## 安全与知识产权
+
+- 不提交 `.env`、密钥、数据库文件、构建产物。
+- 公开仓库即公开：可专利实现先不要推。
+- 保留 `LICENSE` 与开源声明，不宣称整包原创。
+
+## 完成定义
+
+- lint / typecheck / 测试通过。
+- 契约文档与前端类型一致。
+- 有可复现的验收步骤。
+- 数据变更含可回滚迁移。
+- 涉及可专利内容时，先确认知识产权门槛。

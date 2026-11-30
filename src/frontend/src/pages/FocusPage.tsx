@@ -288,7 +288,7 @@ export default function FocusPage() {
     : 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 flex flex-1 flex-col" data-ocid="focus.page">
+    <div className="w-full p-6 flex flex-1 flex-col" data-ocid="focus.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -532,7 +532,7 @@ export default function FocusPage() {
 
           <Button
             onClick={startFocus}
-            className="w-full sm:w-52 sm:self-end rounded-2xl bg-primary text-foreground font-bold py-5 shadow-cat-pink hover:opacity-90"
+            className="w-full sm:w-52 sm:self-start rounded-2xl bg-primary text-foreground font-bold py-5 shadow-cat-pink hover:opacity-90"
             data-ocid="focus.start_button"
           >
             <Play className="w-5 h-5 mr-2" /> 开始专注

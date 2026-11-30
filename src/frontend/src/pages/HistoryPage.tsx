@@ -23,6 +23,7 @@ import { Clock, FileText, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "../hooks/useAuth";
 import type { Session } from "../api/types";
 import {
   useDeleteSession,
@@ -59,6 +60,10 @@ interface HistoryRecord {
 }
 
 export default function HistoryPage() {
+  const { username } = useAuth();
+  const preferenceKey = import.meta.env.VITE_USE_MOCK === "true"
+    ? "studyflow:mock:summary-preferences"
+    : `studyflow:summary-preferences:${username}`;
   // 历史只读单一事件表
   const { data: sessions, isLoading } = useGetSessions();
   const { data: subjects } = useGetSubjects();
@@ -104,14 +109,6 @@ export default function HistoryPage() {
   }, [records, range]);
 
   const rangeMinutes = filtered.reduce((sum, r) => sum + r.minutes, 0);
-
-  const totals = new Map<string, { minutes: number; count: number }>();
-  for (const record of filtered) {
-    const total = totals.get(record.group) ?? { minutes: 0, count: 0 };
-    total.minutes += record.minutes;
-    total.count++;
-    totals.set(record.group, total);
-  }
 
   const openEdit = (rec: HistoryRecord) => {
     setEditing(rec);
@@ -186,19 +183,7 @@ export default function HistoryPage() {
         </span>
       </div>
 
-      {filtered.length > 0 && (
-        <details className="mb-4 rounded-2xl border border-border bg-card px-4 py-3">
-          <summary className="cursor-pointer font-bold">分类累计时长</summary>
-          <ul className="mt-3 divide-y divide-border">
-            {[...totals].sort((a, b) => b[1].minutes - a[1].minutes).map(([group, total]) => (
-              <li key={group} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="break-words min-w-0">{group}</span>
-                <span className="shrink-0 tabular-nums">{total.count} 次 · {total.minutes} 分钟</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      {filtered.length > 0 && <CategorySummary key={preferenceKey} storageKey={preferenceKey} records={records} filtered={filtered} />}
       {isLoading ? (
         <div className="space-y-3" data-ocid="history.loading_state">
           {[1, 2, 3, 4].map((i) => (
@@ -352,5 +337,82 @@ export default function HistoryPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+
+function CategorySummary({ storageKey, records, filtered }: {
+  storageKey: string;
+  records: HistoryRecord[];
+  filtered: HistoryRecord[];
+}) {
+  const [choices, setChoices] = useState<Map<string, boolean>>(() => {
+    try {
+      return new Map(JSON.parse(localStorage.getItem(storageKey) || "[]"));
+    } catch {
+      return new Map();
+    }
+  });
+  const [manage, setManage] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const counts = new Map<string, number>();
+  for (const record of records) counts.set(record.group, (counts.get(record.group) ?? 0) + 1);
+  const totals = new Map<string, { minutes: number; count: number }>();
+  for (const record of filtered) {
+    const total = totals.get(record.group) ?? { minutes: 0, count: 0 };
+    total.minutes += record.minutes;
+    total.count++;
+    totals.set(record.group, total);
+  }
+
+  const included = (name: string) => choices.get(name) ?? (counts.get(name) ?? 0) >= 2;
+  const visible = [...totals].filter(([name]) => included(name)).sort((a,b) => b[1].minutes - a[1].minutes);
+
+  function toggle(name: string) {
+    const next = new Map(choices);
+    next.set(name, !included(name));
+    setChoices(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...next]));
+    } catch {
+      toast.error("当前浏览器无法保存分类偏好，本次选择仍然有效");
+    }
+  }
+
+  return (
+    <details className="mb-4 rounded-2xl border border-border bg-card px-4 py-3">
+      <summary className="cursor-pointer font-bold">分类累计时长</summary>
+      <div className="my-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">默认展示累计记录过两次的分类。</p>
+        <Button size="sm" variant="outline" onClick={() => setManage(true)}>管理分类</Button>
+      </div>
+      <ul className="divide-y divide-border">
+        {(expanded ? visible : visible.slice(0, 5)).map(([name, total]) => (
+          <li key={name} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span className="min-w-0 break-words">{name}</span>
+            <span className="shrink-0 tabular-nums">{total.count} 次 · {total.minutes} 分钟</span>
+          </li>
+        ))}
+      </ul>
+      {visible.length === 0 && <p className="py-2 text-sm text-muted-foreground">当前时段暂无展示的分类，可在管理分类中选择。</p>}
+      {visible.length > 5 && <Button variant="ghost" size="sm" onClick={() => setExpanded(!expanded)}>
+        {expanded ? "收起" : `查看全部 ${visible.length} 类`}
+      </Button>}
+      <Dialog open={manage} onOpenChange={setManage}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>管理累计分类</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">勾选想在汇总里查看的分类。学习明细和总时长都会保留。</p>
+          <div className="max-h-[50dvh] overflow-y-auto divide-y divide-border">
+            {[...counts.keys()].sort((a,b) => a.localeCompare(b, "zh-CN")).map(name => (
+              <label key={name} className="flex items-center gap-3 py-2">
+                <input type="checkbox" checked={included(name)} onChange={() => toggle(name)} />
+                <span className="break-all">{name}</span>
+              </label>
+            ))}
+          </div>
+          <Button onClick={() => setManage(false)}>完成</Button>
+        </DialogContent>
+      </Dialog>
+    </details>
   );
 }

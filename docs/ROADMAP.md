@@ -195,16 +195,30 @@
 
 **目标**：工程可交付、契约冻结、最长周期的备案先启动。
 
-| 方向 | 内容 |
-|---|---|
-| 后端 | `DATABASE_URL` 环境变量化；CORS 配置；Alembic 初始化；`backend/Dockerfile`、`.dockerignore`；pytest 脚手架；`.env.example`；健康检查 |
-| 前端 | `VITE_API_BASE` 可配置；Mock/HTTP 双实现保持；`types.ts` 对齐契约 |
-| 文档 | `API_CONTRACT.md`、`DEPLOY.md`、`IP_STRATEGY.md`、本路线图 |
-| 合规 | 注册小程序、确认类目、准备主体资料，**立即提交小程序备案**；起草隐私政策 |
-| 协作 | 分支保护、PR 模板、CI 骨架 |
+**进度（2026-11-30 更新）**：后端工程部分已完成（✅），由非 Codex 执行者实施于 `feature/backend`；剩余为前端接入、文档产出、备案与协作项。
+
+| 方向 | 内容 | 状态 |
+|---|---|---|
+| 后端 | `DATABASE_URL` 环境变量化（本地 SQLite / 生产 MySQL 同一配置） | ✅ |
+| 后端 | CORS 白名单 `CORS_ORIGINS` 环境变量化（未配置=开发放行） | ✅ |
+| 后端 | Alembic 初始化 + 初始迁移 `e7e77a8d05e2`（7 张表，空库 upgrade 验证通过） | ✅ |
+| 后端 | `backend/Dockerfile`（迁移后启动）、`.dockerignore` | ✅ |
+| 后端 | pytest 脚手架：10 个基线用例（健康检查、认证全链路、多用户隔离） | ✅ |
+| 后端 | `.env.example`；requirements 补 PyJWT/alembic/pymysql；新增 `requirements-dev.txt` | ✅ |
+| 后端 | `GET /api/v1/health`（契约 v1）；`/api/health` 过渡期兼容保留 | ✅ |
+| 前端 | `VITE_API_BASE` 可配置；Mock/HTTP 双实现保持；`types.ts` 对齐契约 | ⬜ 待做 |
+| 文档 | `API_CONTRACT.md`、`DEPLOY.md`、`IP_STRATEGY.md` | ⬜ 待做 |
+| 合规 | 注册小程序、确认类目、准备主体资料，**立即提交小程序备案**；起草隐私政策 | ⬜ 用户人工 |
+| 协作 | 分支保护、PR 模板、CI 骨架 | ⬜ 待做 |
+
+**技术说明（接手者必读）**：
+
+- `app/main.py` 仍在 import 时执行 `Base.metadata.create_all`（本地开发便利）；B1 切换为「Alembic 是唯一建表路径」时移除，并同步移除 SQLite 专用 PRAGMA 兼容函数。
+- 本地跑测试：`cd backend && pip install -r requirements-dev.txt && pytest`。
+- 现有接口仍在 `/api/*`（无 v1 前缀）；B1 按契约 v1 统一挂到 `/api/v1`。
 
 **交付物**：可启动的后端、契约文档、备案回执、CI 流水线。
-**验收**：本地 `uvicorn` 与 `/docs` 可用；`pytest` 有基线用例；前端 typecheck 通过；备案已提交。
+**验收**：本地 `uvicorn` 与 `/docs` 可用 ✅；`pytest` 有基线用例 ✅（10 passed）；前端 typecheck 通过 ⬜；备案已提交 ⬜。
 
 ### B1 后端核心 API 与数据库
 

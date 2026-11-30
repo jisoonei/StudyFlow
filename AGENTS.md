@@ -50,9 +50,17 @@ pnpm --dir src/frontend typecheck
 
 ```bash
 cd backend
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 pytest
+```
+
+Alembic（迁移一律用它，禁止 `create_all` 上生产）：
+
+```bash
+cd backend
+python -m alembic revision --autogenerate -m "描述"
+python -m alembic upgrade head
 ```
 
 ## 接口与数据约定

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+.env
+.venv/
+tests/
+requirements-dev.txt
+.pytest_cache/
+.tmp-*

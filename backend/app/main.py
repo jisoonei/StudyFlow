@@ -5,6 +5,7 @@
 - 旧单用户数据在首个用户注册时归到其名下
 """
 
+import os
 from datetime import datetime, timedelta
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -16,10 +17,16 @@ from .database import Base, engine, get_db
 
 app = FastAPI(title="StudyFlow API")
 
-# 开发期直连后端时允许跨域；走同源代理时此配置不生效也无妨
+
+def _cors_origins() -> list[str]:
+    """CORS 白名单：CORS_ORIGINS 环境变量（逗号分隔）；未配置时开发模式放行所有来源。"""
+    raw = os.environ.get("CORS_ORIGINS", "")
+    return [origin.strip() for origin in raw.split(",") if origin.strip()] or ["*"]
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -62,6 +69,12 @@ CurrentUser = models.User
 # ---- 健康检查（公开） ----
 @app.get("/api/health")
 def health():
+    return {"status": "ok"}
+
+
+@app.get("/api/v1/health")
+def health_v1():
+    """契约 v1 健康检查（ROADMAP §5）；/api/health 为过渡期兼容保留。"""
     return {"status": "ok"}
 
 

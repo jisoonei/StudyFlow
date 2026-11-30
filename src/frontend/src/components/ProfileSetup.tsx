@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useGetCallerUserProfile, useSaveProfile } from "../hooks/useQueries";
 
-const AVATARS = ["🐱", "🐾", "📚", "🎯", "🍅", "🌸", "⭐", "🔥", "💻", "🎧"];
+const AVATARS = [["🐱", "小猫"], ["🐶", "小狗"], ["🐰", "小兔"], ["🐹", "仓鼠"], ["🐼", "熊猫"], ["🦊", "小狐狸"]];
 
 interface Props {
   open: boolean;
@@ -80,13 +80,15 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
           <div className="space-y-1.5">
             <Label>头像</Label>
             <div className="flex flex-wrap gap-2">
-              {AVATARS.map((a) => (
+              {AVATARS.map(([a, label]) => (
                 <button
                   key={a}
+                  aria-label={label}
+                  aria-pressed={a === avatar}
                   type="button"
                   onClick={() => setAvatar(a)}
                   className={cn(
-                    "w-9 h-9 rounded-full text-xl flex items-center justify-center border-2 transition-all",
+                    "w-10 h-10 rounded-full text-xl flex items-center justify-center border-2 transition-all",
                     avatar === a
                       ? "border-primary bg-primary/10"
                       : "border-transparent bg-muted",

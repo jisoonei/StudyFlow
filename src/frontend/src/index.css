@@ -89,3 +89,29 @@
     @apply text-base font-bold leading-snug text-foreground;
   }
 }
+
+.workspace-page {
+  --panel-radius: calc(2 * var(--radius));
+  --panel-shadow: 0 2px 10px oklch(var(--sidebar-ring) / .12);
+  --panel-padding: clamp(1.25rem, 2vw, 1.75rem);
+  --interaction-duration: 160ms;
+  --interaction-easing: cubic-bezier(.2,.7,.3,1);
+}
+.reminder-editor {
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
+  padding: var(--panel-padding);
+}
+.workspace-page :where(button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-page { animation: workspace-enter var(--interaction-duration) var(--interaction-easing); }
+  .workspace-page :where(button, input, select, textarea, summary) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--interaction-duration);
+    transition-timing-function: var(--interaction-easing);
+  }
+  @keyframes workspace-enter { from { opacity: .75; } to { opacity: 1; } }
+}

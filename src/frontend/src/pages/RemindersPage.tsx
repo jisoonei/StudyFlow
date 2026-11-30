@@ -1,3 +1,4 @@
+import ReminderTimePicker from "../components/ReminderTimePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,34 +72,26 @@ export default function RemindersPage() {
 
   return (
     <div className="p-6 w-full" data-ocid="reminders.page">
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-6"
-      >
+      <header className="mb-6">
         <h1 className="page-title">
           提醒 🔔
         </h1>
         <p className="text-muted-foreground mt-1">
           让学习小猫在合适的时间轻轻提醒你！
         </p>
-      </motion.div>
+      </header>
 
       {/* Add reminder form */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.05 }}
-        className="bg-card rounded-3xl border border-border p-5 mb-6 space-y-4"
-      >
+      <section className="reminder-editor bg-card border border-border mb-7 space-y-6">
         <p className="section-title">✨ 新建提醒</p>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <Label className="text-xs font-bold text-muted-foreground mb-1 block">
+            <Label htmlFor="reminder-title" className="text-sm font-semibold text-foreground mb-1 block">
               标题
             </Label>
             <Input
+              id="reminder-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="例如：每日数学复习"
@@ -107,21 +100,15 @@ export default function RemindersPage() {
             />
           </div>
           <div>
-            <Label className="text-xs font-bold text-muted-foreground mb-1 block">
+            <Label htmlFor="reminder-time" className="text-sm font-semibold text-foreground mb-1 block">
               时间
             </Label>
-            <Input
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="rounded-2xl"
-              data-ocid="reminders.time.input"
-            />
+            <ReminderTimePicker value={time} onConfirm={setTime} />
           </div>
         </div>
 
         <div>
-          <Label className="text-xs font-bold text-muted-foreground mb-2 block">
+          <Label className="text-sm font-semibold text-foreground mb-2 block">
             星期
           </Label>
           <div className="flex gap-2 flex-wrap">
@@ -129,6 +116,7 @@ export default function RemindersPage() {
               <button
                 key={d}
                 type="button"
+                aria-pressed={days.includes(d)}
                 onClick={() => toggleDay(d)}
                 data-ocid={`reminders.day.${d}.toggle`}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
@@ -144,10 +132,11 @@ export default function RemindersPage() {
         </div>
 
         <div>
-          <Label className="text-xs font-bold text-muted-foreground mb-1 block">
+          <Label htmlFor="reminder-message" className="text-sm font-semibold text-foreground mb-1 block">
             留言（可选）
           </Label>
           <Textarea
+            id="reminder-message"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="给自己留句话... 🐱"
@@ -164,7 +153,7 @@ export default function RemindersPage() {
         >
           <Plus className="w-4 h-4 mr-2" /> 设置提醒
         </Button>
-      </motion.div>
+      </section>
 
       {/* Reminders list */}
       <div className="space-y-3">
@@ -196,7 +185,7 @@ export default function RemindersPage() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 10 }}
               transition={{ type: "spring", stiffness: 300, damping: 22 }}
-              whileHover={{ y: -3, scale: 1.015, boxShadow: "0 12px 32px -12px rgba(244,114,182,0.55)" }}
+              whileHover={{ y: -1 }}
               data-ocid={`reminders.item.${i + 1}`}
               className={`bg-card rounded-2xl border p-4 flex items-start gap-3 transition-opacity ${
                 r.enabled ? "border-border" : "border-border opacity-50"
@@ -224,12 +213,14 @@ export default function RemindersPage() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Switch
+                  aria-label={`启用提醒：${r.title}`}
                   checked={r.enabled}
                   onCheckedChange={() => toggleReminder(r.id)}
                   data-ocid={`reminders.toggle.${i + 1}`}
                 />
                 <button
                   type="button"
+                  aria-label={`删除提醒：${r.title}`}
                   onClick={() => deleteReminder(r.id)}
                   data-ocid={`reminders.delete_button.${i + 1}`}
                   className="p-1.5 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"

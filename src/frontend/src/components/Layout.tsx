@@ -11,6 +11,7 @@ import {
   Timer,
   X,
 } from "lucide-react";
+import { MotionConfig } from "motion/react";
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useGetCallerUserProfile } from "../hooks/useQueries";
@@ -210,7 +211,9 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
 
         {/* Main content */}
         <main className={cn("flex-1 min-w-0 flex flex-col", currentPage === "study-tips" ? "min-h-0 overflow-hidden" : "overflow-auto")}>
-          <div className="flex-1 min-h-0 flex flex-col">{children}</div>
+          <div key={currentPage} className={cn("flex-1 min-h-0 flex flex-col", currentPage !== "dashboard" && "workspace-page")}>
+            <MotionConfig reducedMotion="user">{children}</MotionConfig>
+          </div>
 
           {/* Footer：内容不足一屏时也固定在底部 */}
           {currentPage !== "study-tips" && <footer className="text-center py-5 text-xs text-muted-foreground px-4 border-t border-border/60">

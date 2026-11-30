@@ -59,7 +59,7 @@ export default function LoginPage() {
         </div>
 
         <h1 className="text-3xl font-extrabold text-foreground mb-2 tracking-tight">
-          StudyNeko 🎀
+          StudyFlow 🎀
         </h1>
         <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
           你的温馨学习伙伴，记录学习、保持专注

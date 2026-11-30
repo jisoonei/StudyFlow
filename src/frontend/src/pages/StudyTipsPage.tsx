@@ -381,7 +381,6 @@ function getResponseForInput(input: string, style: Style): string {
 }
 
 const companion = {
-  name: "StudyNeko",
   portrait: "/assets/generated/study-cat-mascot-transparent.dim_400x400.png",
 };
 
@@ -448,10 +447,7 @@ export default function StudyTipsPage() {
         <div className="w-full max-w-[80rem] mx-auto flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3">
             <CompanionAvatar className="w-12 h-12 sm:w-14 sm:h-14" />
-            <div>
-              <h1 className="page-title">学习建议</h1>
-              <p className="text-sm text-muted-foreground">{companion.name} · 学习搭子</p>
-            </div>
+            <h1 className="page-title">学习搭子</h1>
           </div>
 
           {/* Style selector */}
@@ -556,7 +552,7 @@ export default function StudyTipsPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               aria-label="给学习搭子发消息"
-              placeholder={`和 ${companion.name} 聊聊学习…`}
+              placeholder="发条消息…"
               data-ocid="study_tips.input"
               className="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-background border border-input text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
             />

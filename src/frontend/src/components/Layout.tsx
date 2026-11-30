@@ -62,7 +62,7 @@ const navItems: {
   },
   {
     id: "study-tips",
-    label: "学习建议",
+    label: "学习搭子",
     icon: <MessageCircle className="w-5 h-5" />,
   },
 ];
@@ -116,12 +116,7 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         >
           <Menu className="w-6 h-6" />
         </button>
-        <img
-          src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-          alt="Study Cat"
-          className="w-9 h-9 object-contain"
-        />
-        <p className="font-extrabold text-foreground text-lg">StudyNeko</p>
+        <p className="font-extrabold text-foreground text-lg">StudyFlow</p>
       </div>
 
       <div className="flex flex-1 min-h-0">
@@ -141,32 +136,6 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
             mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           )}
         >
-          {/* Logo */}
-          <div className="p-5 border-b border-sidebar-border">
-            <div className="flex items-center gap-3">
-              <img
-                src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-                alt="Study Cat"
-                className="w-20 h-20 object-contain drop-shadow-md"
-              />
-              <div className="flex-1">
-                <p className="font-extrabold text-foreground text-xl leading-tight">
-                  StudyNeko
-                </p>
-                <p className="text-sm text-muted-foreground">✨ 保持专注！</p>
-              </div>
-              {/* 手机端关闭按钮 */}
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="关闭菜单"
-                className="md:hidden p-2 rounded-xl text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
           {/* User */}
           <div className="px-4 py-3 border-b border-sidebar-border">
             <div className="flex items-center gap-3">
@@ -177,12 +146,6 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
                 <p className="font-bold text-base text-foreground truncate">
                   {userName}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {profile?.signature || "这个人很懒，什么都没写"}
-                </p>
-                <p className="text-[11px] text-muted-foreground/70 truncate">
-                  账号：{username}
-                </p>
               </div>
               <button
                 type="button"
@@ -191,6 +154,14 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
                 className="p-1.5 rounded-lg text-muted-foreground hover:bg-sidebar-accent transition-colors shrink-0"
               >
                 <Pencil className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="关闭菜单"
+                className="md:hidden p-2 rounded-xl text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -243,7 +214,7 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
 
           {/* Footer：内容不足一屏时也固定在底部 */}
           {currentPage !== "study-tips" && <footer className="text-center py-5 text-xs text-muted-foreground px-4 border-t border-border/60">
-            © {new Date().getFullYear()} StudyFlow · 学习伙伴 🐾
+            © {new Date().getFullYear()} <span className="hidden md:inline">StudyFlow · </span>学习伙伴 🐾
           </footer>}
         </main>
       </div>

@@ -196,7 +196,7 @@
 
 **目标**：工程可交付、契约冻结、最长周期的备案先启动。
 
-**进度（2026-11-30 更新）**：后端工程部分已完成（✅），由非 Codex 执行者实施于 `feature/backend`；文档与协作骨架已产出；剩余为前端接入、备案、分支保护。
+**进度（2026-11-30 更新）**：后端工程部分已完成（✅），由非 Codex 执行者实施于 `feature/backend`；文档与协作骨架已产出；剩余为备案、分支保护。
 
 | 方向 | 内容 | 状态 |
 |---|---|---|
@@ -207,7 +207,7 @@
 | 后端 | pytest 脚手架：10 个基线用例（健康检查、认证全链路、多用户隔离） | ✅ |
 | 后端 | `.env.example`；requirements 补 PyJWT/alembic/pymysql；新增 `requirements-dev.txt` | ✅ |
 | 后端 | `GET /api/v1/health`（契约 v1）；`/api/health` 过渡期兼容保留 | ✅ |
-| 前端 | `VITE_API_BASE` 可配置；Mock/HTTP 双实现保持；`types.ts` 对齐契约 | ⬜ 待做（Codex） |
+| 前端 | `VITE_API_BASE` 可配置；Mock/HTTP 双实现保持；`types.ts` 对齐契约 | ✅ HTTP 后端地址可配置（过渡期 /api）；新增 v1 类型，旧调用兼容 |
 | 文档 | `API_CONTRACT.md`（契约冻结，逐端点含实现状态）、`DEPLOY.md`、`IP_STRATEGY.md` | ✅ 已产出 |
 | 合规 | 注册小程序、确认类目、准备主体资料，**立即提交小程序备案**；起草隐私政策 | ⬜ 用户人工 |
 | 协作 | PR 模板（`.github/pull_request_template.md`）、CI 骨架（`.github/workflows/ci.yml`：后端 pytest + 前端 typecheck/build） | ✅ 已产出 |
@@ -220,7 +220,7 @@
 - 现有接口仍在 `/api/*`（无 v1 前缀）；B1 按契约 v1 统一挂到 `/api/v1`。
 
 **交付物**：可启动的后端、契约文档、备案回执、CI 流水线。
-**验收**：本地 `uvicorn` 与 `/docs` 可用 ✅；`pytest` 有基线用例 ✅（10 passed）；前端 typecheck 通过 ⬜；备案已提交 ⬜。
+**验收**：本地 `uvicorn` 与 `/docs` 可用 ✅；`pytest` 有基线用例 ✅（10 passed）；前端 typecheck 通过 ✅；备案已提交 ⬜。
 
 ### B1 后端核心 API 与数据库
 

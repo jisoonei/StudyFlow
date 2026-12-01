@@ -6,6 +6,17 @@
 
 ---
 
+## 2026-12-02 F1 视觉资产交接（设计评审）
+
+已核对品牌 v1.1、角色母版 v1.2、前爪设计板、表情 v1.3、manifest 和 JPG/HTML 预览。品牌历史与母版中“基础表情待交付”的记录已由 v1.3 更新。
+P1–P8 对应 happy、expectant、playful、surprised、sleeping、aggrieved、angry、confused；仅 P2/P3 采用最后一轮。已验证八对 1254×1254 PNG/WebP 及 PNG 摘要。
+水獭是初始学伴，拽猫为后续解锁。眉线可选，角色、服饰、前爪和符号沿用批准原图。24 款扩展草稿待单独验收。
+接入关注 src/frontend/vite.config.js 的 publicDir、DashboardPage.tsx:75 和 StudyTipsPage.tsx:384。实际静态根为 frontend/public，子路径部署解析应用 base。
+计划：先用正式 WebP 验证桌面和手机的学伴反馈，按需加载；压票/松爪等动作需独立对位验收。房间装扮、换装及解锁待排期。
+当前仅更新交接；首页交互仍待评审，B1 进度见下条。验证：backend 下 pytest -q 33 passed；本条提交前未验证远端 CI。
+
+---
+
 ## 2026-12-01 B1 第 5 项完成
 
 改了什么：

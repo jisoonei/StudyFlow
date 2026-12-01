@@ -6,7 +6,7 @@
   旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
 """
 
-from sqlalchemy import Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -104,3 +104,40 @@ class Task(Base):
     collection_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
     completed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class Reminder(Base):
+    """站内提醒（网页仅站内提示，小程序订阅消息逐次授权）。
+
+    time: "HH:MM"；days: 生效的星期列表（0=周一 … 6=周日），存 JSON。
+    """
+
+    __tablename__ = "reminders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    time: Mapped[str] = mapped_column(String, nullable=False)
+    days: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class ExamCountdown(Base):
+    """复习 / 考试倒计时；date 为毫秒时间戳。"""
+
+    __tablename__ = "exam_countdowns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    date: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class SummaryPreference(Base):
+    """历史分类展示偏好；每用户一行，user_id 即主键。"""
+
+    __tablename__ = "summary_preferences"
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)

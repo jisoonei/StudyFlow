@@ -158,6 +158,58 @@ class TaskComplete(BaseModel):
     actual_seconds: float
 
 
+class ReminderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+
+    id: int
+    title: str
+    time: str
+    days: list[int]
+    message: str | None = None
+    enabled: bool
+
+
+class ReminderCreate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    title: str
+    time: str
+    days: list[int] = []
+    message: str | None = None
+    enabled: bool = True
+
+
+class ReminderUpdate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    title: str | None = None
+    time: str | None = None
+    days: list[int] | None = None
+    message: str | None = None
+    enabled: bool | None = None
+
+
+class CountdownOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+
+    id: int
+    name: str
+    date: int
+
+
+class CountdownCreate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    name: str
+    date: int
+
+
+class PreferenceSummary(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    categories: list[str] = []
+
+
 class RegisterIn(BaseModel):
     username: str
     password: str

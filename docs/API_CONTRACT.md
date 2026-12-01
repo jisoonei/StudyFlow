@@ -210,8 +210,11 @@
 
 ### `GET /api/v1/reminders` / `POST /api/v1/reminders` / `PUT /api/v1/reminders/{id}` / `DELETE /api/v1/reminders/{id}`
 
-实现状态：⬜ B1。
+实现状态：✅ 已实现。
 
+`POST` 请求：`{ "title": str, "time": "HH:MM", "days": int[], "message": str | null, "enabled": bool }`（`days` 默认 `[]`，`enabled` 默认 `true`）
+`PUT` 请求：上述字段均可选，只更新提交的字段。
+`GET` 按 id 升序。
 响应元素：`{ "id": int, "title": str, "time": str, "days": int[](JSON), "message": str | null, "enabled": bool }`
 边界：网页仅站内提示；小程序订阅消息逐次授权，不承诺系统推送。
 
@@ -221,8 +224,10 @@
 
 ### `GET /api/v1/countdowns` / `POST /api/v1/countdowns` / `DELETE /api/v1/countdowns/{id}`
 
-实现状态：⬜ B1。
+实现状态：✅ 已实现。
 
+`POST` 请求：`{ "name": str, "date": int(毫秒时间戳) }`
+`GET` 按 date 升序。
 响应元素：`{ "id": int, "name": str, "date": int }`
 
 ---
@@ -231,7 +236,7 @@
 
 ### `GET /api/v1/preferences/summary` / `PUT /api/v1/preferences/summary`
 
-历史分类展示偏好。实现状态：⬜ B1。
+历史分类展示偏好。实现状态：✅ 已实现（PUT 整体替换；未设置时 GET 返回空数组）。
 
 响应：`{ "categories": str[](JSON) }`
 

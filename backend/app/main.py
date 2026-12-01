@@ -504,6 +504,119 @@ def get_stats(db: Session = Depends(get_db), current_user: CurrentUser = Depends
     }
 
 
+# ---- 提醒 ----
+@router.get("/reminders", response_model=list[schemas.ReminderOut])
+def list_reminders(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    return (
+        db.query(models.Reminder)
+        .filter(models.Reminder.user_id == current_user.id)
+        .order_by(models.Reminder.id)
+        .all()
+    )
+
+
+@router.post("/reminders", response_model=int, status_code=201)
+def create_reminder(payload: schemas.ReminderCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    reminder = models.Reminder(
+        user_id=current_user.id,
+        title=payload.title,
+        time=payload.time,
+        days=payload.days,
+        message=payload.message,
+        enabled=payload.enabled,
+    )
+    db.add(reminder)
+    db.commit()
+    db.refresh(reminder)
+    return reminder.id
+
+
+@router.put("/reminders/{reminder_id}", response_model=schemas.ReminderOut)
+def update_reminder(
+    reminder_id: int,
+    payload: schemas.ReminderUpdate,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(auth.get_current_user),
+):
+    reminder = db.get(models.Reminder, reminder_id)
+    if reminder is None or reminder.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="reminder not found")
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(reminder, key, value)
+    db.commit()
+    db.refresh(reminder)
+    return reminder
+
+
+@router.delete("/reminders/{reminder_id}", status_code=204)
+def delete_reminder(reminder_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    reminder = db.get(models.Reminder, reminder_id)
+    if reminder is None or reminder.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="reminder not found")
+    db.delete(reminder)
+    db.commit()
+
+
+# ---- 考试倒计时 ----
+@router.get("/countdowns", response_model=list[schemas.CountdownOut])
+def list_countdowns(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    return (
+        db.query(models.ExamCountdown)
+        .filter(models.ExamCountdown.user_id == current_user.id)
+        .order_by(models.ExamCountdown.date)
+        .all()
+    )
+
+
+@router.post("/countdowns", response_model=int, status_code=201)
+def create_countdown(payload: schemas.CountdownCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    countdown = models.ExamCountdown(
+        user_id=current_user.id,
+        name=payload.name,
+        date=payload.date,
+    )
+    db.add(countdown)
+    db.commit()
+    db.refresh(countdown)
+    return countdown.id
+
+
+@router.delete("/countdowns/{countdown_id}", status_code=204)
+def delete_countdown(countdown_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    countdown = db.get(models.ExamCountdown, countdown_id)
+    if countdown is None or countdown.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="countdown not found")
+    db.delete(countdown)
+    db.commit()
+
+
+# ---- 历史分类展示偏好 ----
+@router.get("/preferences/summary", response_model=schemas.PreferenceSummary)
+def get_summary_preference(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    pref = (
+        db.query(models.SummaryPreference)
+        .filter(models.SummaryPreference.user_id == current_user.id)
+        .first()
+    )
+    return {"categories": pref.categories if pref is not None else []}
+
+
+@router.put("/preferences/summary", response_model=schemas.PreferenceSummary)
+def set_summary_preference(payload: schemas.PreferenceSummary, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    pref = (
+        db.query(models.SummaryPreference)
+        .filter(models.SummaryPreference.user_id == current_user.id)
+        .first()
+    )
+    if pref is None:
+        pref = models.SummaryPreference(user_id=current_user.id, categories=payload.categories)
+        db.add(pref)
+    else:
+        pref.categories = payload.categories
+    db.commit()
+    return {"categories": pref.categories}
+
+
 # ---- 路由挂载 ----
 # 契约路径统一 /api/v1；旧 /api/* 为过渡期兼容，保留但不进入 OpenAPI 文档
 app.include_router(router, prefix="/api/v1")

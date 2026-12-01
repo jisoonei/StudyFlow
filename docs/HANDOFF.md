@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-01 B1 第 5 项完成
+
+改了什么：
+1. 新增 `reminders`（GET/POST/PUT/DELETE）、`countdowns`（GET/POST/DELETE）、`preferences/summary`（GET/PUT）三组端点。
+2. 新增三张表 `reminders`、`exam_countdowns`、`summary_preferences`；迁移 `c3d6e9f12a45`。
+
+关键决策：
+- `days`/`categories` 用 SQLAlchemy `JSON`（SQLite 与 MySQL 8 通用）；`summary_preferences` 以 `user_id` 为主键，每用户一行。
+- 偏好 PUT 为整体替换；未设置时 GET 返回 `[]`，不自动建行。
+
+需要你重点看（只给路径与行号）：
+- `backend/app/main.py#L507-L617`（三组端点）
+- `backend/app/models.py#L109-L143`（三张表）
+- `backend/alembic/versions/c3d6e9f12a45_reminders_countdowns_preferences.py`
+- `backend/tests/test_reminders.py`（6 个用例）
+
+已知风险：`time` 仅存字符串 "HH:MM"，未做格式校验；需要严格校验时在 B2 前端接入阶段补。
+
+验证结果：`pytest` 33 passed；迁移建表/回滚/再升级通过；CI 待跑
+
+---
+
 ## 2026-12-01 B1 第 4 项完成
 
 改了什么：
@@ -83,7 +105,7 @@
 |---|---|
 | 分支 | `feature/backend`（远端同步，最新 `33bf391`） |
 | 网页端 | 已部署 Cloudflare Pages，生产仍为 Mock（`VITE_USE_MOCK=true`） |
-| 后端 | 本地可运行，未部署；B1 第 1-4 项完成，第 5-7 项未开始 |
+| 后端 | 本地可运行，未部署；B1 第 1-5 项完成，第 6-7 项未开始 |
 | 小程序 | 未开始 |
 | 数据库 | 本地 SQLite；生产计划云托管 MySQL 8 |
 | 备案 | 未提交。图标可用占位（换图标不触发变更备案），真正要定稿的是名称与类目 |
@@ -103,13 +125,13 @@
 
 ---
 
-## B1 拆解（1-4 已完成，按顺序，每项都可本地验证）
+## B1 拆解（1-5 已完成，按顺序，每项都可本地验证）
 
 1. ✅ 接口统一挂 `/api/v1`，旧 `/api/*` 保留兼容。
 2. ✅ `sessions` 增加 `clientId`/`taskId`/`title`/`occurredAt`，实现幂等（`unique(user_id, client_id)`，重复提交返回原记录）。
 3. ✅ 软删除（`deletedAt` 墓碑）+ `PUT /sessions/{id}/duration` 修正时长。
 4. ✅ 完成任务与学习事件同事务写入；统计只读未删除事件。
-5. ⬜ 补 `reminders`、`countdowns`、`preferences/summary` 端点。
+5. ✅ 补 `reminders`、`countdowns`、`preferences/summary` 端点。
 6. ⬜ 移除 `create_all` 与 PRAGMA 兼容函数，改为 Alembic 唯一建表路径。
 7. ⬜ 每项配 pytest 用例，保持 CI 绿；完成后在本文档顶部追加交接记录。
 

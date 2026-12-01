@@ -11,7 +11,7 @@
 
 | 项 | 约定 |
 |---|---|
-| 前缀 | 所有端点统一 `/api/v1`（过渡期后端仍在 `/api/*`，B1 统一切换，见「实现状态」） |
+| 前缀 | 所有端点统一 `/api/v1`；旧 `/api/*` 过渡期保留兼容，不进入 OpenAPI |
 | 认证 | `Authorization: Bearer <JWT>`；HS256，30 天有效；`STUDYFLOW_SECRET` 环境变量签名 |
 | 命名 | 请求/响应 JSON 一律 camelCase（后端 Pydantic alias 转换） |
 | 时间 | 统一毫秒时间戳（int） |
@@ -111,7 +111,7 @@
 
 ### `POST /api/v1/tasks/{id}/complete`
 
-实现状态：✅ 已实现（部分：尚未按契约写入学习事件，B1 补）。
+实现状态：✅ 已实现（同一事务写入学习事件；重复完成返回 400，不重复记账）。
 
 请求：`{ "actualSeconds": number }`
 响应：任务对象（status=done，actualMinutes 按「不满 1 分钟记 1 分钟」取整）
@@ -145,10 +145,11 @@
 实现状态：✅ 已实现（`dateFrom/dateTo` 过滤 ⬜ B1，供「我的书桌」取近 7 日记录）。
 
 响应元素：`{ "id": int, "subjectId": int | null, "taskId": int | null, "title": str | null, "duration": int(分钟), "notes": str | null, "occurredAt": int, "deletedAt": int | null }`
+过渡期同时返回旧字段 `timestamp`（= `occurredAt`），前端改用 `occurredAt` 后移除。
 
 ### `POST /api/v1/sessions`
 
-实现状态：✅ 部分实现（当前无 taskId/title/clientId/occurredAt，B1 对齐）。
+实现状态：✅ 已实现（含 `taskId/title/clientId/occurredAt`；`clientId` 去重由唯一约束兜底）。
 
 请求：
 
@@ -166,11 +167,11 @@
 
 ### `DELETE /api/v1/sessions/{id}`
 
-软删除（置 `deleted_at`）。实现状态：⬜ B1（当前为物理删除）。
+软删除（置 `deleted_at`）。实现状态：✅ 已实现；重复删除幂等返回 204。
 
 ### `PUT /api/v1/sessions/{id}/duration`
 
-修正时长：更新 duration、记录 `updatedAt`；「我的书桌」当天小册汇总随之更新。实现状态：⬜ B1。
+修正时长：更新 duration、记录 `updatedAt`；若事件关联任务，同步任务 `actualMinutes`。实现状态：✅ 已实现（响应为更新后的事件对象；已删除事件返回 404）。
 
 ---
 
@@ -178,7 +179,7 @@
 
 ### `GET /api/v1/stats`
 
-实现状态：✅ 已实现（口径：事件 = sessions + 已完成任务；B1 改为**只**聚合未删除 study_events）。
+实现状态：✅ 已实现（只聚合未删除的 study_events，不再叠加任务表）。
 
 响应：`{ "streak": int, "totalToday": int(分钟), "totalWeek": int(分钟) }`
 

@@ -8,14 +8,18 @@
 import os
 from datetime import datetime, timedelta
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, models, schemas
 from .database import Base, engine, get_db
 
 app = FastAPI(title="StudyFlow API")
+
+# 所有业务路由挂在 router 上，下面统一挂 /api/v1（旧 /api 兼容保留）
+router = APIRouter()
 
 
 def _cors_origins() -> list[str]:
@@ -67,14 +71,8 @@ CurrentUser = models.User
 
 
 # ---- 健康检查（公开） ----
-@app.get("/api/health")
+@router.get("/health")
 def health():
-    return {"status": "ok"}
-
-
-@app.get("/api/v1/health")
-def health_v1():
-    """契约 v1 健康检查（ROADMAP §5）；/api/health 为过渡期兼容保留。"""
     return {"status": "ok"}
 
 
@@ -102,7 +100,7 @@ def _validate_credentials(username: str, password: str) -> None:
         raise HTTPException(status_code=400, detail="密码至少 6 位")
 
 
-@app.post("/api/auth/register", response_model=schemas.AuthOut, status_code=201)
+@router.post("/auth/register", response_model=schemas.AuthOut, status_code=201)
 def register(payload: schemas.RegisterIn, db: Session = Depends(get_db)):
     username = payload.username.strip()
     _validate_credentials(username, payload.password)
@@ -120,7 +118,7 @@ def register(payload: schemas.RegisterIn, db: Session = Depends(get_db)):
     return {"token": auth.create_token(user.id), "username": user.username}
 
 
-@app.post("/api/auth/login", response_model=schemas.AuthOut)
+@router.post("/auth/login", response_model=schemas.AuthOut)
 def login(payload: schemas.LoginIn, db: Session = Depends(get_db)):
     user = (
         db.query(models.User)
@@ -132,13 +130,13 @@ def login(payload: schemas.LoginIn, db: Session = Depends(get_db)):
     return {"token": auth.create_token(user.id), "username": user.username}
 
 
-@app.get("/api/auth/me", response_model=schemas.MeOut)
+@router.get("/auth/me", response_model=schemas.MeOut)
 def me(current_user: CurrentUser = Depends(auth.get_current_user)):
     return {"username": current_user.username}
 
 
 # ---- 科目（旧接口，过渡期保留） ----
-@app.get("/api/subjects", response_model=list[schemas.SubjectOut])
+@router.get("/subjects", response_model=list[schemas.SubjectOut])
 def list_subjects(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     return (
         db.query(models.Subject)
@@ -148,7 +146,7 @@ def list_subjects(db: Session = Depends(get_db), current_user: CurrentUser = Dep
     )
 
 
-@app.post("/api/subjects", response_model=int, status_code=201)
+@router.post("/subjects", response_model=int, status_code=201)
 def create_subject(payload: schemas.SubjectCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     subject = models.Subject(
         user_id=current_user.id,
@@ -162,7 +160,7 @@ def create_subject(payload: schemas.SubjectCreate, db: Session = Depends(get_db)
     return subject.id
 
 
-@app.delete("/api/subjects/{subject_id}", status_code=204)
+@router.delete("/subjects/{subject_id}", status_code=204)
 def delete_subject(subject_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     subject = db.get(models.Subject, subject_id)
     if subject is None or subject.user_id != current_user.id:
@@ -171,48 +169,107 @@ def delete_subject(subject_id: int, db: Session = Depends(get_db), current_user:
     db.commit()
 
 
-# ---- 学习记录 ----
-@app.get("/api/sessions", response_model=list[schemas.SessionOut])
+# ---- 学习事件（sessions 为物理表名，唯一时长来源） ----
+@router.get("/sessions", response_model=list[schemas.SessionOut])
 def list_sessions(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     return (
         db.query(models.StudySession)
         .filter(models.StudySession.user_id == current_user.id)
+        .filter(models.StudySession.deleted_at.is_(None))
         .order_by(models.StudySession.timestamp.desc())
         .all()
     )
 
 
-@app.post("/api/sessions", response_model=int, status_code=201)
+@router.post("/sessions", response_model=int, status_code=201)
 def create_session(payload: schemas.SessionCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
-    # subject_id 为空 = 专注记录（不绑科目）
     if payload.subject_id is not None:
         subject = db.get(models.Subject, payload.subject_id)
         if subject is None or subject.user_id != current_user.id:
             raise HTTPException(status_code=400, detail="subject not found")
+    if payload.task_id is not None:
+        task = db.get(models.Task, payload.task_id)
+        if task is None or task.user_id != current_user.id:
+            raise HTTPException(status_code=400, detail="task not found")
+
+    # 幂等：同一用户下同一 clientId 只记一条，重复提交返回原记录 id
+    if payload.client_id:
+        existing = (
+            db.query(models.StudySession)
+            .filter(models.StudySession.user_id == current_user.id)
+            .filter(models.StudySession.client_id == payload.client_id)
+            .first()
+        )
+        if existing is not None:
+            return existing.id
+
+    now = _now_ms()
     session = models.StudySession(
         user_id=current_user.id,
         subject_id=payload.subject_id,
+        task_id=payload.task_id,
+        title=payload.title,
         duration=payload.duration,
         notes=payload.notes,
-        timestamp=_now_ms(),
+        client_id=payload.client_id,
+        timestamp=payload.occurred_at or now,
+        created_at=now,
     )
     db.add(session)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # 并发重复提交时由唯一约束兜底，回滚后返回已存在记录
+        db.rollback()
+        if payload.client_id:
+            existing = (
+                db.query(models.StudySession)
+                .filter(models.StudySession.user_id == current_user.id)
+                .filter(models.StudySession.client_id == payload.client_id)
+                .first()
+            )
+            if existing is not None:
+                return existing.id
+        raise HTTPException(status_code=409, detail="session conflict")
     db.refresh(session)
     return session.id
 
 
-@app.delete("/api/sessions/{session_id}", status_code=204)
+@router.delete("/sessions/{session_id}", status_code=204)
 def delete_session(session_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    """软删除：置 deleted_at 墓碑，历史与统计默认过滤，不做物理删除。"""
     session = db.get(models.StudySession, session_id)
     if session is None or session.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="session not found")
-    db.delete(session)
+    if session.deleted_at is None:
+        session.deleted_at = _now_ms()
+        db.commit()
+
+
+@router.put("/sessions/{session_id}/duration", response_model=schemas.SessionOut)
+def update_session_duration(
+    session_id: int,
+    payload: schemas.SessionDurationUpdate,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(auth.get_current_user),
+):
+    """修正事件时长；若来自任务，同步任务 actual_minutes（契约 §13.2）。"""
+    session = db.get(models.StudySession, session_id)
+    if session is None or session.user_id != current_user.id or session.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="session not found")
+    session.duration = payload.duration
+    session.updated_at = _now_ms()
+    if session.task_id is not None:
+        task = db.get(models.Task, session.task_id)
+        if task is not None and task.user_id == current_user.id:
+            task.actual_minutes = payload.duration
     db.commit()
+    db.refresh(session)
+    return session
 
 
 # ---- 待办集合 ----
-@app.get("/api/collections", response_model=list[schemas.CollectionOut])
+@router.get("/collections", response_model=list[schemas.CollectionOut])
 def list_collections(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     return (
         db.query(models.Collection)
@@ -222,7 +279,7 @@ def list_collections(db: Session = Depends(get_db), current_user: CurrentUser = 
     )
 
 
-@app.post("/api/collections", response_model=int, status_code=201)
+@router.post("/collections", response_model=int, status_code=201)
 def create_collection(payload: schemas.CollectionCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     collection = models.Collection(
         user_id=current_user.id,
@@ -235,7 +292,7 @@ def create_collection(payload: schemas.CollectionCreate, db: Session = Depends(g
     return collection.id
 
 
-@app.put("/api/collections/{collection_id}", response_model=schemas.CollectionOut)
+@router.put("/collections/{collection_id}", response_model=schemas.CollectionOut)
 def rename_collection(
     collection_id: int,
     payload: schemas.CollectionRename,
@@ -251,7 +308,7 @@ def rename_collection(
     return collection
 
 
-@app.delete("/api/collections/{collection_id}", status_code=204)
+@router.delete("/collections/{collection_id}", status_code=204)
 def delete_collection(collection_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     collection = db.get(models.Collection, collection_id)
     if collection is None or collection.user_id != current_user.id:
@@ -265,7 +322,7 @@ def delete_collection(collection_id: int, db: Session = Depends(get_db), current
 
 
 # ---- 学习计划任务 ----
-@app.get("/api/tasks", response_model=list[schemas.TaskOut])
+@router.get("/tasks", response_model=list[schemas.TaskOut])
 def list_tasks(
     status: str | None = None,
     collection_id: int | None = None,
@@ -280,7 +337,7 @@ def list_tasks(
     return query.order_by(models.Task.created_at.desc()).all()
 
 
-@app.post("/api/tasks", response_model=int, status_code=201)
+@router.post("/tasks", response_model=int, status_code=201)
 def create_task(payload: schemas.TaskCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     # 任务时长不限制下限，由用户自行设定
     if payload.collection_id is not None:
@@ -301,7 +358,7 @@ def create_task(payload: schemas.TaskCreate, db: Session = Depends(get_db), curr
     return task.id
 
 
-@app.put("/api/tasks/{task_id}", response_model=schemas.TaskOut)
+@router.put("/tasks/{task_id}", response_model=schemas.TaskOut)
 def update_task(task_id: int, payload: schemas.TaskUpdate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     task = db.get(models.Task, task_id)
     if task is None or task.user_id != current_user.id:
@@ -320,7 +377,7 @@ def update_task(task_id: int, payload: schemas.TaskUpdate, db: Session = Depends
     return task
 
 
-@app.delete("/api/tasks/{task_id}", status_code=204)
+@router.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     task = db.get(models.Task, task_id)
     if task is None or task.user_id != current_user.id:
@@ -329,29 +386,48 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: Curre
     db.commit()
 
 
-@app.post("/api/tasks/{task_id}/complete", response_model=schemas.TaskOut)
+@router.post("/tasks/{task_id}/complete", response_model=schemas.TaskOut)
 def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
-    """结束任务：待办完成的全部记录，不满 1 分钟按 1 分钟计。"""
+    """结束任务：更新任务并在同一事务写入一条学习事件（唯一时长来源）。"""
     task = db.get(models.Task, task_id)
     if task is None or task.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="task not found")
     if task.status == "done":
         raise HTTPException(status_code=400, detail="任务已完成")
+
+    now = _now_ms()
+    actual_minutes = max(1, round(payload.actual_seconds / 60))
     task.status = "done"
-    task.actual_minutes = max(1, round(payload.actual_seconds / 60))
-    task.completed_at = _now_ms()
-    db.commit()
+    task.actual_minutes = actual_minutes
+    task.completed_at = now
+    # 与任务同一次 commit 写入事件；client_id 用任务号，重复完成由唯一约束兜底
+    db.add(
+        models.StudySession(
+            user_id=current_user.id,
+            task_id=task.id,
+            title=task.title,
+            duration=actual_minutes,
+            client_id=f"task:{task.id}",
+            timestamp=now,
+            created_at=now,
+        )
+    )
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="任务已完成")
     db.refresh(task)
     return task
 
 
 # ---- 目标 ----
-@app.get("/api/goal", response_model=schemas.GoalOut | None)
+@router.get("/goal", response_model=schemas.GoalOut | None)
 def get_goal(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     return db.query(models.Goal).filter(models.Goal.user_id == current_user.id).first()
 
 
-@app.put("/api/goal", response_model=schemas.GoalOut)
+@router.put("/goal", response_model=schemas.GoalOut)
 def set_goal(payload: schemas.GoalSet, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     goal = db.query(models.Goal).filter(models.Goal.user_id == current_user.id).first()
     if goal is None:
@@ -365,12 +441,12 @@ def set_goal(payload: schemas.GoalSet, db: Session = Depends(get_db), current_us
 
 
 # ---- 用户资料 ----
-@app.get("/api/profile", response_model=schemas.ProfileOut | None)
+@router.get("/profile", response_model=schemas.ProfileOut | None)
 def get_profile(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     return db.query(models.Profile).filter(models.Profile.user_id == current_user.id).first()
 
 
-@app.put("/api/profile", response_model=schemas.ProfileOut)
+@router.put("/profile", response_model=schemas.ProfileOut)
 def set_profile(payload: schemas.ProfileSet, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     profile = db.query(models.Profile).filter(models.Profile.user_id == current_user.id).first()
     data = payload.model_dump(exclude_unset=True)
@@ -395,29 +471,21 @@ def _day_key(timestamp_ms: int) -> str:
     return datetime.fromtimestamp(timestamp_ms / 1000).strftime("%Y-%m-%d")
 
 
-@app.get("/api/stats", response_model=schemas.StatsOut)
+@router.get("/stats", response_model=schemas.StatsOut)
 def get_stats(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     now = datetime.now()
     start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_ms = int(start_of_today.timestamp() * 1000)
     day_ms = 24 * 60 * 60 * 1000
 
-    # 学习事件 = 旧学习记录(sessions) + 已完成任务(tasks)，统计口径统一
+    # 单一事实源：只聚合未删除的学习事件（完成任务时已写入事件，不再叠加任务表）
     events: list[tuple[int, int]] = [
         (s.timestamp, s.duration)
         for s in db.query(models.StudySession)
         .filter(models.StudySession.user_id == current_user.id)
+        .filter(models.StudySession.deleted_at.is_(None))
         .all()
     ]
-    done_tasks = (
-        db.query(models.Task)
-        .filter(models.Task.user_id == current_user.id)
-        .filter(models.Task.status == "done")
-        .filter(models.Task.completed_at.isnot(None))
-        .filter(models.Task.actual_minutes.isnot(None))
-        .all()
-    )
-    events += [(t.completed_at, t.actual_minutes) for t in done_tasks]
 
     total_today = sum(m for ts, m in events if ts >= today_ms)
     total_week = sum(m for ts, m in events if ts >= today_ms - 6 * day_ms)
@@ -434,3 +502,9 @@ def get_stats(db: Session = Depends(get_db), current_user: CurrentUser = Depends
         "total_today": total_today,
         "total_week": total_week,
     }
+
+
+# ---- 路由挂载 ----
+# 契约路径统一 /api/v1；旧 /api/* 为过渡期兼容，保留但不进入 OpenAPI 文档
+app.include_router(router, prefix="/api/v1")
+app.include_router(router, prefix="/api", include_in_schema=False)

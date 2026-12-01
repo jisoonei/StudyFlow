@@ -6,7 +6,53 @@
 
 ---
 
-## 2026-12-01 B0 完成（当前最新）
+## 2026-12-01 B1 第 4 项完成
+
+改了什么：
+1. `POST /tasks/{id}/complete`：任务与学习事件同一次 commit 写入；事件带 `taskId/title/actualMinutes`，`clientId=task:{id}` 防重复。
+2. `GET /stats`：去掉「已完成任务」叠加口径，只聚合未删除的学习事件。
+
+关键决策：
+- 任务完成事件的 `clientId` 由服务端确定性生成（`task:{task_id}`），复用唯一约束兜底并发重复完成。
+- 不做历史回填：旧已完成任务没有事件，切换后其时长不再计入统计（当前无真实用户数据）。
+
+需要你重点看（只给路径与行号）：
+- `backend/app/main.py#L389-L421`（完成任务同事务写事件）
+- `backend/app/main.py#L474-L504`（统计单一口径）
+- `backend/tests/test_tasks.py`（6 个用例）
+
+已知风险：若旧库已有「已完成任务」历史，统计会变小；如需保留可后补一次性回填脚本。
+
+验证结果：`pytest` 27 passed；CI 待跑
+
+---
+
+## 2026-12-01 B1 第 1-3 项完成
+
+改了什么：
+1. 全部路由改挂 `APIRouter`，统一 `/api/v1`；旧 `/api/*` 兼容保留且不进入 OpenAPI。
+2. `sessions` 增 `task_id/title/client_id/deleted_at/updated_at/created_at`；`unique(user_id, client_id)` 实现幂等；迁移 `a1c4e7f20b93`（旧数据回填 `created_at`，可回滚）。
+3. `DELETE /sessions/{id}` 改软删除（重复删除幂等）；新增 `PUT /sessions/{id}/duration`，同步关联任务 `actual_minutes`。
+
+关键决策：
+- 数据库列名沿用 `timestamp`，对外同时返回 `occurredAt` 与旧 `timestamp`，避免前端过渡期断裂。
+
+需要你重点看（只给路径与行号）：
+- `backend/app/main.py#L172-L268`（事件创建/幂等/软删除/修正时长）
+- `backend/app/main.py#L496-L499`（路由双挂载）
+- `backend/alembic/versions/a1c4e7f20b93_sessions_v1_fields.py`（唯一约束与回填）
+- `backend/tests/test_sessions.py`（11 个用例）
+
+已知风险：
+- 统计仍聚合已软删除事件与已完成任务（B1 第 4 项修复）。
+- `GET /sessions` 的 `dateFrom/dateTo` 与分页仍未实现（第 4 项之后）。
+- `complete_task` 尚未写事件（B1 第 4 项）。
+
+验证结果：`pytest` 21 passed；迁移在旧库数据上升级/回滚均通过；CI 待跑。
+
+---
+
+## 2026-12-01 B0 完成
 
 改了什么：
 1. 后端 B0 工程基线：`DATABASE_URL`/`CORS_ORIGINS` 环境变量化、Alembic 初始迁移 `e7e77a8d05e2`（7 张表）、Dockerfile、pytest 10 个基线用例。
@@ -37,7 +83,7 @@
 |---|---|
 | 分支 | `feature/backend`（远端同步，最新 `33bf391`） |
 | 网页端 | 已部署 Cloudflare Pages，生产仍为 Mock（`VITE_USE_MOCK=true`） |
-| 后端 | 本地可运行，未部署；B0 完成，B1 未开始 |
+| 后端 | 本地可运行，未部署；B1 第 1-4 项完成，第 5-7 项未开始 |
 | 小程序 | 未开始 |
 | 数据库 | 本地 SQLite；生产计划云托管 MySQL 8 |
 | 备案 | 未提交。图标可用占位（换图标不触发变更备案），真正要定稿的是名称与类目 |
@@ -57,15 +103,15 @@
 
 ---
 
-## 下一步：B1 拆解（按顺序，每项都可本地验证）
+## B1 拆解（1-4 已完成，按顺序，每项都可本地验证）
 
-1. 接口统一挂 `/api/v1`，旧 `/api/*` 保留兼容。
-2. `sessions` 增加 `clientId`/`taskId`/`title`/`occurredAt`，实现幂等（`unique(user_id, client_id)`，重复提交返回原记录）。
-3. 软删除（`deletedAt` 墓碑）+ `PUT /sessions/{id}/duration` 修正时长。
-4. 完成任务与学习事件同事务写入；统计只读未删除事件。
-5. 补 `reminders`、`countdowns`、`preferences/summary` 端点。
-6. 移除 `create_all` 与 PRAGMA 兼容函数，改为 Alembic 唯一建表路径。
-7. 每项配 pytest 用例，保持 CI 绿；完成后在本文档顶部追加交接记录。
+1. ✅ 接口统一挂 `/api/v1`，旧 `/api/*` 保留兼容。
+2. ✅ `sessions` 增加 `clientId`/`taskId`/`title`/`occurredAt`，实现幂等（`unique(user_id, client_id)`，重复提交返回原记录）。
+3. ✅ 软删除（`deletedAt` 墓碑）+ `PUT /sessions/{id}/duration` 修正时长。
+4. ✅ 完成任务与学习事件同事务写入；统计只读未删除事件。
+5. ⬜ 补 `reminders`、`countdowns`、`preferences/summary` 端点。
+6. ⬜ 移除 `create_all` 与 PRAGMA 兼容函数，改为 Alembic 唯一建表路径。
+7. ⬜ 每项配 pytest 用例，保持 CI 绿；完成后在本文档顶部追加交接记录。
 
 ---
 

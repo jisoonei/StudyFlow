@@ -4,9 +4,10 @@
 
 ## 先读什么
 
-1. [docs/README.md](docs/README.md)：现状、决策、不可协商原则
-2. [docs/ROADMAP.md](docs/ROADMAP.md)：批次计划、数据模型、接口契约、验收标准
-3. [docs/API_CONTRACT.md](docs/API_CONTRACT.md)：逐端点契约 v1（接口变更先改这里）
+1. [docs/HANDOFF.md](docs/HANDOFF.md)：当前进度与下一步（只读顶部最新一条）
+2. [docs/README.md](docs/README.md)：现状、决策、不可协商原则
+3. [docs/ROADMAP.md](docs/ROADMAP.md)：批次计划、数据模型、接口契约、验收标准
+4. [docs/API_CONTRACT.md](docs/API_CONTRACT.md)：逐端点契约 v1（接口变更先改这里）
 
 文档与代码冲突时，以文档为准；确需变更，先改文档再改代码。
 
@@ -92,6 +93,53 @@ python -m alembic upgrade head
 - 不得在开发期开通云托管等付费资源，部署在 B5 按 `DEPLOY.md` 执行。
 - 不得建议或执行「注销小程序账号」来止损；标准动作是停服务 + 下架（见 ROADMAP §9.4）。
 - 付费方案一律按月，禁止预付年费或预充值。
+
+## 协作与交接协议
+
+### 分工边界（不交叉）
+
+| 执行者 | 负责目录 |
+|---|---|
+| 后端执行者（AI 助手） | `backend/`、`docs/` |
+| Codex | `src/frontend/`、`miniapp/` |
+
+不互改对方目录；接口只通过 `docs/API_CONTRACT.md` 对齐。
+
+### 交接文档（强制）
+
+每完成一批工作，在 `docs/HANDOFF.md` **最上方追加一条**，控制在 15 行内：
+
+```markdown
+## YYYY-MM-DD 批次编号 一句话标题
+
+改了什么：
+1. ...
+2. ...
+
+关键决策：
+- ...
+
+需要你重点看（只给路径与行号）：
+- `backend/app/main.py#L172-L210`（要判断的问题）
+
+已知风险：...
+
+验证结果：`pytest` ? passed；CI ? 绿
+```
+
+### Codex 审查规则（省额度）
+
+1. 先读 `docs/HANDOFF.md` 顶部一条，再只打开「需要你重点看」里列出的文件与行号。
+2. **只指出问题，不要改写代码**；先给问题清单，由人决定改不改。
+3. 在同一会话内继续工作，不要新开会话重建上下文。
+4. 只有高风险改动（数据模型、迁移、接口语义）才做深度审查；UI、文案、文档不审。
+5. 禁止让 Codex `git diff` 全量自查；核查职责交给 CI 与 pytest。
+
+### 额度使用原则
+
+- 额度花在「写」上，不花在「看」上。
+- 每次提交前本地跑通，并在交接文档里写明验证结果与命令。
+- 无 CI 覆盖的结论必须写明复现步骤。
 
 ## 完成定义
 

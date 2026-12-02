@@ -83,7 +83,7 @@ export default function DashboardPage({ onStartTask, onStartPlan, onStartFocus }
           <p className="text-sm text-muted-foreground mt-1 mb-4">
             记录一次学习，让连续打卡不断档！
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button
               onClick={onStartPlan}
               className="rounded-2xl bg-primary text-primary-foreground font-bold px-6 shadow-cat-pink hover:opacity-90"
@@ -98,6 +98,9 @@ export default function DashboardPage({ onStartTask, onStartPlan, onStartFocus }
               data-ocid="dashboard.focus_button"
             >
               开始专注
+            </Button>
+            <Button asChild variant="outline" className="rounded-2xl font-bold px-6">
+              <a href={`${import.meta.env.BASE_URL}desk/`}>水獭书桌试玩</a>
             </Button>
           </div>
         </div>

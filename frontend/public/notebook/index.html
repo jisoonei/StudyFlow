@@ -1,7 +1,36 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudyFlow · 书桌呈现方案</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f3ed;color:#413643;font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif}main{max-width:920px;margin:auto;padding:20px}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #9669ae;outline-offset:3px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ded5cc;padding:0 0 10px}header img{width:127px;mix-blend-mode:multiply}header span,small{color:#796b74;font-size:12px}h1,h2,h3,p{margin:0}h1{font:700 33px/1.35 serif;margin:18px 0 11px}.desk{background:linear-gradient(116deg,transparent 52%,#fff8eb77 52% 65%,transparent 65%),linear-gradient(120deg,#e6ddec,#eddecf);border:1px solid #cfc1bd;border-radius:16px;position:relative;overflow:hidden;isolation:isolate}.scene{position:relative;height:125px;border-bottom:5px solid #c4a286;overflow:hidden}.shelf{position:absolute;bottom:4px;left:7%;display:flex;align-items:end;gap:6px;border-bottom:4px solid #9e806f}.spine{width:34px;height:var(--h);border:1px solid #74647666;border-left:4px double #75677788;border-radius:3px 5px 0 0;background:var(--c);writing-mode:vertical-rl;display:grid;place-items:center;padding:0;font:bold 12px serif;transform:rotate(var(--a));transform-origin:center bottom}.spine[aria-pressed=true]{box-shadow:inset 0 6px #e7c974}.look{position:absolute;right:9%;bottom:-44px;width:220px;pointer-events:none}.wood{background:repeating-linear-gradient(177deg,transparent 0 32px,#bf97771a 33px,transparent 35px),linear-gradient(#e4c9ac,#ead8c4);padding:17px 6% 34px}.book{position:relative;border-radius:6px 12px 12px 6px;background:#836f84;padding:3px 5px 7px;box-shadow:0 7px 10px #67493630}.pages{position:relative;display:grid;grid-template-columns:1.1fr 1fr;background:#fff9ea;border-radius:4px 10px 5px 3px;border-bottom:3px double #c4b7a1;min-height:220px}.page{padding:21px 25px 25px}.page.r{background:linear-gradient(90deg,#cfbd9f55,transparent 9%),repeating-linear-gradient(transparent 0 26px,#d7c9ba55 27px,transparent 28px);border-left:1px solid #c3b599}.date{font:bold 24px/1.5 serif}.summary{font-size:13px;color:#6e6265}.lines{margin-top:12px}.row{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-top:1px dashed #cdbfab}.row time{font:12px monospace;color:#6b6270}.row b{font-size:14px}.row em{font:13px serif;margin-left:auto;white-space:nowrap}.row span{display:block;font-size:12px;color:#756a66}.quote{font:600 20px/1.8 serif;margin:13px 0 8px}.sig{display:block;text-align:right;font:14px serif;color:#765d81}.tab{position:absolute;bottom:-22px;right:9%;height:34px;display:flex;align-items:center;gap:6px;transform:rotate(-4deg);padding:5px 14px;background:#ffebc8;border:1px dashed #aa8973;border-radius:0 0 4px 4px;box-shadow:0 2px 2px #795e4920;font:13px serif}.tab img{width:21px}.claim{position:relative;container-type:inline-size;aspect-ratio:2.15;background:linear-gradient(transparent 60%,#c6a98a 60% 61%,#ead3b9 61%)}.actor{position:absolute;width:55%;aspect-ratio:1;right:1%;bottom:-8%;pointer-events:none}.actor>img{position:absolute;inset:0;width:100%;z-index:2}.slip{position:absolute;right:66%;top:63.6%;width:97%;padding:3% 6% 4%;text-align:left;background:#fff6dd;border:0;border-bottom:4px dotted #bc9d7a;box-shadow:0 4px 10px #835f4333;pointer-events:auto;touch-action:none}.slip b{display:block;font:700 clamp(18px,3.4cqw,32px) serif}.slip small{display:block}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.actions button,dialog button{border:1px solid #c4b4c1;background:#fffcf8;padding:7px 13px;border-radius:20px;font-size:13px}.note{margin:12px 0;color:#786b71;font-size:13px}dialog{width:min(335px,90vw);color:inherit;background:#fff7e5;border:1px solid #c9b7a1;border-bottom:5px dotted #ac9781;border-radius:8px;padding:24px;box-shadow:0 14px 45px #30243333}dialog::backdrop{background:#382b3c66}dialog img{float:right;width:48px;transform:rotate(-12deg)}dialog h2{font:700 27px serif;margin:6px 0 14px}dialog button{display:block;margin:18px auto 0} [hidden]{display:none!important}
-@media(max-width:540px){main{padding:12px}header img{width:102px}h1{font-size:26px;margin:12px 0 8px}.scene{height:91px}.look{width:145px;bottom:-30px;right:3%}.spine{height:calc(var(--h)*.78);width:24px;font-size:10px}.shelf{gap:4px}.wood{padding:10px 12px 28px}.pages{display:flex;flex-direction:column;min-height:0}.page{padding:12px 15px}.page.l{display:contents}.lhead{padding:12px 15px 0}.page.r{margin:8px 15px 0;padding:8px 11px;border:0;border-left:3px solid #b9a1bc;background:#efe6ec}.r small{font-size:10px}.quote{font-size:15px;margin:2px 0}.sig{font-size:11px}.lines{order:3;margin:9px 15px 12px}.row{padding:5px 0}.date{font-size:21px}.claim{aspect-ratio:.98}.actor{width:85%;right:-3%;bottom:8%}.slip{width:80%;padding:4%;right:66%}.slip b{font-size:21px}.actions{gap:5px}.actions button{font-size:12px}.note{font-size:12px}}
+@media(max-width:540px){main{padding:12px}header img{width:102px}h1{font-size:26px;margin:12px 0 8px}.scene{height:91px}.look{width:145px;bottom:-30px;right:3%}.spine{
+  height:calc(var(--h)*.84);
+  width:26px;
+  font-size:11px;
+  background-image:linear-gradient(90deg,#fff3,transparent 26%,transparent 88%,#58425416);
+  filter:drop-shadow(1px 1px 1px #58425426);
+}.shelf{gap:4px}.wood{padding:10px 12px 28px}.pages{display:flex;flex-direction:column;min-height:0}.page{padding:12px 15px}.page.l{display:contents}.lhead{padding:12px 15px 0}.page.r{margin:8px 15px 0;padding:8px 11px;border:0;border-left:3px solid #b9a1bc;background:#efe6ec}.r small{font-size:10px}.quote{font-size:15px;margin:2px 0}.sig{font-size:11px}.lines{order:3;margin:9px 15px 12px}.row{padding:5px 0}.date{font-size:21px}.claim{aspect-ratio:auto;background:none}
+.actor{
+  position:relative;
+  width:100%;
+  aspect-ratio:auto;
+  right:auto;
+  bottom:auto;
+  padding:35% 0 8%;
+  background:linear-gradient(transparent 37cqw,#c6a98a 37cqw 38cqw,#ead3b9 38cqw);
+}
+.actor>img{width:49%;inset:0 -2.5% auto auto}
+.slip{
+  position:relative;
+  display:block;
+  width:56%;
+  margin:0 auto;
+  right:auto;
+  top:auto;
+  padding:12px 16px 14px;
+  -webkit-tap-highlight-color:transparent;
+}.claim .slip .imprint{width:16%;right:9%;top:-4%}
+.spine .digits{text-combine-upright:all}
+.spine{white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.slip b{font-size:21px}.actions{gap:5px}.actions button{font-size:12px}.note{font-size:12px}}
 .tab img:not([hidden]){opacity:.85}.tab{border-left:3px dotted #b69777}.slip .imprint{position:absolute;width:14%;right:0;top:0;mix-blend-mode:multiply}.slip.stamping .imprint{animation:press .35s ease-out}@keyframes press{from{opacity:0;transform:scale(1.3)}}@media(prefers-reduced-motion:reduce){.slip.stamping .imprint{animation:none}}</style>
 <main><header><img src="/desk/logo.webp" alt="StudyFlow"><span>首页设计预览</span></header><h1>我的书桌</h1><section class="desk">
 <div id="reading"><div class="scene"><div class="shelf" id="shelf"></div><img class="look" src="/desk/peek.webp" alt=""></div><div class="wood"><article class="book"><div class="pages"><div class="page l"><div class="lhead"><small>小窝施工日志</small><h2 class="date"></h2><p class="summary"></p></div><div class="lines"></div></div><aside class="page r"><small>学伴批注</small><p class="quote"></p><span class="sig">—— 值班水獭</span></aside></div><button class="tab" hidden aria-label="抽出藏在手记里的票根"><img src="/desk/stamp.webp" alt=""><span id="stubText">票根 ↗</span></button></article></div></div>
@@ -22,7 +51,9 @@ function refreshStamp(){
  $('#signed').textContent=time?'首次盖印 · '+new Date(time).toLocaleString('zh-CN',{hour12:false}):'';
 }
 let index=3;function show(i,withTab=i===3){index=i;const [date,rows,quote]=days[i],total=rows.reduce((n,r)=>n+r[3],0);$('.date').textContent=date;$('.summary').textContent=rows.length+' 笔学习 · 共 '+total+' 分钟';$('.quote').textContent='「'+quote+'」';$('.lines').innerHTML=rows.map(r=>'<div class="row"><time>'+r[0]+'</time><div><b>'+r[1]+'</b><span>'+r[2]+'</span></div><em>'+r[3]+' 分</em></div>').join('');$('.tab').hidden=!withTab;refreshStamp();$('#reading').hidden=false;$('.claim').hidden=true;$('#back').hidden=true;$('#pick').hidden=false;$('.slip b').textContent=total+' 分钟';$('#total').textContent=date+' · '+total+' 分钟';$('#details').innerHTML=$('.lines').innerHTML;[...$('.shelf').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));}
-days.forEach((d,i)=>{let b=document.createElement('button');b.className='spine';b.style.cssText='--h:'+ [61,76,65,82][i]+'px;--a:'+[-6,1,-2,5][i]+'deg;--c:'+['#b79ebc','#adba9f','#d8b38e','#b6abcd'][i];b.textContent=d[0];b.onclick=()=>show(i);$('.shelf').append(b)});
+days.forEach((d,i)=>{let b=document.createElement('button');b.className='spine';b.style.cssText='--h:'+ [61,76,65,82][i]+'px;--a:'+[-6,1,-2,5][i]+'deg;--c:'+['#b79ebc','#adba9f','#d8b38e','#b6abcd'][i];const label=document.createElement('span');
+ label.innerHTML=d[0].replace(/\d+/g,'<span class="digits">$&</span>');
+ b.append(label);b.setAttribute('aria-label',d[0]);b.onclick=()=>show(i);$('.shelf').append(b)});
 const dlg=$('dialog'), pet=$('.actor>img'), hold=pet.src;
 const release='/desk/release.webp';const ink=$('.tab img').cloneNode();ink.className='imprint';ink.hidden=true;$('.slip').append(ink);
 function claim(){

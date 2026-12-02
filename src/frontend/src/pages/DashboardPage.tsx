@@ -1,3 +1,4 @@
+import StudyDesk from "../components/StudyDesk";
 import { Button } from "@/components/ui/button";
 import HoverCard from "@/components/HoverCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,46 +66,7 @@ export default function DashboardPage({ onStartTask, onStartPlan, onStartFocus }
         </p>
       </motion.div>
 
-      {/* Mascot + CTA hero */}
-      <HoverCard
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
-      >
-        <motion.img
-          src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-          alt="Study Cat"
-          className="w-40 h-40 object-contain shrink-0 drop-shadow-md"
-          whileHover={{ y: [0, -6, 0, 6, 0] }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
-        />
-        <div className="flex-1">
-          <p className="font-bold text-xl text-foreground">准备好学习了吗？📚</p>
-          <p className="text-sm text-muted-foreground mt-1 mb-4">
-            记录一次学习，让连续打卡不断档！
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              onClick={onStartPlan}
-              className="rounded-2xl bg-primary text-primary-foreground font-bold px-6 shadow-cat-pink hover:opacity-90"
-              data-ocid="dashboard.primary_button"
-            >
-              去学习计划
-            </Button>
-            <Button
-              onClick={onStartFocus}
-              variant="outline"
-              className="rounded-2xl font-bold px-6"
-              data-ocid="dashboard.focus_button"
-            >
-              开始专注
-            </Button>
-            <Button asChild variant="outline" className="rounded-2xl font-bold px-6">
-              <a href={`${import.meta.env.BASE_URL}desk/`}>水獭书桌试玩</a>
-            </Button>
-          </div>
-        </div>
-      </HoverCard>
+      <StudyDesk onStartPlan={onStartPlan} onStartFocus={onStartFocus} />
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">

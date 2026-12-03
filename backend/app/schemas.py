@@ -4,7 +4,7 @@ JSON 字段沿用前端原契约的 camelCase 命名（如 dailyGoal / subjectId
 从而让前端页面改动最小化（仅 bigint → number）。
 """
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -30,17 +30,38 @@ class SessionOut(BaseModel):
 
     id: int
     subject_id: int | None = None
+    task_id: int | None = None
+    title: str | None = None
     duration: int
     notes: str | None = None
-    timestamp: int
+    timestamp: int  # 旧字段（= occurredAt），前端过渡期仍在读取
+    occurred_at: int | None = None
+    deleted_at: int | None = None
+
+    @model_validator(mode="after")
+    def _fill_occurred_at(self):
+        # 数据库列名为 timestamp，契约 v1 对外字段为 occurredAt
+        if self.occurred_at is None:
+            self.occurred_at = self.timestamp
+        return self
 
 
 class SessionCreate(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     subject_id: int | None = None  # None = 专注记录（不绑科目）
+    task_id: int | None = None
+    title: str | None = None
     duration: int
     notes: str | None = None
+    client_id: str | None = None  # 幂等键；NULL 不参与唯一约束
+    occurred_at: int | None = None  # 毫秒时间戳，缺省用服务端当前时间
+
+
+class SessionDurationUpdate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    duration: int
 
 
 class GoalOut(BaseModel):
@@ -135,6 +156,58 @@ class TaskComplete(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     actual_seconds: float
+
+
+class ReminderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+
+    id: int
+    title: str
+    time: str
+    days: list[int]
+    message: str | None = None
+    enabled: bool
+
+
+class ReminderCreate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    title: str
+    time: str
+    days: list[int] = []
+    message: str | None = None
+    enabled: bool = True
+
+
+class ReminderUpdate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    title: str | None = None
+    time: str | None = None
+    days: list[int] | None = None
+    message: str | None = None
+    enabled: bool | None = None
+
+
+class CountdownOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+
+    id: int
+    name: str
+    date: int
+
+
+class CountdownCreate(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    name: str
+    date: int
+
+
+class PreferenceSummary(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    categories: list[str] = []
 
 
 class RegisterIn(BaseModel):

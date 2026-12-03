@@ -1,0 +1,13 @@
+"""健康检查（B0 验收项：/api/v1/health 可用）。"""
+
+
+def test_health_v1(client):
+    r = client.get("/api/v1/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+
+def test_health_legacy(client):
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}

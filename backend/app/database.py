@@ -1,6 +1,7 @@
 """数据库连接与会话管理。
 
-SQLite 起步，后续可无缝切换 PostgreSQL（只需改 DATABASE_URL）。
+本地默认 SQLite（backend/app/studyflow.db），生产通过 DATABASE_URL 环境变量
+指向云托管 MySQL；Alembic 迁移与运行时共用同一连接配置。
 """
 
 import os
@@ -8,15 +9,23 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-# 数据库文件固定在 backend/app/ 目录下，避免受启动时工作目录影响
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'studyflow.db')}"
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
+
+def _default_sqlite_url() -> str:
+    # 数据库文件固定在 backend/app/ 目录下，避免受启动时工作目录影响
+    return f"sqlite:///{os.path.join(BASE_DIR, 'studyflow.db')}"
+
+
+# 优先读取 DATABASE_URL（含 alembic、测试）；未设置时回落到本地 SQLite
+SQLALCHEMY_DATABASE_URL = os.environ.get("DATABASE_URL") or _default_sqlite_url()
+
+_connect_args = {}
+if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
     # SQLite 默认不允许跨线程共享连接；FastAPI 每请求一个会话，需关闭该校验
-    connect_args={"check_same_thread": False},
-)
+    _connect_args["check_same_thread"] = False
+
+engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args=_connect_args)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

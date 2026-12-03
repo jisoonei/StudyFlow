@@ -18,9 +18,12 @@ import type {
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
+// B0 keeps the existing /api prefix until the backend moves to /api/v1 in B1.
+const API_BASE = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, "");
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

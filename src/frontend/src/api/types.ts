@@ -17,8 +17,57 @@ export interface Session {
   taskId?: number | null; // 由任务完成产生时记录来源任务
   title?: string | null; // 标题快照：任务删除后历史仍可读
   duration: number; // 分钟
-  notes?: string;
-  timestamp: number; // 毫秒
+  notes?: string | null;
+  timestamp: number; // 旧版 HTTP 与 Mock 的毫秒时间戳
+  occurredAt?: number;
+  deletedAt?: number | null;
+}
+
+// v1 HTTP 契约；B1 实现端点后再接入运行时。
+export interface SessionInput {
+  subjectId?: number | null;
+  taskId?: number | null;
+  title?: string | null;
+  duration: number;
+  notes?: string | null;
+  clientId: string;
+  occurredAt?: number;
+}
+
+// v1 返回 occurredAt；过渡期间界面和本地历史继续使用 Session.timestamp。
+export type SessionResponse = Pick<Session, "id" | "duration"> & {
+  subjectId: number | null;
+  taskId: number | null;
+  title: string | null;
+  notes: string | null;
+  occurredAt: number;
+  deletedAt: number | null;
+};
+
+export interface SessionQuery {
+  limit?: number;
+  offset?: number;
+  dateFrom?: number;
+  dateTo?: number;
+}
+
+export interface Reminder {
+  id: number;
+  title: string;
+  time: string;
+  days: number[];
+  message: string | null;
+  enabled: boolean;
+}
+
+export interface Countdown {
+  id: number;
+  name: string;
+  date: number;
+}
+
+export interface SummaryPreferences {
+  categories: string[];
 }
 
 export interface Goal {

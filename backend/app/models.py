@@ -6,7 +6,7 @@
   旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
 """
 
-from sqlalchemy import Integer, String, Text
+from sqlalchemy import Boolean, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -32,15 +32,27 @@ class Subject(Base):
 
 
 class StudySession(Base):
+    """学习事件（唯一时长来源）。表名沿用 sessions，字段按契约 v1 增量扩展。"""
+
     __tablename__ = "sessions"
+    # client_id 由客户端生成，同一用户下重复提交只记一条；NULL 不参与唯一（SQLite/MySQL 均允许）
+    __table_args__ = (
+        UniqueConstraint("user_id", "client_id", name="uq_sessions_user_client"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     # subject_id 为空 = 专注记录（不绑科目）
     subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    task_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    title: Mapped[str | None] = mapped_column(String, nullable=True)  # 标题快照，任务删除后历史仍可读
     duration: Mapped[int] = mapped_column(Integer, nullable=False)  # 分钟
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    timestamp: Mapped[int] = mapped_column(Integer, nullable=False)  # 毫秒时间戳
+    timestamp: Mapped[int] = mapped_column(Integer, nullable=False)  # 毫秒时间戳（= occurredAt）
+    client_id: Mapped[str | None] = mapped_column(String, index=True, nullable=True)
+    deleted_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 软删除墓碑
+    updated_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 修正时长时间
+    created_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 服务端入库时间
 
 
 class Goal(Base):
@@ -92,3 +104,40 @@ class Task(Base):
     collection_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
     completed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class Reminder(Base):
+    """站内提醒（网页仅站内提示，小程序订阅消息逐次授权）。
+
+    time: "HH:MM"；days: 生效的星期列表（0=周一 … 6=周日），存 JSON。
+    """
+
+    __tablename__ = "reminders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    time: Mapped[str] = mapped_column(String, nullable=False)
+    days: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class ExamCountdown(Base):
+    """复习 / 考试倒计时；date 为毫秒时间戳。"""
+
+    __tablename__ = "exam_countdowns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    date: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class SummaryPreference(Base):
+    """历史分类展示偏好；每用户一行，user_id 即主键。"""
+
+    __tablename__ = "summary_preferences"
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)

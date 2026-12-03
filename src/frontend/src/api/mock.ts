@@ -15,6 +15,7 @@ import type {
   UserProfile,
 } from "./types";
 
+const MOCK_USERNAME = "studyflow:mock:username";
 const STORAGE_KEY = "studyflow:mock:v2";
 const LEGACY_KEY = "studyflow:mock:v1";
 
@@ -385,14 +386,16 @@ export const mockApi: Api = {
 
   // 认证（Mock：任意账号直接通过）
   async login(username) {
+    localStorage.setItem(MOCK_USERNAME, username);
     return { token: "mock-token", username };
   },
 
   async register(username) {
+    localStorage.setItem(MOCK_USERNAME, username);
     return { token: "mock-token", username };
   },
 
   async me() {
-    return { username: state.profile?.name ?? "学习喵" };
+    return { username: localStorage.getItem(MOCK_USERNAME) ?? state.profile?.name ?? "学习喵" };
   },
 };

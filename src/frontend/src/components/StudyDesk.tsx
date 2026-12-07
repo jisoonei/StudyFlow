@@ -29,13 +29,14 @@ const covers = [
   "#b3a89b",
 ];
 const clock = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai",
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
 });
 const time = (entry: Session) => clock.format(entry.timestamp);
 const localDay = (day: Date) =>
-  [day.getFullYear(), day.getMonth() + 1, day.getDate()].join("-");
+  [day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate()].join("-");
 
 // FocusPage stores a named focus as “mode：description”. A bare mode or a
 // shared subject is not enough to identify a return to a particular task.
@@ -63,22 +64,19 @@ function returnPair(pages: Session[]) {
 function recentBooks(events: Session[], today: number) {
   const books: Book[] = [];
   for (let offset = 6; offset >= 0; offset--) {
-    const day = new Date(today);
-    day.setDate(day.getDate() - offset);
-    const start = day.getTime();
-    const end = new Date(day);
-    end.setDate(end.getDate() + 1);
+    const start = today - offset * 86400000;
+    const day = new Date(start + 28800000);
     const pages = events
-      .filter((e) => e.timestamp >= start && e.timestamp < end.getTime())
+      .filter((e) => e.timestamp >= start && e.timestamp < start + 86400000)
       .sort((a, b) => a.timestamp - b.timestamp);
     if (!pages.length) continue;
-    const variant = day.getDay();
+    const variant = day.getUTCDay();
     books.push({
       start,
       day,
       pages,
       pair: returnPair(pages),
-      label: `${day.getMonth() + 1}月${day.getDate()}日`,
+      label: `${day.getUTCMonth() + 1}月${day.getUTCDate()}日`,
       total: pages.reduce((n, e) => n + e.duration, 0),
       style: {
         "--cover": covers[variant],
@@ -102,8 +100,8 @@ function remark(book: Book) {
   const { pages, pair } = book;
   if (pair) {
     if (
-      new Date(pair.first.timestamp).getHours() < 12 &&
-      new Date(pair.second.timestamp).getHours() >= 18
+      new Date(pair.first.timestamp + 28800000).getUTCHours() < 12 &&
+      new Date(pair.second.timestamp + 28800000).getUTCHours() >= 18
     )
       return "上午夹的书签，晚上还真用上了。";
     return `${time(pair.first)} 夹的书签，${time(pair.second)} 又翻到了。`;
@@ -117,7 +115,7 @@ function remark(book: Book) {
 function SpineDate({ day }: { day: Date }) {
   return (
     <span>
-      <span>{day.getMonth() + 1}</span>月<span>{day.getDate()}</span>日
+      <span>{day.getUTCMonth() + 1}</span>月<span>{day.getUTCDate()}</span>日
     </span>
   );
 }
@@ -133,21 +131,17 @@ function readStamp(key: string) {
   return temporaryStamps.get(key);
 }
 function midnight() {
-  return new Date().setHours(0, 0, 0, 0);
+  return Math.floor((Date.now() + 28800000) / 86400000) * 86400000 - 28800000;
 }
 type View = "reading" | "claim" | "stamping" | "receipt";
 
-export default function StudyDesk({
-  onStartPlan,
-  onStartFocus,
-}: { onStartPlan: () => void; onStartFocus: () => void }) {
+export default function StudyDesk() {
   const events = useGetSessions();
   const { data: subjects } = useGetSubjects();
   const { username } = useAuth();
   const [today, setToday] = useState(midnight);
   useEffect(() => {
-    const next = new Date(today);
-    next.setDate(next.getDate() + 1);
+    const next = new Date(today + 86400000);
     const refresh = () => setToday(midnight());
     const timer = setTimeout(
       refresh,
@@ -187,10 +181,10 @@ export default function StudyDesk({
       const section = desk.current;
       if (!section) return;
       const rect = section.getBoundingClientRect();
-      const top = window.innerWidth < 768 ? 64 : 0;
+      const bottom = window.innerWidth < 768 ? 64 : 0;
       if (
-        rect.top < top ||
-        (view === "claim" && rect.bottom > window.innerHeight)
+        rect.top < 0 ||
+        (view === "claim" && rect.bottom > window.innerHeight - bottom)
       ) {
         section.scrollIntoView({ block: "start" });
       }
@@ -505,21 +499,6 @@ export default function StudyDesk({
             重试
           </button>
         )}
-        <button
-          type="button"
-          onClick={onStartFocus}
-          className="desk-primary"
-          data-ocid="dashboard.focus_button"
-        >
-          开始专注
-        </button>
-        <button
-          type="button"
-          onClick={onStartPlan}
-          data-ocid="dashboard.primary_button"
-        >
-          去学习计划
-        </button>
       </div>
       <Dialog
         open={view === "receipt" && !!book}
@@ -549,7 +528,7 @@ export default function StudyDesk({
             <div className="desk-signed">
               <span>
                 {stamp &&
-                  `首次盖印 · ${new Date(stamp).toLocaleString("zh-CN", { hour12: false })}`}
+                  `首次盖印 · ${new Date(stamp).toLocaleString("zh-CN", { hour12: false, timeZone: "Asia/Shanghai" })}`}
                 {temporaryStamps.has(key) && "（仅本次打开有效）"}
               </span>
               <img src={art("stamp")} alt="水獭签章" />

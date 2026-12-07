@@ -1,3 +1,4 @@
+import { previewBooks } from "../lib/homePreview";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type PropsWithChildren,
@@ -22,11 +23,15 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNode }>) {
   const qc = useQueryClient();
-  const [token, setTokenState] = useState<string | null>(() => getToken());
+  const [token, setTokenState] = useState<string | null>(() => previewBooks === null ? getToken() : "mock-token");
   const [username, setUsername] = useState<string | null>(null);
-  const [isInitializing, setIsInitializing] = useState<boolean>(() => !!getToken());
+  const [isInitializing, setIsInitializing] = useState<boolean>(() => !!token);
 
   const logout = () => {
+    if (previewBooks !== null) {
+      window.location.assign(window.location.pathname);
+      return;
+    }
     persistToken(null);
     setTokenState(null);
     setUsername(null);

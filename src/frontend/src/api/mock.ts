@@ -15,8 +15,10 @@ import type {
   UserProfile,
 } from "./types";
 
+import { previewBooks } from "../lib/homePreview";
+
 const MOCK_USERNAME = "studyflow:mock:username";
-const STORAGE_KEY = "studyflow:mock:v2";
+const STORAGE_KEY = previewBooks === null ? "studyflow:mock:v2" : `studyflow:f1:books:${previewBooks}`;
 const LEGACY_KEY = "studyflow:mock:v1";
 
 interface MockState {
@@ -130,11 +132,53 @@ function migrateLegacy(parsed: Partial<MockState>): Partial<MockState> {
   return { ...parsed, sessions: events };
 }
 
+function homeSample(count: number): MockState {
+  const sample = createSeedState();
+  sample.profile = { name: "小满", avatar: "🦦" };
+  sample.sessions = [];
+  if (!count) {
+    sample.tasks = [];
+    sample.collections = [];
+    return sample;
+  }
+  const now = Date.now();
+  const start = Math.floor((now + 28800000) / 86400000) * 86400000 - 28800000;
+  for (let i = 1; i < count; i++) {
+    sample.sessions.push({
+      id: i, timestamp: start - i * 86400000 + (9 + 2 * i) * 3600000, duration: 15 + i * 5,
+      subjectId: i % 3, notes: ["整理积分错题", "精听与跟读", "练习二分查找"][i % 3],
+    });
+  }
+  if (count >= 4) {
+    for (const days of [10, 15, 25, 32, 38, 66]) {
+      sample.sessions.push({ id: 20 + days, timestamp: start - days * 86400000 + 43200000,
+        duration: days + 15, subjectId: days % 3 });
+    }
+  }
+  const doneAt = start + Math.floor((now - start) * 0.75);
+  sample.tasks.push({
+    id: 4, title: "整理课堂笔记", plannedMinutes: 20, actualMinutes: 20,
+    status: "done", createdAt: start, completedAt: doneAt, collectionId: 1,
+  });
+  sample.nextTaskId = 5;
+  sample.sessions.push(
+    { id: 10, timestamp: start + Math.floor((now - start) / 2), notes: "背诵：六级词组", duration: 15 },
+    { id: 11, timestamp: doneAt, taskId: 4, title: "整理课堂笔记", duration: 20 },
+    { id: 12, timestamp: now, notes: "背诵：六级词组", duration: 10 },
+  );
+  return sample;
+}
+
 function loadState(): MockState {
   if (typeof window === "undefined") return createSeedState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) return normalize(JSON.parse(raw));
+    if (previewBooks !== null) {
+      const sample = homeSample(previewBooks);
+      saveState(sample);
+      return sample;
+    }
     const legacy = window.localStorage.getItem(LEGACY_KEY);
     if (legacy) {
       const migrated = normalize(migrateLegacy(JSON.parse(legacy)));
@@ -145,7 +189,7 @@ function loadState(): MockState {
     // 数据损坏或不可用时回退到种子数据
     console.warn("[mock] 读取本地数据失败，使用初始数据", err);
   }
-  return createSeedState();
+  return previewBooks === null ? createSeedState() : homeSample(previewBooks);
 }
 
 function saveState(s: MockState) {
@@ -396,6 +440,7 @@ export const mockApi: Api = {
   },
 
   async me() {
+    if (previewBooks !== null) return { username: `f1-sample-${previewBooks}` };
     return { username: localStorage.getItem(MOCK_USERNAME) ?? state.profile?.name ?? "学习喵" };
   },
 };

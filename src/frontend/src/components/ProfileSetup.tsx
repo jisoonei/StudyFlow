@@ -60,7 +60,7 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange ?? (() => {})}>
       <DialogContent
-        className="rounded-3xl border-border shadow-cat max-w-sm"
+        className="rounded-3xl border-border shadow-cat max-w-sm max-h-[90dvh] overflow-y-auto"
         data-ocid="profile_setup.dialog"
       >
         <DialogHeader className="text-center">
@@ -70,7 +70,7 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
             </div>
           </div>
           <DialogTitle className="text-xl font-bold text-foreground">
-            完善你的资料
+            {profile ? "编辑资料" : "完善你的资料"}
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
             设置头像、名字和个性签名

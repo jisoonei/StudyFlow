@@ -1,3 +1,6 @@
+import { dateKey } from "../lib/calendar";
+import Analysis from "../components/Analysis";
+import type { CalendarState } from "../components/Footprints";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -35,6 +38,7 @@ import {
 function formatDate(timestamp: number): string {
   const date = new Date(timestamp);
   return date.toLocaleDateString("zh-CN", {
+    timeZone: "Asia/Shanghai",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -59,7 +63,12 @@ interface HistoryRecord {
   group: string;
 }
 
-export default function HistoryPage() {
+export default function HistoryPage({analysis, onTab, calendar, onChange}: {
+  analysis: boolean;
+  onTab: (analysis: boolean) => void;
+  calendar: CalendarState;
+  onChange: (date: CalendarState) => void;
+}) {
   const { username } = useAuth();
   const preferenceKey = import.meta.env.VITE_USE_MOCK === "true"
     ? "studyflow:mock:summary-preferences"
@@ -98,14 +107,9 @@ export default function HistoryPage() {
 
   const filtered = useMemo(() => {
     if (range === "all") return records;
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const dayMs = 24 * 60 * 60 * 1000;
-    const from =
-      range === "today"
-        ? startOfToday.getTime()
-        : startOfToday.getTime() - 6 * dayMs;
-    return records.filter((r) => r.time >= from);
+    const now = Date.now();
+    const from = dateKey(now - (range === "today" ? 0 : 6 * 86400000));
+    return records.filter((r) => dateKey(r.time) >= from && r.time <= now);
   }, [records, range]);
 
   const rangeMinutes = filtered.reduce((sum, r) => sum + r.minutes, 0);
@@ -147,18 +151,20 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="p-6 w-full" data-ocid="history.page">
+    <div className="p-4 md:p-6 w-full max-w-5xl mx-auto" data-ocid="history.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="page-title">历史记录</h1>
-        <p className="text-muted-foreground mt-1">
-          已完成的学习任务与专注记录
-        </p>
+        <h1 className="page-title">历史</h1>
+        <div className="sf-tabs mt-3">
+          <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>历史记录</button>
+          <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>学习分析</button>
+        </div>
       </motion.div>
 
+      {analysis ? <Analysis calendar={calendar} onChange={onChange}/> : <>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
         <div className="inline-flex bg-secondary rounded-xl p-1">
           {RANGE_OPTIONS.map((opt) => (
@@ -336,6 +342,7 @@ export default function HistoryPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      </>}
     </div>
   );
 }

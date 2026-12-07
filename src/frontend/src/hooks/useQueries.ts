@@ -60,6 +60,7 @@ export function useCompleteTask() {
       actualSeconds: number;
     }) => api.completeTask(taskId, actualSeconds),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["sessions"] });
       qc.invalidateQueries({ queryKey: ["tasks"] });
       qc.invalidateQueries({ queryKey: ["stats"] });
     },

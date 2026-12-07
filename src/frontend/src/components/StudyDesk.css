@@ -282,8 +282,8 @@
 }
 .desk-controls {
   flex-wrap: wrap;
-  justify-content: flex-start;
-  padding: 12px 4%;
+  justify-content: center;
+  padding: 9px 4%;
 }
 .desk-controls button,
 .desk-file {
@@ -294,7 +294,6 @@
   border: 1px solid #cfc0cf;
   white-space: nowrap;
 }
-.desk-controls .desk-primary,
 .desk-file {
   background: #594066;
   color: white;
@@ -607,6 +606,12 @@
 
 @media (max-width: 767px) {
   .study-desk {
-    scroll-margin-top: 72px;
+    scroll-margin-top: 8px;
   }
+}
+
+.desk-controls:empty { display: none; }
+.desk-controls button { min-height: 44px; color: #624587; background: #f6effc; border-color: #e2d6ed; font-weight: 650; }
+@container (min-width: 661px) {
+  .desk-shelf .desk-book { width: 37px; height: calc(var(--height) * 1.09); }
 }

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F1-02-S1 | 待验收 / GPT Chat | ui/dashboard-phase1@e0b78f7 ← main@3ce90c9d | v1.1 十色、热力/图表、220ms 悬浮与按压、侧栏；展示层五文件 | [PR #11](https://github.com/jisoonei/StudyFlow/pull/11) 草稿；Vercel success；实尺浏览器与手机回归未测，等用户验收 |
+| F1-02-S1 | 进行中 / GPT Chat（补齐导航、足迹、图表悬浮） | ui/dashboard-phase1@e0b78f7 ← main@3ce90c9d | 仅 home.css、index.css、Footprints、DashboardCharts 展示层；延续 PR #11 | 精确反馈、品牌静态核对、独立预览待验收 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2 ← main@d3a225d | client.ts；与 F1-01 无文件重叠，需验证语义及历史时长 | [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 未合并，待授权；后端接口已随 #5 合入 feature/backend |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@8903d6a（PR #9 头 a03be90） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 

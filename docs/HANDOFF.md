@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F1-02-S1 | 待验收 / GPT Work 接续 GPT Chat | ui/dashboard-phase1@57a4a3f ← main@3ce90c9 | 原色恢复、桌面侧栏比例、悬浮按压 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) · [独立预览](https://ui-dashboard-phase1.studyflow-bpt.pages.dev/?v=57a4a3f) |
+| F1-02-S1 | 进行中 / GPT Work | ui/dashboard-phase1@57a4a3f ← main@3ce90c9 | 桌面双入口与小窝样式、六张白卡悬浮细边，保留原色 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
@@ -57,6 +57,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-S1 · GPT Work · L1 接续
+- 已核对交接簿 0d564d6、main@3ce90c9 与 #11@57a4a3f。按用户截图仅改 DashboardPage.tsx、home.css 的桌面双入口和小窝样式、下方白卡悬浮边框。保留静态配色与移动端布局。
 
 ### 2026-12-07 · ROUTE-01 / ROUTE-02 · Trae · 路线调整与本地联调落地
 - 用户调整路线：本地联调 → 免费云端 Beta → 小程序适配 → 国内正式部署；暂缓云托管与服务器采购。

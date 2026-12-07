@@ -8,7 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F1-02-TIP | 待整站复测 / GPT Chat | ui/footprints-tooltip-fix@ffdea09 ← ui/dashboard-phase1@9b1d6e1 | 仅热力图 Tooltip；独立 [草稿 #13](https://github.com/jisoonei/StudyFlow/pull/13) | 隔离 Chromium 42/42，Vercel success；整站、类型检查待测；未合并 |
+| F1-02-LAYOUT | 进行中 / GPT Chat | ui/desktop-layout-legend ← ui/footprints-tooltip-fix@ffdea09 | 桌面公共容器与科目图例；外层布局及现有前端验收规范 | 独立草稿 PR；不合并、不发生产 |
+| F1-02-TIP | 用户已验收（整站技术复测未执行） / GPT Chat | ui/footprints-tooltip-fix@ffdea09 ← ui/dashboard-phase1@9b1d6e1 | 仅热力图 Tooltip；独立 [草稿 #13](https://github.com/jisoonei/StudyFlow/pull/13) | 隔离 Chromium 42/42，Vercel success；整站、类型检查待测；未合并 |
 | F1-02-S1 | 待验收 / GPT Work | ui/dashboard-phase1@9b1d6e1 ← main@3ce90c9 | 保留原色、桌面入口与小窝样式、六张白卡悬浮细边 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) · [独立预览](https://ui-dashboard-phase1.studyflow-bpt.pages.dev/?v=9b1d6e1) |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
@@ -58,6 +59,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-LAYOUT · GPT Chat · L2 认领
+- 用户确认 #13@ffdea09 验收通过，授权继续此前两项：统一桌面外层容器、科目图例包裹；基线 main@3ce90c9、#11@9b1d6e1、#13@ffdea09。保持 Tooltip 修复及原静态色、侧栏、移动端、业务逻辑；特殊模块保留内部结构。前端独立分支，不合并不发生产。
 
 ### 2026-12-07 · F1-02-TIP · GPT Chat · L1 待整站复测
 - 9b1d6e1 → ffdea09，[草稿 #13](https://github.com/jisoonei/StudyFlow/pull/13) 以 #11 分支为目标，只有 Footprints.tsx、home.css 热力图差异。实际列 (offset+i)%7+1；边缘贴左/右，中间居中；未缩放的网格项承载 Tooltip，原按钮仍 1.08，保留原字号色值、提示内容和交互。无 overflow 裁切、无根布局修改。

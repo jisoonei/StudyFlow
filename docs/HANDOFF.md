@@ -8,8 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-01 | 待用户验收 / GPT Chat | ui/plan-collections@37f40c1 | 白底单列、集合筛选弹层、普通卡片颜色；原计时/集合操作保留 | #16；预览构建成功；不合并 |
-| F2-04-H | 待用户验收 / GPT Chat | ui/plan-collections@37f40c1 ← 9e7473c | 历史分类前5、按日明细、概览及学习分析图表 | #16；真实浏览器、独立typecheck待验 |
+| F2-01 | 局部精修中 / GPT Chat | ui/plan-collections@37f40c1 | 仅新建任务/集合次级按钮默认与 hover 色 | #16；保持白底单列及功能 |
+| F2-04-H | 局部精修中 / GPT Chat | ui/plan-collections@37f40c1 | 仅历史记录视觉层级：复用面板四色、分类与日期明细边界 | #16；不改分析图表/数据 |
 | F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
@@ -59,6 +59,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F2-01 / F2-04-H 验收反馈精修
+- 用户反馈新建任务米黄默认/白色 hover 不自然，历史记录全白且文字缺少边界。基于 #16@37f40c1，仅计划局部按钮与历史页局部 CSS/必要展示标签；学习面板四色作为参考，不改全局、其他模块、数据与计时，不合并发布。
 
 ### 2026-12-07 · F2-01 / F2-04-H 联合预览
 - 9e7473c → 37f40c1，PR #16 沿用草稿；历史与分析独立提交。分类0/1/5/6/20项展开逻辑样例通过，静态确认历史过滤、编辑删除、分类偏好、分析聚合及任务计时原代码不变；Layout.tsx/home.css/index.css/API client/mock/useQueries 在修订间 blob 一致；StudyDesk.css 仅外框背景。未做真实浏览器、多尺寸截图及独立typecheck。

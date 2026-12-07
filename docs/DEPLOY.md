@@ -38,9 +38,9 @@
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-python -m alembic upgrade head      # 建表（唯一建表路径；B1 移除 create_all）
+python -m alembic upgrade head      # 建表（唯一建表路径，已移除 create_all）
 uvicorn app.main:app --reload       # http://127.0.0.1:8000/docs
-pytest                              # 基线用例（当前 10 个）
+pytest                              # 全量基线用例
 curl http://127.0.0.1:8000/api/v1/health
 ```
 

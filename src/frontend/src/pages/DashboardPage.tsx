@@ -7,6 +7,7 @@ import {
   Circle,
   ChevronRight,
   ArrowRight,
+  Armchair,
   Timer,
   ListChecks,
   Plus,
@@ -133,7 +134,8 @@ export default function DashboardPage({
             className="sf-room-link hidden md:inline-flex"
             onClick={onRoom}
           >
-            荣誉小窝 <ChevronRight size={16} />
+            <Armchair className="sf-room-icon" size={17} strokeWidth={1.75} />
+            荣誉小窝 <ChevronRight className="sf-room-arrow" size={16} strokeWidth={1.75} />
           </button>
         </div>
       </header>

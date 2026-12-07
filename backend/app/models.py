@@ -6,7 +6,7 @@
   旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
 """
 
-from sqlalchemy import Boolean, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -18,7 +18,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     username: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 
 class Subject(Base):
@@ -48,11 +48,11 @@ class StudySession(Base):
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)  # 标题快照，任务删除后历史仍可读
     duration: Mapped[int] = mapped_column(Integer, nullable=False)  # 分钟
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    timestamp: Mapped[int] = mapped_column(Integer, nullable=False)  # 毫秒时间戳（= occurredAt）
+    timestamp: Mapped[int] = mapped_column(BigInteger, nullable=False)  # 毫秒时间戳（= occurredAt）
     client_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
-    deleted_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 软删除墓碑
-    updated_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 修正时长时间
-    created_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 服务端入库时间
+    deleted_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # 软删除墓碑
+    updated_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # 修正时长时间
+    created_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # 服务端入库时间
 
 
 class Goal(Base):
@@ -81,7 +81,7 @@ class Collection(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 
 class Task(Base):
@@ -102,8 +102,8 @@ class Task(Base):
     actual_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="todo")
     collection_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
-    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
-    completed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    completed_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class Reminder(Base):
@@ -131,7 +131,7 @@ class ExamCountdown(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    date: Mapped[int] = mapped_column(Integer, nullable=False)
+    date: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 
 class SummaryPreference(Base):

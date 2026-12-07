@@ -24,9 +24,9 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column('task_id', sa.Integer(), nullable=True))
         batch_op.add_column(sa.Column('title', sa.String(length=255), nullable=True))
         batch_op.add_column(sa.Column('client_id', sa.String(length=64), nullable=True))
-        batch_op.add_column(sa.Column('deleted_at', sa.Integer(), nullable=True))
-        batch_op.add_column(sa.Column('updated_at', sa.Integer(), nullable=True))
-        batch_op.add_column(sa.Column('created_at', sa.Integer(), nullable=True))
+        batch_op.add_column(sa.Column('deleted_at', sa.BigInteger(), nullable=True))
+        batch_op.add_column(sa.Column('updated_at', sa.BigInteger(), nullable=True))
+        batch_op.add_column(sa.Column('created_at', sa.BigInteger(), nullable=True))
 
     with op.batch_alter_table('sessions', schema=None) as batch_op:
         batch_op.create_index(batch_op.f('ix_sessions_task_id'), ['task_id'], unique=False)

@@ -38,7 +38,7 @@ def upgrade() -> None:
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('user_id', sa.Integer(), nullable=True),
         sa.Column('name', sa.String(length=100), nullable=False),
-        sa.Column('date', sa.Integer(), nullable=False),
+        sa.Column('date', sa.BigInteger(), nullable=False),
         sa.PrimaryKeyConstraint('id'),
     )
     with op.batch_alter_table('exam_countdowns', schema=None) as batch_op:

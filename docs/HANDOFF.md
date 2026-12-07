@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| F1-02-TIP | 进行中 / GPT Chat | ui/footprints-tooltip-fix ← ui/dashboard-phase1@9b1d6e1 | 仅 Footprints.tsx 与 home.css 内热力图 Tooltip 锚点、缩放隔离、安全宽度 | 独立草稿 PR；不合入 #11/main，待浏览器验证 |
 | F1-02-S1 | 待验收 / GPT Work | ui/dashboard-phase1@9b1d6e1 ← main@3ce90c9 | 保留原色、桌面入口与小窝样式、六张白卡悬浮细边 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) · [独立预览](https://ui-dashboard-phase1.studyflow-bpt.pages.dev/?v=9b1d6e1) |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
@@ -57,6 +58,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-TIP · GPT Chat · L1 认领
+- 用户确认 #11@9b1d6e1 原版通过；本次仅 Tooltip 溢出（原记录 768/1061px），独立于前述公共容器/图例任务。核对 main@3ce90c9、#11、#12 与账簿 blob fa4656e。仅热力图局部代码，保持配色、字号、其他样式及功能；不合并、不发生产。
 
 ### 2026-12-07 · F1-02-S1 · GPT Work · L1 待验收
 - 核对 834310e 后提交 9b1d6e1，回退点 57a4a3f。只改 DashboardPage.tsx、home.css。桌面双入口 7:5、小窝图标、六张白卡原 1px 边框悬浮淡紫。未合并、未发生产。

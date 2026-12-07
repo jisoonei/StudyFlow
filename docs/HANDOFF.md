@@ -9,10 +9,10 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F1-02-S1 | 待验收 / GPT Work 接续 GPT Chat | ui/dashboard-phase1@57a4a3f ← main@3ce90c9 | 原色恢复、桌面侧栏比例、悬浮按压 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) · [独立预览](https://ui-dashboard-phase1.studyflow-bpt.pages.dev/?v=57a4a3f) |
-| B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2 ← main@d3a225d | client.ts；与 F1-01 无文件重叠，需验证语义及历史时长 | [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 未合并，待授权；后端接口已随 #5 合入 feature/backend |
-| F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@8903d6a（PR #9 头 a03be90） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
+| DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
+| F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
-- main@8903d6a：正式发布路径为 Pages；生产配置仍为 Mock，非真实账号跨端联调。固定预览及设计分支保留。不要用旧分支覆盖网页。
+- main@3ce90c9：正式发布路径为 Pages；生产配置仍为 Mock。PR #6（时长字段）已合并，Mock 未关闭；固定预览及设计分支保留。不要用旧分支覆盖网页。
 - feature/backend@fd6131d：B1、B2-01 接口修复、Alembic 建表（#7）、MySQL 兼容（#8）均已合入；pytest 36 passed。合并后回归：空库 upgrade→downgrade→upgrade 至 c3d6e9f12a45，真实 HTTP 冒烟全通过（含 clientId 幂等、duration 25 同步 actualMinutes、legacy minutes 422、账户隔离）。未部署。
 - 未登记不代表没有工作。首次接入还需核对相关未合并 PR、远端分支及本地未提交/未推送内容。完成/撤销后移出表并记结项，未闭环依赖留行。版本状态仅为最近核验快照。
 
@@ -57,6 +57,14 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · ROUTE-01 / ROUTE-02 · Trae · 路线调整与本地联调落地
+- 用户调整路线：本地联调 → 免费云端 Beta → 小程序适配 → 国内正式部署；暂缓云托管与服务器采购。
+- PR #6 合并：核验与 main@8903d6a 无冲突（仅 client.ts 1 行 `{ minutes }` → `{ duration }`），typecheck/build 通过后合并为 main@3ce90c9；生产 `.env.production` 仍 `VITE_USE_MOCK=true`，Mock 未关闭。
+- 本地真实联调（后端 feature/backend@fd6131d + main 前端、隔离 SQLite 迁移建库）：API 42/42、双浏览器 UI 15/15 全通过；覆盖注册登录、计时、任务关联、时长修改、统计一致、clientId 幂等/并发、账户隔离、软删除。
+- PR #12（2c64c6e）补齐容器基线：非 root + PORT 注入 + HEALTHCHECK、compose（MySQL 8 健康检查）、根/后端 env 模板、非 SQLite 连接池预检与回收、DEPLOY v1.1 §9 免费层调查。CI 全绿，pytest 36。未合并、未部署。
+- 未测项：本机无 Docker（compose 未实跑，容器由 CI 验证）；TiDB TLS/真库连接、Render/Koyeb 注册可用性均未验证（§9.2）。恢复点：main 8903d6a、feature/backend fd6131d。
+
 
 ### 2026-12-07 · F1-02-S1 · GPT Work · 待验收
 - 核对 777d036。592fda3 → 57a4a3f。恢复 #11 前原始树 3ce90c9，废止前轮换色和重排。最终仅 home.css、DashboardCharts.tsx 与 Footprints.tsx 有差异，未改数据或契约。

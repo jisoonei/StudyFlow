@@ -192,6 +192,10 @@
   color: var(--dim);
   font-size: .76rem;
 }
+.sf-days .sf-day-cell {
+  display: grid;
+  min-width: 0;
+}
 .sf-days button {
   border-radius: 10px;
   font-variant-numeric: tabular-nums;
@@ -883,7 +887,7 @@
   .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
     .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
     .sf-modules > .sf-card, .sf-plans li, .sf-plans button, .sf-room-link,
-    .sf-days button[data-hint], .sf-donut li, .sf-donut .recharts-sector,
+    .sf-days .sf-day-cell[data-hint] > button, .sf-donut li, .sf-donut .recharts-sector,
     [data-ocid="plan.page"] li, [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {
     transition: var(--sf-feedback);
   }
@@ -919,16 +923,22 @@
   .sf-plans li:hover, [data-ocid="plan.page"] li:hover {
     background-color: #f8f4fd;
   }
-  .sf-days button[data-hint] { position: relative; }
-  .sf-days button[data-hint]::after {
+  .sf-days .sf-day-cell[data-hint] {
+    position: relative;
+    --sf-hint-x: -50%;
+  }
+  .sf-days .sf-day-cell[data-hint]::after {
     content: attr(data-hint);
     position: absolute;
     pointer-events: none;
     bottom: 100%;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(var(--sf-hint-x));
     opacity: 0;
     transition: var(--sf-feedback), visibility 0s linear 200ms;
+    width: max-content;
+    max-width: min(240px, calc(100vw - 32px));
+    box-sizing: border-box;
     white-space: nowrap;
     padding: 6px 10px 6px 21px;
     border-radius: 10px;
@@ -939,16 +949,32 @@
     box-shadow: var(--sf-hover-shadow);
     visibility: hidden;
   }
-  .sf-days button[data-hint]:hover {
+  .sf-days .sf-day-cell[data-column="1"] {
+    --sf-hint-x: 0%;
+  }
+  .sf-days .sf-day-cell[data-column="1"]::after {
+    left: 0;
+    right: auto;
+  }
+  .sf-days .sf-day-cell[data-column="7"] {
+    --sf-hint-x: 0%;
+  }
+  .sf-days .sf-day-cell[data-column="7"]::after {
+    left: auto;
+    right: 0;
+  }
+  .sf-days .sf-day-cell[data-hint]:hover {
     z-index: 2;
+  }
+  .sf-days .sf-day-cell[data-hint]:hover > button {
     transform: scale(1.08);
     box-shadow: inset 0 0 0 1px #8b63cc;
   }
-  .sf-days button[data-hint]:hover::after {
+  .sf-days .sf-day-cell[data-hint]:hover::after {
     transition-delay: 0s;
     visibility: visible;
     opacity: 1;
-    transform: translate(-50%, -4px);
+    transform: translate(var(--sf-hint-x), -4px);
   }
   .sf-donut .recharts-sector { transform-origin: center; transform-box: view-box; }
   .sf-donut[data-linked] :is(.recharts-sector, li):not(.sf-highlight) { opacity: .55; }
@@ -974,7 +1000,7 @@
   .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
     .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
     .sf-modules > .sf-card, .sf-plans button, .sf-room-link, .sf-side button svg,
-    .sf-days button[data-hint], .sf-donut .recharts-sector,
+    .sf-days .sf-day-cell[data-hint] > button, .sf-donut .recharts-sector,
     [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {
     transform: none !important;
   }

@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import auth, models, schemas
-from .database import Base, engine, get_db
+from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
 
@@ -34,34 +34,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# 启动时建表（SQLite 起步，无迁移工具）
-Base.metadata.create_all(bind=engine)
-
-
-def _migrate_add_user_id():
-    """旧库没有 user_id 列时补上（SQLite 不支持改列，只能加列）。"""
-    with engine.begin() as conn:
-        for table in ("subjects", "sessions", "tasks", "collections", "goal", "profile"):
-            cols = [row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")]
-            if "user_id" not in cols:
-                conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER")
-
-
-_migrate_add_user_id()
-
-
-def _migrate_add_profile_fields():
-    """旧库 profile 缺 signature/avatar 列时补上。"""
-    with engine.begin() as conn:
-        cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(profile)")]
-        for col in ("signature", "avatar"):
-            if col not in cols:
-                conn.exec_driver_sql(f"ALTER TABLE profile ADD COLUMN {col} TEXT")
-
-
-_migrate_add_profile_fields()
-
 
 def _now_ms() -> int:
     return int(datetime.now().timestamp() * 1000)

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@e68c9a1（←feature/backend@abe89f8） | models、3 个迁移、requirements、test_mysql_compat、ci.yml | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真实 MySQL 迁移往返、容器+MySQL 启动、pytest 36、前端构建）；未合并、未部署 |
+| B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@14bf949（←feature/backend@abe89f8） | models、3 个迁移、requirements、test_mysql_compat、mysql_api_smoke、ci.yml | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真库迁移往返与 API 冒烟、容器+MySQL 冒烟、pytest 36、前端构建）；未合并、未部署 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
 | F1-01 | 进行中 / Codex（开发），ChatGPT（授权发布） | feat/f1-mobile-home@a03be90 → main@d3a225d | 学习面板、独立小窝、头像直编与手机更多；仅合并发布 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) · 用户已授权正式发布，#6/#8 不动；待生产验证 |
 
@@ -48,6 +48,14 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 15:20 北京时间 · B5-PREP-01 · Trae · 待验收（补充）
+
+- 在 e68c9a1 基础上新增真实 HTTP 冒烟 backend/tests/mysql_api_smoke.py，接入 mysql 与 container 两个 CI job。
+- 首次真库运行失败：users.created_at 毫秒值约 1.79e12 超出 MySQL INT 上限 2.1e9（DataError 1264），所有毫秒时间戳列均有此风险。
+- 已修：models 与 3 个迁移中的毫秒时间戳列改为 BIGINT（含 sessions.timestamp/created_at/updated_at/deleted_at、tasks.completed_at、exam_countdowns.date 等）。
+- 14bf949：pytest 36 passed；离线 DDL 全部 BIGINT；push 47770549489、PR 47770557093 的 4 jobs 全绿（MySQL 迁移往返、MySQL API 冒烟、容器+MySQL 冒烟、前端构建）。
+- [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 待授权合入 feature/backend；未合并、未部署；未删除数据库、未执行 stamp。回退点 abe89f8。
 
 ### 2026-12-07 北京时间 · F1-01 · ChatGPT · 授权发布登记
 

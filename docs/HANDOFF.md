@@ -8,8 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B5-PREP-01 | 进行中 / Trae | feature/backend@abe89f8 | MySQL 方言与 Alembic 离线校验、生产启动序列预检 | 本机无 Docker/MySQL；先完成可执行部分，真实 MySQL/容器列为阻塞并给方案 |
-| CI-WK-01 | 进行中 / Trae | 只读调查 | Workers Builds 失败原因与正式部署影响 | 不修改生产配置，仅记录结论与建议 |
+| B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@e68c9a1（←feature/backend@abe89f8） | models、3 个迁移、requirements、test_mysql_compat、ci.yml | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真实 MySQL 迁移往返、容器+MySQL 启动、pytest 36、前端构建）；未合并、未部署 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
 | F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
 
@@ -18,7 +17,7 @@
 ## 当前起点
 
 - 网页 main@d3a225d 已接入书桌、手记与小票。生产配置仍为本地 Mock。固定预览和设计分支保留作参考。不要用旧分支覆盖网页。B2-01 网页 PR #6 暂缓，未合入 main。
-- feature/backend@abe89f8 已合入 B1 全部 7 项与 B2-01 接口修复，合并后 pytest 34 passed、CI 全绿。建表只走 Alembic（PR #7）。main 未改动、未部署；B2 真实联调待 PR #6 授权后再做。接手时复核双方最新实现。
+- feature/backend@abe89f8 已合入 B1 全部 7 项与 B2-01 接口修复，合并后 pytest 34 passed、CI 全绿。建表只走 Alembic（PR #7）。main 未改动、未部署；PR #6 仍暂缓，B2 真实联调已在隔离环境完成（见 B2-INT-01）。MySQL 字段长度修复在 PR #8（待授权），合入前不要用 feature/backend 直接连 MySQL。
 - [2026-12-02 及以前的交接存档](https://github.com/jisoonei/StudyFlow/blob/040cd61b311446431fc5e4e8ad4de21a40a5a641/docs/HANDOFF.md)仅作历史依据，其中的目录分工与旧开场指令已废止。各分支最新提交和实际部署分别核实。
 
 ## 每次开工、恢复和合入
@@ -49,6 +48,22 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 12:01 北京时间 · B5-PREP-01 · Trae · 待验收
+
+- 核对 f391739、feature/backend@abe89f8。发现阻塞：全部 `sa.String()` 未指定长度，MySQL 方言在首个表 `collections.name` 即报 `CompileError: VARCHAR requires a length`，真实 MySQL 无法迁移。
+- 已修：models.py 与 3 个迁移文件补长度（username 20、password_hash 255、name 100/50、color 20、title 255、client_id 64、signature 255、avatar 16、status 16、time 5）；requirements.txt 增加 cryptography（MySQL 8 caching_sha2_password 认证需要）。
+- 新增 backend/tests/test_mysql_compat.py：ORM 元数据 MySQL 方言编译 + Alembic 离线 SQL 生成；本地 pytest 36 passed，离线 DDL 含 `VARCHAR(n)`。
+- CI 新增 mysql job（真实 MySQL 8：upgrade→downgrade→upgrade + uvicorn 健康检查）与 container job（docker build + MySQL + 容器启动健康检查）。
+- 分支 feature/b5-mysql-compat@e68c9a1，[PR #8](https://github.com/jisoonei/StudyFlow/pull/8) → feature/backend；push 47745985860 与 PR 47746002924 的 4 个 job 全部 success。未合并、未部署；回退点 abe89f8。
+- 限制：本机无 Docker/MySQL，真库验证由 GitHub Actions 完成；未对微信云托管真实实例做长连接/压测。数据库未删除、未执行 stamp。
+
+### 2026-12-07 12:01 北京时间 · CI-WK-01 · Trae · 已完成
+
+- 核对 abe89f8 的 check-runs。`Workers Builds: studyflow` 属 Cloudflare Workers 服务 studyflow（production）构建失败；API 仅返回 Build ID/脚本名，日志需 Cloudflare 控制台登录。
+- 同 commit 的 `Cloudflare Pages` 成功并产出 preview/branch URL；仓库仅有 vercel.json、netlify.toml，无 wrangler 配置，说明该 Worker 构建在 Cloudflare 控制台侧配置。
+- main 无分支保护（protection API 404），该红叉不阻塞合并；当前 B5 架构为 Pages + 微信云托管 MySQL，不依赖该 Worker。
+- 结论：不影响正式部署路径；建议所有者在控制台停用或修复该 Worker 构建，未改生产配置。
 
 ### 2026-12-07 11:51 北京时间 · B2-INT-01 · Trae · 已完成
 

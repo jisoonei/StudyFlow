@@ -955,17 +955,20 @@
 /* Desktop: exact brand palette, retaining the existing grid and mobile breakpoints. */
 @media (min-width: 768px) {
   .sf-shell .sf-side {
-    background: var(--sf-lavender-white);
+    background: #FFFFFF;
     color: var(--sf-deep-plum);
+  }
+  .sf-shell .sf-side :is(nav, .sf-aux) button {
+    border-radius: 999px;
   }
   .sf-shell .sf-side .sf-aux { border-color: var(--sf-mist-gray); }
   .sf-shell .sf-side button[aria-current="page"] {
     background: var(--sf-lavender);
     color: var(--sf-deep-plum);
   }
-  .sf-shell .sf-side button:not([aria-current="page"]):hover {
-    background: var(--sf-lavender);
-    color: var(--sf-deep-plum);
+  .sf-shell .sf-side button:not([aria-current="page"]):is(:hover, :focus-visible) {
+    background: var(--sf-nav-hover);
+    color: var(--sf-rich-lavender);
   }
   .sf-shell .sf-side .lucide { stroke-width: 1.75; }
   .sf-dashboard .sf-card :is(h2, strong, b), .sf-dashboard .sf-donut li {
@@ -1048,17 +1051,20 @@
   .sf-dashboard .sf-card button:not(:disabled):active { transform: scale(.98); }
   .sf-dashboard .sf-card button:not(:disabled):hover .lucide-chevron-right { transform: translateX(3px); }
   .sf-dashboard .sf-days button:not(:disabled):hover {
-    transform: translateY(-2px);
+    transform: scale(1.08);
     box-shadow: var(--sf-hover-shadow);
     outline: 1px solid var(--sf-rich-lavender);
     outline-offset: 1px;
+    z-index: 3;
   }
+  .sf-dashboard .sf-days button:not(:disabled):active { transform: scale(.98); }
   .sf-dashboard .sf-days button[aria-current="date"]:hover {
     box-shadow: 0 0 0 3px rgba(205, 184, 245, 0.35), var(--sf-hover-shadow);
   }
-  .sf-dashboard .sf-donut[data-highlighted="true"] [data-subject-active="false"] { opacity: .48; }
+  .sf-dashboard .sf-donut[data-highlighted="true"] [data-subject-active="false"],
+  .sf-dashboard .sf-donut[data-highlighted="true"] .recharts-pie-sector:not(:has(.sf-subject-active)) { opacity: .48; }
   .sf-dashboard .sf-donut li[data-subject-active="true"] { background: var(--sf-lavender-white); }
-  .sf-shell .sf-side button:not([aria-current="page"]):hover svg { transform: translateX(2px); }
+  .sf-shell .sf-side button:not([aria-current="page"]):is(:hover, :focus-visible) svg { transform: scale(1.06); }
   .sf-shell .sf-side button:active { transform: scale(.98); }
 }
 @media (max-width: 767px) {
@@ -1073,4 +1079,141 @@
     transition: none !important;
     transform: none !important;
   }
+}
+
+/* Dashboard floating hints — desktop presentation only. */
+.sf-date-tooltip { display: none; }
+@media (min-width: 768px) {
+  .sf-dashboard .sf-calendar { position: relative; overflow: visible; }
+  .sf-dashboard .sf-calendar:focus-within { z-index: 2; }
+  .sf-dashboard .sf-days { overflow: visible; }
+  .sf-dashboard .sf-days button { position: relative; overflow: visible; }
+  .sf-dashboard .sf-date-tooltip {
+    --sf-tooltip-x: -50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    width: max-content;
+    max-width: none;
+    padding: 8px 11px;
+    background: var(--sf-tooltip-bg);
+    color: #FFFFFF;
+    border-radius: 10px;
+    box-shadow: var(--sf-hover-shadow);
+    white-space: nowrap;
+    font-size: .73rem;
+    font-weight: 600;
+    line-height: 1.5;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(var(--sf-tooltip-x), 0);
+    transform-origin: center bottom;
+    transition: all var(--sf-motion);
+    z-index: 10;
+  }
+  .sf-dashboard .sf-date-tooltip::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sf-tooltip-accent);
+  }
+  .sf-dashboard .sf-days button[data-tooltip-align="start"] .sf-date-tooltip {
+    --sf-tooltip-x: 0%;
+    left: 0;
+  }
+  .sf-dashboard .sf-days button[data-tooltip-align="end"] .sf-date-tooltip {
+    --sf-tooltip-x: 0%;
+    left: auto;
+    right: 0;
+  }
+  .sf-dashboard .sf-days button:not(:disabled):focus-visible .sf-date-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(var(--sf-tooltip-x), -4px);
+  }
+  .sf-dashboard .sf-days button:not(:disabled):focus-visible { z-index: 3; }
+  .sf-dashboard .sf-trend { position: relative; overflow: visible; }
+  .sf-dashboard .sf-trend:focus-within { z-index: 2; }
+  .sf-dashboard .sf-trend .recharts-tooltip-wrapper { z-index: 5; outline: none; }
+  .sf-dashboard .sf-trend-tooltip {
+    padding: 10px 13px;
+    min-width: 115px;
+    border: 1px solid var(--sf-tooltip-border);
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: var(--sf-deep-plum);
+    box-shadow: var(--sf-hover-shadow);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .sf-dashboard .sf-trend-tooltip-date {
+    display: block;
+    margin-bottom: 4px;
+    color: rgba(73, 52, 95, .65);
+  }
+  .sf-dashboard .sf-trend-tooltip strong { font-weight: 800; }
+  .sf-dashboard .sf-trend .recharts-active-dot circle {
+    fill: var(--sf-rich-lavender);
+    stroke: #FFFFFF;
+    stroke-width: 2;
+  }
+  .sf-dashboard .sf-donut > div > span { pointer-events: none; }
+  .sf-dashboard .sf-donut .recharts-pie-sector { transition: opacity var(--sf-motion); }
+  .sf-dashboard .sf-donut .sf-subject-active {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: sf-sector-expand var(--sf-motion);
+  }
+  .sf-dashboard .sf-donut .sf-donut-center-name {
+    max-width: 68%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .65rem;
+    font-weight: 600;
+    color: var(--sf-deep-plum);
+  }
+  .sf-dashboard .sf-donut li:focus-visible {
+    outline: 1px solid var(--sf-rich-lavender);
+    outline-offset: 2px;
+  }
+  .sf-dashboard .sf-fixture { color: var(--sf-deep-plum); }
+  .sf-dashboard .sf-fixture select { background: var(--sf-lavender-white); }
+  .sf-dashboard .sf-plan-summary strong { color: var(--sf-rich-lavender); }
+}
+@keyframes sf-sector-expand {
+  from { transform: scale(.965); }
+  to { transform: scale(1); }
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .sf-dashboard :is(.sf-calendar, .sf-trend):hover { z-index: 2; }
+  .sf-dashboard .sf-days button:not(:disabled):hover .sf-date-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(var(--sf-tooltip-x), -4px);
+  }
+}
+@media (max-width: 767px) {
+  .sf-dashboard .sf-trend-tooltip {
+    padding: 8px 10px;
+    border: 1px solid var(--sf-tooltip-border);
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: var(--sf-deep-plum);
+    font-size: .75rem;
+  }
+  .sf-dashboard .sf-trend-tooltip-date { display: block; }
+  .sf-dashboard .sf-donut > div > span { pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-dashboard .sf-date-tooltip { transition: none; }
+  .sf-dashboard .sf-donut .sf-subject-active { animation: none; }
+  .sf-dashboard .sf-donut .recharts-pie-sector { transition: none; }
 }

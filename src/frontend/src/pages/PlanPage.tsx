@@ -4,13 +4,14 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
- } from "@/components/ui/dialog";
+} from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -288,7 +289,7 @@ export default function PlanPage() {
       </button>
       {collectionsExpanded && (
         <>
-          {collections.length > 5 && <div className="sf-plan-search">
+          {(collections.length > 5 || collectionSearch) && <div className="sf-plan-search">
             <Search size={16} aria-hidden="true" />
             <Input aria-label="搜索集合" placeholder="搜索集合" value={collectionSearch} onChange={(e) => setCollectionSearch(e.target.value)} />
           </div>}
@@ -479,7 +480,7 @@ export default function PlanPage() {
       <div className="sf-plan-workspace">
         <section className="sf-plan-task-panel" aria-label="待办任务">
           <div className="sf-plan-panel-heading">
-            <h2>{filterName}</h2><span>{visibleTasks.length} 项</span>
+            <h2>待办任务</h2><span>{visibleTasks.length} 项</span>
           </div>
           {hiddenRunningTask && <button type="button" className="sf-plan-running-link" onClick={() => chooseCollection(String(runningTask.collectionId ?? UNGROUPED))}>
             <Clock3 size={16} /> 正在计时：{runningTask.title} · 返回任务 <ChevronRight size={16} />
@@ -562,44 +563,40 @@ function TaskCard({
               {task.description}
             </p>
           )}
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1 break-words">
             计划 {task.plannedMinutes} 分钟 · {collections.find((c) => c.id === task.collectionId)?.name ?? "未分组"}
             {over && " · 已超过计划时长"}
           </p>
         </div>
         <div className="sf-plan-task-actions">
-          <Select
-            value={String(task.collectionId ?? UNGROUPED)}
-            onValueChange={onMove}
-          >
-            <SelectTrigger
-              className="h-8 w-[110px] text-xs rounded-lg"
-              aria-label="移动到集合"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value={UNGROUPED}>未分组</SelectItem>
-              {collections.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-            aria-label="删除任务"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+          {!timer && (
+            <Button size="sm" className="rounded-xl bg-primary text-primary-foreground font-bold" onClick={onStart}>
+              <Play className="w-4 h-4 mr-1" /> 开始
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="sf-plan-more" aria-label={`管理任务 ${task.title}`}><Ellipsis size={18} /></button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="rounded-xl">
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger><Folder size={16} /> 移动到集合</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-[40dvh] max-w-[240px] overflow-y-auto rounded-xl">
+                  <DropdownMenuItem disabled={task.collectionId == null} onSelect={() => onMove(UNGROUPED)}>未分组</DropdownMenuItem>
+                  {collections.map((c) => (
+                    <DropdownMenuItem key={c.id} disabled={task.collectionId === c.id} onSelect={() => onMove(String(c.id))}>
+                      <span className="truncate" title={c.name}>{c.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem disabled={!!timer} className="text-destructive" onSelect={onDelete}><Trash2 size={16} /> 删除任务</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <div className="sf-plan-timer-actions">
-        {timer ? (
+      {timer && <div className="sf-plan-timer-actions">
           <>
             <span
               className={cn(
@@ -634,16 +631,7 @@ function TaskCard({
               <Square className="w-4 h-4 mr-1" /> 结束
             </Button>
           </>
-        ) : (
-          <Button
-            size="sm"
-            className="rounded-xl bg-primary text-primary-foreground font-bold"
-            onClick={onStart}
-          >
-            <Play className="w-4 h-4 mr-1" /> 开始
-          </Button>
-        )}
-      </div>
+      </div>}
     </motion.li>
   );
 }

@@ -31,10 +31,13 @@
 .sf-plan-new-collection { margin-top:6px; }
 .sf-plan-add-task { justify-content:flex-start; margin-top:16px; border-style:dashed; }
 .sf-plan-task-list { display:grid; gap:10px; min-width:0; }
-.sf-plan-task-row { background:var(--card,white); background-color:#fffdf9; border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+.sf-plan-task-row { background:oklch(var(--card)); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
 .sf-plan-task-main { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
 .sf-plan-task-main > div:first-child { flex:1 1 140px; min-width:0; }
 .sf-plan-task-actions { display:flex; align-items:center; gap:6px; flex:none; }
+.sf-plan-task-actions > button:first-child { min-height:36px; }
+.sf-plan-task-row p { overflow-wrap:anywhere; }
+.sf-plan-running-link { word-break:break-word; }
 .sf-plan-timer-actions { display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap; }
 .sf-plan-empty { display:grid; place-items:center; text-align:center; padding:38px 10px; gap:8px; }
 .sf-plan-empty-icon { display:grid; place-items:center; width:60px; height:60px; border-radius:18px; background:#f4eafd; color:#8b63cc; margin-bottom:6px; }

@@ -10,6 +10,7 @@
 |---|---|---|---|---|
 | B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | PR #5 的 pytest/typecheck/build 通过；#6 无 Actions CI（main 缺 workflow）；双浏览器未测 |
 | F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
+| B1-06 | 进行中 / Trae | feature/backend@b90fa08；工作分支 feature/b1-06-alembic-only | backend/app/main.py、backend/tests/conftest.py（必要时 README/AGENTS 启动说明） | 移除 import 期 create_all 与两个 PRAGMA 迁移，改为 Alembic 唯一建表路径；与 B2-01 的 test_sessions 无重叠，合入顺序无冲突 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -47,6 +48,15 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 10:42 北京时间 · B1-06 · Trae · 进行中
+
+- 核对交接簿 f9282d9、feature/backend@b90fa08，本地工作区干净。B1 第 1–5 项已推送（b710540、1d73a34），pytest 34 passed。
+- 目标：删除 backend/app/main.py 顶部 `Base.metadata.create_all(bind=engine)`、`_migrate_add_user_id`、`_migrate_add_profile_fields`（PRAGMA 仅 SQLite，MySQL 不兼容），建表只走 Alembic；Dockerfile 已为 `alembic upgrade head && uvicorn`，不改。
+- 连带：backend/tests/conftest.py 依赖 import app 时 create_all，改为 fixture 内对临时库执行 `alembic upgrade head`（先设 DATABASE_URL 再 import）。
+- 迁移链 e7e77a8d05e2 → a1c4e7f20b93 → c3d6e9f12a45 不变。本地 backend/app/studyflow.db 由 create_all 建、无 alembic_version，计划删除重建（本地无真实数据）并在结果中写明。
+- 分支 feature/b1-06-alembic-only ← feature/backend；完成后提 PR 到 feature/backend，不合并 main、不部署。
+- 验证：空库 upgrade→downgrade→upgrade；pytest 全绿。回退点 b90fa08。
 
 ### 2026-12-07 10:19 北京时间 · 接续核对 · Trae · 记录
 

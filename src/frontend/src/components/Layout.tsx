@@ -1,226 +1,134 @@
-import { cn } from "@/lib/utils";
 import {
   Bell,
-  History,
-  LayoutDashboard,
+  BookOpen,
+  Armchair,
+  House,
   ListChecks,
   LogOut,
-  Menu,
   MessageCircle,
   Pencil,
   Timer,
-  X,
 } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useGetCallerUserProfile } from "../hooks/useQueries";
+import { previewBooks } from "../lib/homePreview";
 import ProfileSetup from "./ProfileSetup";
+import "./home.css";
 
+const primary = [
+  ["dashboard", "首页", House],
+  ["plan", "计划", ListChecks],
+  ["focus", "专注", Timer],
+  ["history", "历史", BookOpen],
+  ["room", "小窝", Armchair],
+] as const;
+const extra = [
+  ["reminders", "学习提醒", Bell],
+  ["study-tips", "学习搭子", MessageCircle],
+] as const;
 export type Page =
-  | "dashboard"
-  | "plan"
-  | "history"
-  | "focus"
-  | "reminders"
-  | "study-tips";
-
+  | "me"
+  | (typeof primary)[number][0]
+  | (typeof extra)[number][0];
 interface Props {
   children: React.ReactNode;
   currentPage: Page;
   onNavigate: (page: Page) => void;
 }
 
-const navItems: {
-  id: Page;
-  label: string;
-  icon: React.ReactNode;
-}[] = [
-  {
-    id: "dashboard",
-    label: "荣誉小窝",
-    icon: <LayoutDashboard className="w-5 h-5" />,
-  },
-  {
-    id: "plan",
-    label: "学习计划",
-    icon: <ListChecks className="w-5 h-5" />,
-  },
-  {
-    id: "history",
-    label: "历史记录",
-    icon: <History className="w-5 h-5" />,
-  },
-  {
-    id: "focus",
-    label: "开始专注",
-    icon: <Timer className="w-5 h-5" />,
-  },
-  {
-    id: "reminders",
-    label: "提醒",
-    icon: <Bell className="w-5 h-5" />,
-  },
-  {
-    id: "study-tips",
-    label: "学习搭子",
-    icon: <MessageCircle className="w-5 h-5" />,
-  },
-];
-
-function PawIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="opacity-50"
-      aria-hidden="true"
-    >
-      <title>Paw print decoration</title>
-      <circle cx="8" cy="5" r="2.5" />
-      <circle cx="16" cy="5" r="2.5" />
-      <circle cx="4" cy="11" r="2" />
-      <circle cx="20" cy="11" r="2" />
-      <ellipse cx="12" cy="17" rx="6" ry="5" />
-    </svg>
-  );
-}
-
 export default function Layout({ children, currentPage, onNavigate }: Props) {
   const { logout, username } = useAuth();
   const { data: profile } = useGetCallerUserProfile();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-
-  const handleLogout = () => {
-    logout();
-  };
-
-  const handleNavigate = (page: Page) => {
-    onNavigate(page);
-    setMobileOpen(false);
-  };
-
-  const userName = profile?.name ?? username ?? "";
-
+  const chat = currentPage === "study-tips";
+  const identity = (
+    <button
+      type="button"
+      className="sf-user"
+      onClick={() =>
+        currentPage === "me" ? setEditOpen(true) : onNavigate("me")
+      }
+      aria-label={currentPage === "me" ? "编辑资料" : "我的"}
+    >
+      <span>{profile?.avatar ?? "🦦"}</span>
+      <strong className="truncate">{profile?.name ?? username}</strong>
+      <Pencil size={16} />
+    </button>
+  );
+  const exit = (
+    <button type="button" onClick={logout} data-ocid="nav.logout_button">
+      <LogOut size={18} />
+      {previewBooks !== null ? "退出样例" : "退出登录"}
+    </button>
+  );
+  const more = extra.map(([id, label, Icon]) => (
+    <button
+      type="button"
+      key={id}
+      aria-current={currentPage === id ? "page" : undefined}
+      onClick={() => onNavigate(id)}
+      data-ocid={`nav.${id}.link`}
+    >
+      <Icon size={20} />
+      {label}
+    </button>
+  ));
   return (
-    <div className={cn("bg-background flex flex-col", currentPage === "study-tips" ? "h-dvh overflow-hidden" : "min-h-screen")}>
-      {/* 手机端顶部栏（桌面端隐藏） */}
-      <div className="md:hidden shrink-0 sticky top-0 z-30 flex items-center gap-3 h-16 px-4 bg-sidebar border-b border-sidebar-border">
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="打开菜单"
-          className="p-2 -ml-2 rounded-xl text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-        >
-          <Menu className="w-6 h-6" />
-        </button>
-        <p className="font-extrabold text-foreground text-lg">StudyFlow</p>
-      </div>
-
-      <div className="flex flex-1 min-h-0">
-        {/* 手机端遮罩 */}
-        {mobileOpen && (
-          <div
-            className="fixed inset-0 z-40 bg-black/40 md:hidden"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-
-        {/* 侧边栏：手机端为抽屉，桌面端常驻 */}
-        <aside
-          className={cn(
-            "fixed md:sticky top-0 z-50 md:z-auto w-72 md:w-56 xl:w-64 h-dvh bg-sidebar border-r border-sidebar-border flex flex-col shrink-0 transition-transform duration-300 ease-in-out",
-            mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
-          )}
-        >
-          {/* User */}
-          <div className="px-4 py-3 border-b border-sidebar-border">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-xl shrink-0">
-                {profile?.avatar ?? "🐱"}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-base text-foreground truncate">
-                  {userName}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditOpen(true)}
-                aria-label="编辑资料"
-                className="p-1.5 rounded-lg text-muted-foreground hover:bg-sidebar-accent transition-colors shrink-0"
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="关闭菜单"
-                className="md:hidden p-2 rounded-xl text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Nav */}
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNavigate(item.id)}
-                data-ocid={`nav.${item.id}.link`}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-base font-semibold transition-all",
-                  currentPage === item.id
-                    ? "bg-primary text-primary-foreground shadow-cat-pink"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                )}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
-
-          {/* Paw decorations */}
-          <div className="px-4 py-3 flex items-center gap-2 text-muted-foreground">
-            <PawIcon />
-            <PawIcon />
-            <PawIcon />
-          </div>
-
-          {/* Logout */}
-          <div className="p-3 border-t border-sidebar-border">
+    <div className={`sf-shell ${chat ? "sf-chat" : ""}`}>
+      <aside className="sf-side">
+        <img src="/desk/logo.webp" width="138" height="46" alt="StudyFlow" />
+        {identity}
+        <nav aria-label="主导航">
+          {primary.map(([id, label, Icon]) => (
             <button
               type="button"
-              onClick={handleLogout}
-              data-ocid="nav.logout_button"
-              className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-base font-semibold text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+              key={id}
+              aria-current={currentPage === id ? "page" : undefined}
+              onClick={() => onNavigate(id)}
+              data-ocid={`nav.${id}.link`}
             >
-              <LogOut className="w-5 h-5" />
-              退出登录
+              <Icon size={22} strokeWidth={1.9} />
+              <span className="md:hidden">{label}</span>
+              <span className="hidden md:inline">
+                {
+                  {
+                    dashboard: "学习面板",
+                    plan: "学习计划",
+                    focus: "开始专注",
+                    history: "历史记录",
+                    room: "荣誉小窝",
+                  }[id]
+                }
+              </span>
             </button>
-          </div>
-        </aside>
-
-        {/* Main content */}
-        <main className={cn("flex-1 min-w-0 flex flex-col", currentPage === "study-tips" ? "min-h-0 overflow-hidden" : "overflow-auto")}>
-          <div key={currentPage} className={cn("flex-1 min-h-0 flex flex-col", currentPage !== "dashboard" && "workspace-page")}>
-            <MotionConfig reducedMotion="user">{children}</MotionConfig>
-          </div>
-
-          {/* Footer：内容不足一屏时也固定在底部 */}
-          {currentPage !== "study-tips" && <footer className="text-center py-5 text-xs text-muted-foreground px-4 border-t border-border/60">
-            © {new Date().getFullYear()} <span className="hidden md:inline">StudyFlow · </span>学习伙伴 🐾
-          </footer>}
-        </main>
-      </div>
+          ))}
+        </nav>
+        <div className="sf-aux">{more}</div>
+        {exit}
+      </aside>
+      <main className={currentPage === "dashboard" ? "" : "workspace-page"}>
+        {currentPage === "me" ? (
+          <section className="sf-me">
+            <h1 className="page-title">我的</h1>
+            {identity}
+            <div className="md:hidden">{more}</div>
+            <button type="button" onClick={() => onNavigate("focus")}>
+              <Timer size={20} />
+              专注与考试倒计时
+            </button>
+            {exit}
+          </section>
+        ) : (
+          <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        )}
+        {!chat && (
+          <footer className="py-5 text-center text-xs text-muted-foreground">
+            © {new Date().getFullYear()} StudyFlow · 学习伙伴
+          </footer>
+        )}
+      </main>
       <ProfileSetup open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );

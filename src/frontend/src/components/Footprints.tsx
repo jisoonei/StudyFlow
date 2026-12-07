@@ -73,7 +73,13 @@ export default function Footprints({
                   key={key}
                   disabled={key > today}
                   aria-label={`${key}，${min} 分钟`}
-                  title={dashboard ? `${key} · 专注 ${min} 分钟` : undefined}
+                  data-tooltip-align={
+                    (grid.offset + i) % 7 < 2
+                      ? "start"
+                      : (grid.offset + i) % 7 > 4
+                        ? "end"
+                        : "center"
+                  }
                   aria-pressed={day === key}
                   aria-current={today === key ? "date" : undefined}
                   data-level={
@@ -96,6 +102,11 @@ export default function Footprints({
                   }
                 >
                   {Number(key.slice(-2))}
+                  {dashboard && key <= today && (
+                    <span className="sf-date-tooltip" aria-hidden="true">
+                      {Number(key.slice(5, 7))}月{Number(key.slice(-2))}日 · 专注 {min} 分钟
+                    </span>
+                  )}
                 </button>
               );
             })}

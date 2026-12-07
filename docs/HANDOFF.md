@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B2-01 | 进行中 / Trae | main@d3a225d（web）、feature/backend@b90fa08（api） | client.ts 请求体、API_CONTRACT 示例、pytest | 已复现 422；修 duration 后复测 17→25 与统计；B1-6 无依赖 |
+| B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | 分支已推送；PR/CI 待建；真实双浏览器与账户 B 未测 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -46,6 +46,16 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 10:09 北京时间 · B2-01 · Trae · 待验收
+
+- 已核对交接簿 a62ebff。改动基于 main@d3a225d 与 feature/backend@b90fa08；未合并共享分支，未部署。
+- [feat/b2-01-duration-web@3cfecd2](https://github.com/jisoonei/StudyFlow/tree/3cfecd2)（←main）：client.ts 改发 `{"duration": minutes}`。前端 typecheck、vite build 通过。
+- [feat/b2-01-duration-api@c823426](https://github.com/jisoonei/StudyFlow/tree/c823426)（←feature/backend）：同一行修复 + API_CONTRACT 补请求示例 + test_sessions 新增 minutes→422 且原值不变回归。pytest 34 passed；typecheck、vite build 通过。
+- 数值边界未调整，不兼容旧字段 minutes；无数据库变更与迁移。
+- PR 未创建：环境无 gh 与建 PR 工具。compare 链接：[web→main](https://github.com/jisoonei/StudyFlow/compare/main...feat/b2-01-duration-web?expand=1)、[api→feature/backend](https://github.com/jisoonei/StudyFlow/compare/feature/backend...feat/b2-01-duration-api?expand=1)。
+- CI 未运行：workflow 仅监听 main 与 feature/**，当前分支为 feat/*；开 PR 后触发。未测：真实测试服务、第二浏览器、账户 B 隔离、Pages 预览。
+- 合入顺序待负责人验收；两分支对同一行做相同修改，预期无冲突，但仍需按目标分支差异复测。
 
 ### 2026-12-07 10:04 北京时间 · B2-01 · Trae · 进行中
 

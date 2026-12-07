@@ -71,7 +71,7 @@ export default function RemindersPage() {
   };
 
   return (
-    <div className="p-6 w-full" data-ocid="reminders.page">
+    <div className="sf-page-container max-md:p-6 w-full" data-ocid="reminders.page">
       <header className="mb-6">
         <h1 className="page-title">
           提醒 🔔

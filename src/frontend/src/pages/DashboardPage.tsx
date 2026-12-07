@@ -93,7 +93,7 @@ export default function DashboardPage({
     timeZone: "Asia/Shanghai",
   });
   return (
-    <div className="sf-home" data-ocid="dashboard.page">
+    <div className="sf-home sf-page-container" data-ocid="dashboard.page">
       <header>
         <div>
           <p>学习面板　·　{date}</p>

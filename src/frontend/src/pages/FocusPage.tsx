@@ -288,7 +288,7 @@ export default function FocusPage() {
     : 0;
 
   return (
-    <div className="w-full p-6 flex flex-1 flex-col" data-ocid="focus.page">
+    <div className="sf-page-container w-full max-md:p-6 flex flex-1 flex-col" data-ocid="focus.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}

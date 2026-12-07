@@ -93,7 +93,8 @@ export function Trend({ data }: { data: Data }) {
 }
 export function Subjects({ data }: { data: Data }) {
   const [highlight, setHighlight] = useState<string | null>(null);
-  const active = data.subjects.find((g) => g.key === highlight);
+  const [focusedSubject, setFocusedSubject] = useState<string | null>(null);
+  const active = data.subjects.find((g) => g.key === (highlight ?? focusedSubject));
   const hover = (key: string) => {
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       setHighlight(key);
@@ -142,6 +143,9 @@ export function Subjects({ data }: { data: Data }) {
                 className={active?.key === g.key ? "sf-highlight" : undefined}
                 onMouseEnter={() => hover(g.key)}
                 onMouseLeave={() => setHighlight(null)}
+                tabIndex={0}
+                onFocus={() => setFocusedSubject(g.key)}
+                onBlur={() => setFocusedSubject(null)}
               >
                 <i style={{ backgroundColor: g.color }} />
                 <span>{g.name}</span>

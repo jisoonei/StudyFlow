@@ -111,7 +111,7 @@ export default function App() {
         );
       case "room":
         return (
-          <div className="sf-home">
+          <div className="sf-home sf-page-container">
             <header>
               <h1>荣誉小窝</h1>
               <button type="button" onClick={() => navigate("history")}>

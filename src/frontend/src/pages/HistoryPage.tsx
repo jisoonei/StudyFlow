@@ -151,7 +151,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   };
 
   return (
-    <div className="p-4 md:p-6 w-full max-w-5xl mx-auto" data-ocid="history.page">
+    <div className="sf-page-container max-md:p-4 w-full max-md:max-w-5xl max-md:mx-auto" data-ocid="history.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}

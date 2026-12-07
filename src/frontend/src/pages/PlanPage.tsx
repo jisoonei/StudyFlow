@@ -228,7 +228,7 @@ export default function PlanPage() {
   }, [tasks, collections]);
 
   return (
-    <div className="p-6 w-full" data-ocid="plan.page">
+    <div className="sf-page-container max-md:p-6 w-full" data-ocid="plan.page">
       <div className="flex flex-wrap items-center justify-between mb-8 gap-3">
         <div>
           <h1 className="page-title">学习计划</h1>

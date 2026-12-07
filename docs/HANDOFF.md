@@ -57,6 +57,11 @@
 
 ## 最近记录
 
+### 2026-12-07 · BRAND-01 · GPT Chat · 资产验收归档完成
+- 用户已验收六款高清 PNG：logo-primary、logo-horizontal、icon-app-square、avatar-round、icon-otter-minimal、wordmark；为基于原定稿生成后获准的正式生产图，不是原图逐像素提取。另派生 icon-wechat-144.png（144×144，34,222 字节）。
+- 已归档至授权 Google Drive 的 `StudyFlow_正式品牌资产_v1.0`（README.md 含用途、尺寸、SHA-256）；8 文件上传并回读目录核对大小成功。私有链接不写公开仓库。后续复用原件，禁止擅自重绘。
+- 未替换仓库品牌资产、未部署；接入时核对小尺寸及圆形裁切。中文小程序名称待最终确认（候选萌爪伴学等），英文品牌仍 StudyFlow。
+
 ### 2026-12-07 · B5-PREP-01 · Trae · 已合入 feature/backend
 - 用户授权合并；PR #8（头 14bf949）→ feature/backend，合并提交 fd6131d，非 main、未部署。
 - 合并后 L3 回归：pytest 36 passed；隔离空库 Alembic upgrade→downgrade→upgrade 至 c3d6e9f12a45；uvicorn 真实 HTTP 冒烟 12 项全 PASS（MYSQL_API_SMOKE_OK）。

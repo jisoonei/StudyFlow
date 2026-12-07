@@ -30,6 +30,7 @@ export default function App() {
   const [calendar, setCalendar] = useState<CalendarState>(() => ({
     month: dateKey(Date.now()).slice(0, 7),
   }));
+  const [editing, setEditing] = useState(false);
   const [analysis, setAnalysis] = useState(false);
 
   function navigate(page: Page, detail?: CalendarState) {
@@ -48,7 +49,9 @@ export default function App() {
   }
   useLayoutEffect(() => {
     const restore = (e: PopStateEvent) => {
-      setCurrentPage(e.state?.page ?? "dashboard");
+      setCurrentPage(
+        e.state?.page === "me" ? "dashboard" : (e.state?.page ?? "dashboard"),
+      );
       if (e.state?.calendar) setCalendar(e.state.calendar);
       setAnalysis(!!e.state?.analysis);
       requestAnimationFrame(() => window.scrollTo(0, e.state?.scroll ?? 0));
@@ -95,7 +98,8 @@ export default function App() {
       case "dashboard":
         return (
           <DashboardPage
-            onMe={() => navigate("me")}
+            onEdit={() => setEditing(true)}
+            onNavigate={navigate}
             onRoom={() => navigate("room")}
             onStartTask={handleStartTask}
             onStartPlan={() => navigate("plan")}
@@ -134,17 +138,22 @@ export default function App() {
         return <RemindersPage />;
       case "study-tips":
         return <StudyTipsPage />;
-      case "me":
-        return null;
     }
   };
 
   return (
     <>
-      <Layout currentPage={currentPage} onNavigate={navigate}>
+      <Layout
+        onEdit={() => setEditing(true)}
+        currentPage={currentPage}
+        onNavigate={navigate}
+      >
         {renderPage()}
       </Layout>
-      <ProfileSetup open={showProfileSetup} />
+      <ProfileSetup
+        open={showProfileSetup || editing}
+        onOpenChange={showProfileSetup ? undefined : setEditing}
+      />
       <ReminderWatcher />
       <Toaster />
     </>

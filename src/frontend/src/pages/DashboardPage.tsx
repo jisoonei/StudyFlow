@@ -1,3 +1,4 @@
+import { MobileMore, type Page } from "../components/Layout";
 import {
   CalendarDays,
   Clock3,
@@ -25,7 +26,8 @@ import { getActiveTimer } from "../lib/timer";
 import { previewBooks } from "../lib/homePreview";
 
 interface Props {
-  onMe: () => void;
+  onNavigate: (page: Page) => void;
+  onEdit: () => void;
   onRoom: () => void;
   onStartTask: (id: number) => void;
   onStartPlan: () => void;
@@ -36,7 +38,8 @@ interface Props {
 }
 
 export default function DashboardPage({
-  onMe,
+  onEdit,
+  onNavigate,
   onRoom,
   onStartTask,
   onStartPlan,
@@ -115,11 +118,12 @@ export default function DashboardPage({
           <button
             type="button"
             className="sf-avatar md:hidden"
-            aria-label="我的"
-            onClick={onMe}
+            aria-label="编辑资料"
+            onClick={onEdit}
           >
             {profile?.avatar ?? "🦦"}
           </button>
+          <MobileMore onNavigate={onNavigate} />
           <button
             type="button"
             className="sf-room-link hidden md:inline-flex"

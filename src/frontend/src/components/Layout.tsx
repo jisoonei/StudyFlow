@@ -1,5 +1,6 @@
 import {
   Bell,
+  Ellipsis,
   BookOpen,
   Armchair,
   House,
@@ -10,11 +11,17 @@ import {
   Timer,
 } from "lucide-react";
 import { MotionConfig } from "motion/react";
-import { useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { useAuth } from "../hooks/useAuth";
 import { useGetCallerUserProfile } from "../hooks/useQueries";
 import { previewBooks } from "../lib/homePreview";
-import ProfileSetup from "./ProfileSetup";
+
 import "./home.css";
 
 const primary = [
@@ -28,29 +35,61 @@ const extra = [
   ["reminders", "学习提醒", Bell],
   ["study-tips", "学习搭子", MessageCircle],
 ] as const;
-export type Page =
-  | "me"
-  | (typeof primary)[number][0]
-  | (typeof extra)[number][0];
+export type Page = (typeof primary)[number][0] | (typeof extra)[number][0];
 interface Props {
   children: React.ReactNode;
+  onEdit: () => void;
   currentPage: Page;
   onNavigate: (page: Page) => void;
 }
 
-export default function Layout({ children, currentPage, onNavigate }: Props) {
+export function MobileMore({ onNavigate }: Pick<Props, "onNavigate">) {
+  const { logout } = useAuth();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="md:hidden grid place-items-center w-10 h-11 rounded-full"
+        aria-label="更多"
+      >
+        <Ellipsis size={21} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-40 rounded-2xl p-1.5">
+        {extra.map(([id, label, Icon]) => (
+          <DropdownMenuItem
+            className="min-h-11"
+            key={id}
+            onSelect={() => onNavigate(id)}
+          >
+            <Icon />
+            {label}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="min-h-11" onSelect={logout}>
+          <LogOut />
+          {previewBooks !== null ? "退出样例" : "退出登录"}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export default function Layout({
+  children,
+  currentPage,
+  onNavigate,
+  onEdit,
+}: Props) {
   const { logout, username } = useAuth();
   const { data: profile } = useGetCallerUserProfile();
-  const [editOpen, setEditOpen] = useState(false);
+
   const chat = currentPage === "study-tips";
   const identity = (
     <button
       type="button"
       className="sf-user"
-      onClick={() =>
-        currentPage === "me" ? setEditOpen(true) : onNavigate("me")
-      }
-      aria-label={currentPage === "me" ? "编辑资料" : "我的"}
+      onClick={onEdit}
+      aria-label="编辑资料"
     >
       <span>{profile?.avatar ?? "🦦"}</span>
       <strong className="truncate">{profile?.name ?? username}</strong>
@@ -109,27 +148,13 @@ export default function Layout({ children, currentPage, onNavigate }: Props) {
         {exit}
       </aside>
       <main className={currentPage === "dashboard" ? "" : "workspace-page"}>
-        {currentPage === "me" ? (
-          <section className="sf-me">
-            <h1 className="page-title">我的</h1>
-            {identity}
-            <div className="md:hidden">{more}</div>
-            <button type="button" onClick={() => onNavigate("focus")}>
-              <Timer size={20} />
-              专注与考试倒计时
-            </button>
-            {exit}
-          </section>
-        ) : (
-          <MotionConfig reducedMotion="user">{children}</MotionConfig>
-        )}
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
         {!chat && (
           <footer className="py-5 text-center text-xs text-muted-foreground">
             © {new Date().getFullYear()} StudyFlow · 学习伙伴
           </footer>
         )}
       </main>
-      <ProfileSetup open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
 }

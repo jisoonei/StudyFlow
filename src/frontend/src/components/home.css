@@ -39,8 +39,7 @@
 .sf-side img {
   margin: 0 auto;
 }
-.sf-side button,
-.sf-me button {
+.sf-side button {
   width: 100%;
   display: flex;
   align-items: center;
@@ -50,8 +49,7 @@
   padding: 13px 14px;
   border-radius: 14px;
 }
-.sf-side button:hover,
-.sf-me button:hover {
+.sf-side button:hover {
   background: #eee5f9;
 }
 .sf-side [aria-current="page"] {
@@ -68,20 +66,6 @@
 .sf-user strong {
   flex: 1;
   text-align: left;
-}
-.sf-me {
-  margin: 24px auto;
-  padding: 0 20px;
-  width: min(100%, 680px);
-}
-.sf-me button {
-  background: white;
-  margin-top: 10px;
-  min-height: 56px;
-}
-.sf-me .sf-user {
-  margin: 24px 0;
-  background: #f3eafb;
 }
 .sf-home,
 .sf-analysis {
@@ -773,8 +757,26 @@
 }
 /* Informational confirmations should not intercept taps on the next page. */
 @media (max-width: 767px) {
-  [data-sonner-toaster]:has([data-type="success"]):not(:has(button, a, [data-type="error"])),
-  [data-sonner-toaster] [data-sonner-toast][data-type="success"]:not(:has(button, a)) {
+  [data-sonner-toaster]:has([data-type="success"]):not(
+      :has(button, a, [data-type="error"])
+    ),
+  [data-sonner-toaster]
+    [data-sonner-toast][data-type="success"]:not(:has(button, a)) {
     pointer-events: none !important;
+  }
+}
+
+@media (max-width: 389px) {
+  .sf-home > header {
+    flex-wrap: wrap;
+  }
+  .sf-home > header > div:first-child {
+    flex: 1;
+  }
+  .sf-home > header p {
+    line-height: 1.4;
+  }
+  .sf-home .sf-profile {
+    gap: 3px;
   }
 }

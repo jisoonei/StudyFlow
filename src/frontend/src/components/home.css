@@ -607,6 +607,54 @@
 .sf-shortcuts {
   grid-row: 2;
 }
+@media (min-width: 768px) {
+  .sf-shortcuts {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 16px;
+  }
+  .sf-shortcuts > button {
+    min-height: 100px;
+    padding: 18px clamp(12px, 2vw - 4px, 20px);
+    justify-content: flex-start;
+    text-align: left;
+    gap: clamp(8px, 1vw, 12px);
+  }
+  .sf-action-copy {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sf-action-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+  .sf-action-subtitle {
+    font-size: .8rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .sf-action-cta, .sf-action-icon {
+    flex: none;
+    background: #fff;
+    border-radius: 12px;
+  }
+  .sf-action-cta {
+    align-items: center;
+    gap: 6px;
+    padding: 11px 13px;
+    font-size: .84rem;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .sf-action-icon {
+    width: 44px;
+    height: 44px;
+    place-items: center;
+  }
+  .sf-action-arrow, .sf-room-link svg { flex: none; }
+}
 .sf-empty {
   text-align: center;
   padding: 36px 0;
@@ -832,7 +880,8 @@
 .sf-donut > div > span { pointer-events: none; }
 .sf-side .sf-user:focus-visible svg { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
-  .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-metrics > div,
+  .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
+    .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
     .sf-modules > .sf-card, .sf-plans li, .sf-plans button, .sf-room-link,
     .sf-days button[data-hint], .sf-donut li, .sf-donut .recharts-sector,
     [data-ocid="plan.page"] li, [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {
@@ -842,12 +891,16 @@
     transform: translateY(-3px);
     box-shadow: var(--sf-hover-shadow);
   }
-  .sf-shortcuts button:hover img { transform: scale(1.06); }
+  .sf-shortcuts button:hover :is(img, .sf-action-icon, .sf-action-cta svg:first-child),
+  .sf-room-link:hover .sf-room-icon { transform: scale(1.06); }
+  .sf-shortcuts button:hover :is(.sf-action-arrow, .sf-action-cta svg:last-child),
+  .sf-room-link:hover .sf-room-arrow { transform: translateX(2px); }
   .sf-shortcuts button:active { transform: scale(.985); }
   .sf-metrics > div:hover, .sf-modules > .sf-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--sf-hover-shadow);
   }
+  .sf-modules > .sf-card:hover { border-color: #cdb8f5; }
   .sf-shell :is(.sf-plans button, .sf-room-link,
     [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])):enabled {
     transition: var(--sf-feedback), filter 200ms ease;
@@ -918,7 +971,8 @@
   .sf-side button:hover svg { transform: scale(1.05); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-metrics > div,
+  .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
+    .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
     .sf-modules > .sf-card, .sf-plans button, .sf-room-link, .sf-side button svg,
     .sf-days button[data-hint], .sf-donut .recharts-sector,
     [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {

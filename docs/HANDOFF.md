@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@e68c9a1（←feature/backend@abe89f8） | models、3 个迁移、requirements、test_mysql_compat、ci.yml | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真实 MySQL 迁移往返、容器+MySQL 启动、pytest 36、前端构建）；未合并、未部署 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
-| F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
+| F1-01 | 进行中 / Codex | main@d3a225d → feat/f1-mobile-home | 学习面板 V1、独立小窝、导航、统计与测试、任务缓存、隔离样例、A1 | 已恢复本地草稿，按新版设计替换首页，独立预览后验收 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -48,6 +48,13 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 14:42 北京时间 · F1-01 · Codex · 恢复
+
+- 核对 48006eb、main d3a225d、feature/backend abe89f8。#5/#7 已合入后端，#2 关闭。#6 暂缓、#8 待验收，均不改动。
+- 已找到原工作区未提交代码、A1 文件和截图。原「需重建」已失效。仍用 feat/f1-mobile-home，不重做取书与签章。
+- 按新版学习面板 V1 交接调整范围。首页四卡六模块，手机底栏独立小窝，移除小窝横幅。接入纯 TS 统计与测试，修正完成任务后的 sessions 缓存，按北京时间区分自然周与近七天。样例独立，保留历史、提醒、搭子与资料。
+- 数据仍取全量事件。未来分页前需适配。无契约/库表/生产配置变更。待构建、浏览器和预览检查，回退 d3a225d。
 
 ### 2026-12-07 12:01 北京时间 · B5-PREP-01 · Trae · 待验收
 

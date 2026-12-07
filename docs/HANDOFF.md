@@ -8,12 +8,11 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@14bf949 ← feature/backend@abe89f8 | models、3 迁移、requirements、MySQL 测试、CI | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真库迁移往返、API 与容器冒烟、pytest 36、前端构建）；未合并、未部署 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2 ← main@d3a225d | client.ts；与 F1-01 无文件重叠，需验证语义及历史时长 | [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 未合并，待授权；后端接口已随 #5 合入 feature/backend |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@8903d6a（PR #9 头 a03be90） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
 - main@8903d6a：正式发布路径为 Pages；生产配置仍为 Mock，非真实账号跨端联调。固定预览及设计分支保留。不要用旧分支覆盖网页。
-- feature/backend@abe89f8：B1 与 B2-01 接口修复已合入，pytest 34 passed；Alembic 建表（#7）。隔离 SQLite 联调已完成；#8 MySQL 兼容待授权，不得提前用旧基线连 MySQL。
+- feature/backend@fd6131d：B1、B2-01 接口修复、Alembic 建表（#7）、MySQL 兼容（#8）均已合入；pytest 36 passed。合并后回归：空库 upgrade→downgrade→upgrade 至 c3d6e9f12a45，真实 HTTP 冒烟全通过（含 clientId 幂等、duration 25 同步 actualMinutes、legacy minutes 422、账户隔离）。未部署。
 - 未登记不代表没有工作。首次接入还需核对相关未合并 PR、远端分支及本地未提交/未推送内容。完成/撤销后移出表并记结项，未闭环依赖留行。版本状态仅为最近核验快照。
 
 ## 1. 工作分配及风险等级
@@ -57,6 +56,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · B5-PREP-01 · Trae · 已合入 feature/backend
+- 用户授权合并；PR #8（头 14bf949）→ feature/backend，合并提交 fd6131d，非 main、未部署。
+- 合并后 L3 回归：pytest 36 passed；隔离空库 Alembic upgrade→downgrade→upgrade 至 c3d6e9f12a45；uvicorn 真实 HTTP 冒烟 12 项全 PASS（MYSQL_API_SMOKE_OK）。
+- 未测项：微信云托管生产容器连真实 MySQL 的运行验证（需生产凭据/部署授权）。恢复点 abe89f8（合并前）。
+- 下一步：等学习小窝接口契约；PR #6 待授权。
 
 ### 2026-12-07 · CO-002 · GPT Chat · 规范修订
 - 用户批准 v2.0；本次仅协作分支文档，不改 main、feature/backend、PR #6/#8 或生产配置。基线 a300df09；迁移前完整快照见下方。

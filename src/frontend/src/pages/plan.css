@@ -14,8 +14,24 @@
 .sf-plan-selected-filter { min-width:0; }
 .sf-plan-selected-filter span { min-width:0; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sf-plan-picker-button { min-height:40px; border-radius:12px; }
-.sf-plan-secondary { background:#fff; color:#734aae; border-color:#e2d6ed; }
-.sf-plan-secondary:hover { background:#f4eafd; color:#624587; }
+.sf-plan-page button.sf-plan-secondary,
+.sf-plan-collection-panel button.sf-plan-secondary {
+  background:#f4eafd; color:#734aae; border-color:#e2d6ed; box-shadow:none;
+}
+.sf-plan-page button.sf-plan-secondary:enabled:hover,
+.sf-plan-collection-panel button.sf-plan-secondary:enabled:hover {
+  background:#e9dcff; color:#624587; border-color:#cdb8f5;
+}
+.sf-plan-page button.sf-plan-add-task {
+  background:#f4eafd; color:#734aae; border-color:#cdb8f5; border-style:solid;
+}
+.sf-plan-page button.sf-plan-add-task:enabled:hover {
+  background:#e9dcff; border-color:#a78bdc; filter:none;
+}
+.sf-plan-page button.sf-plan-add-task:enabled:active,
+.sf-plan-collection-panel button.sf-plan-secondary:enabled:active {
+  background:#dfcef8;
+}
 .sf-plan-start { color:#49345f; }
 .sf-plan-collection-panel { display:grid; min-width:0; gap:8px; }
 .sf-plan-collection-fixed, .sf-plan-collection-list { display:grid; gap:4px; min-width:0; }

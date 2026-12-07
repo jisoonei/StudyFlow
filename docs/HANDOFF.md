@@ -8,8 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | 分支已推送；草稿 PR #5、#6 已建，CI 待核；真实双浏览器与账户 B 未测 |
-| F1-01 | 进行中 / Codex | main@d3a225d → feat/f1-mobile-home | 首页快捷区、导航、历史与我的、预览样例、A1 配图（生图协作） | 与 B2-01 并行，保留书桌与计时，独立预览后验收 |
+| B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | PR #5 的 pytest/typecheck/build 通过；#6 无 Actions CI（main 缺 workflow）；双浏览器未测 |
+| F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -47,6 +47,14 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 10:19 北京时间 · 接续核对 · Trae · 记录
+
+- 核对交接簿 513930c。B2-01 草稿 PR #5/#6 已由 Codex 代建，归属仍为 Trae，均未合并。
+- #5（api→feature/backend）check-runs：后端 pytest、前端 typecheck+build 均 success；#6（web→main）无 Actions CI，原因：main 无 .github/workflows，workflow 只存在于 feature/backend。
+- 两 PR 均出现 "Workers Builds: studyflow" 失败、Cloudflare Pages 成功；该 Workers check 与本次改动无关，待确认是否既有配置问题。
+- F1-01：ls-remote 未见 feat/f1-mobile-home；Codex 报告的首页改动与插画接入未推送，GitHub 上无法恢复。恢复点 main@d3a225d，任务表已改为中断/待接续，未代签。
+- 未合并、未部署；main d3a225d、feature/backend b90fa08 未变。
 
 ### 2026-12-07 10:12 北京时间 · B2-01 · Codex 协助提审 · 执行者仍为 Trae
 

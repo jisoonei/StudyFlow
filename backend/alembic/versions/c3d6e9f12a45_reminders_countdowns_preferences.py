@@ -22,8 +22,8 @@ def upgrade() -> None:
         'reminders',
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('user_id', sa.Integer(), nullable=True),
-        sa.Column('title', sa.String(), nullable=False),
-        sa.Column('time', sa.String(), nullable=False),
+        sa.Column('title', sa.String(length=255), nullable=False),
+        sa.Column('time', sa.String(length=5), nullable=False),
         sa.Column('days', sa.JSON(), nullable=False),
         sa.Column('message', sa.Text(), nullable=True),
         sa.Column('enabled', sa.Boolean(), nullable=False),
@@ -37,8 +37,8 @@ def upgrade() -> None:
         'exam_countdowns',
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('user_id', sa.Integer(), nullable=True),
-        sa.Column('name', sa.String(), nullable=False),
-        sa.Column('date', sa.Integer(), nullable=False),
+        sa.Column('name', sa.String(length=100), nullable=False),
+        sa.Column('date', sa.BigInteger(), nullable=False),
         sa.PrimaryKeyConstraint('id'),
     )
     with op.batch_alter_table('exam_countdowns', schema=None) as batch_op:

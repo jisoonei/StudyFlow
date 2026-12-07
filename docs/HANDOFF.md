@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| CO-001 | 进行中 / Codex | main@c3f85ef、feature/backend@040cd61 | 协作规则、入口、PR 模板和交接文档 | 建立统一入口，核对两条线，无业务改动 |
+| B2-01 | 待认领 | main@d3a225d、feature/backend@b90fa08 | 修改学习时长的请求体、响应和刷新逻辑 | 先用真实测试 API 复现 minutes / duration 差异，再核对历史、书桌与统计 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -46,6 +46,14 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 08:31 北京时间 · CO-001 · Codex · 已完成
+
+- 已核对交接簿 224e7c6。[PR #3](https://github.com/jisoonei/StudyFlow/pull/3) 将 main 从 c3f85ef 更新到 d3a225d。[PR #4](https://github.com/jisoonei/StudyFlow/pull/4) 将 feature/backend 从 040cd61 更新到 b90fa08。
+- 两条线的 AGENTS.md、README.md、docs/HANDOFF.md、PR 模板已逐字比对一致。旧记录见协作分支 docs/archive/HANDOFF-20261202.md。废止仅按目录分工、仅读一条及共享分支统一变基。老分支接续时先读本簿。
+- 只改 Markdown。远端树与审核版本一致，链接及差异检查通过。隔离 Git 双写模拟拒绝了过时推送，重读后两条记录均保留。[PR #4 CI](https://github.com/jisoonei/StudyFlow/actions/runs/47722743265) 后端 pytest、前端类型检查与构建通过。
+- 没有改动应用、数据库或部署配置。未验证 Pages 部署状态。回退可分别还原对应文档 PR，保留本簿及新增记录。
+- B2-01 只完成静态核对。网页 src/frontend/src/api/client.ts 的 updateSessionDuration 发送 minutes，服务端 backend/app/schemas.py 的 SessionDurationUpdate 要求 duration。真实请求尚未复现，未修改业务代码。
 
 ### 2026-12-07 · CO-001 · Codex · 启动
 

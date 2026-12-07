@@ -119,7 +119,10 @@ export function Subjects({ data }: { data: Data }) {
             {data.subjects.map((g) => (
               <li key={g.key}>
                 <i style={{ backgroundColor: g.color }} />
-                <span>{g.name}</span>
+                <span>
+                  <span className="md:hidden">{g.name}</span>
+                  <span className="hidden md:inline">{g.key === "task-unclassified" ? "未分类学习" : g.name}</span>
+                </span>
                 <strong>{g.minutes} 分钟</strong>
                 <small>{Math.round(g.share * 100)}%</small>
               </li>
@@ -138,7 +141,7 @@ export function Periods({ data }: { data: Data }) {
     <section className="sf-card sf-periods">
       <div className="sf-heading">
         <h2>专注时段</h2>
-        <span>本周 · 按完成笔数</span>
+        <span><span className="md:hidden">本周 · 按完成笔数</span><span className="hidden md:inline">本周 · 按专注次数</span></span>
       </div>
       {total ? (
         data.periods.map((p, i) => {
@@ -153,7 +156,7 @@ export function Periods({ data }: { data: Data }) {
               <div className="sf-track">
                 <i style={{ width: `${(p.count / total) * 100}%` }} />
               </div>
-              <strong>{p.count} 笔</strong>
+              <strong>{p.count} <span className="md:hidden">笔</span><span className="hidden md:inline">次</span></strong>
             </div>
           );
         })
@@ -174,7 +177,7 @@ export function Milestones({ data }: { data: Data }) {
         const Icon = i ? Award : Trophy;
         return (
           <div key={m.id}>
-            <Icon size={42} />
+            <Icon size={42} strokeWidth={1.75} />
             <div>
               <b>{m.name}</b>
               <p>

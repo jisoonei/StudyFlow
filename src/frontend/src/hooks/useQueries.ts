@@ -83,6 +83,14 @@ export function useCreateCollection() {
   });
 }
 
+export function useRenameCollection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ collectionId, name }: { collectionId: number; name: string }) => api.renameCollection(collectionId, name),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["collections"] }),
+  });
+}
+
 export function useDeleteCollection() {
   const qc = useQueryClient();
   return useMutation({

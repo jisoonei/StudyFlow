@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F1-02-S1 | 进行中 / GPT Chat | ui/dashboard-phase1 ← main@3ce90c9d | 桌面 Dashboard 视觉 Token、首屏、图标、文案；仅展示层，不改 API/路由/移动断点；F1-01 待验收的布局保留 | 独立分支、阶段一预览及验收；不合并 main，不做阶段二 |
+| F1-02-S1 | 待预览与验收 / GPT Chat | ui/dashboard-phase1@1d5b193 ← main@3ce90c9d | 桌面 Dashboard 展示层；三个文件；原数据读取计算不变 | [PR #11](https://github.com/jisoonei/StudyFlow/pull/11) 草稿；预览构建 pending，1280/1440 与移动回归未测；等用户确认才进阶段二 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2 ← main@d3a225d | client.ts；与 F1-01 无文件重叠，需验证语义及历史时长 | [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 未合并，待授权；后端接口已随 #5 合入 feature/backend |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@8903d6a（PR #9 头 a03be90） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
@@ -57,6 +57,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-S1 · GPT Chat · 阶段一待验收
+- main@3ce90c9d → ui/dashboard-phase1@1d5b193，草稿 [PR #11](https://github.com/jisoonei/StudyFlow/pull/11)。改 DashboardPage.tsx、DashboardCharts.tsx、home.css：桌面白底 Token、行动 7:5、计划/趋势 5:7、KPI、图标、文案；新增计划快捷入口复用原 onStartPlan，不新增接口或路由。移动旧布局及原断点保留。
+- 对比确认只改三个展示文件，原 Dashboard 查询/计算代码一致；阶段二动画/联动未做。Vercel 状态 pending；构建/typecheck、1280/1440 浏览器与手机回归未验证。未合并、未发布正式站，回退点 main@3ce90c9d。待预览与用户确认。
 
 ### 2026-12-07 · BRAND-01 · GPT Chat · 微信图标 v1.1 定版
 - 用户确认微信方形及圆形预览通过，采用紫色满幅背景的微信专用适配图。Google Drive `StudyFlow_正式品牌资产_v1.0` 新增 icon-wechat-v1.1-master.png（1254×1254，1749927 字节，SHA-256 a6204ff0f141160b6ad6f90cfe816a02f1e7b57fd3cde38ca48a80ad08783723）和 icon-wechat-v1.1-144.png（144×144，28211 字节）。原 README.md 原位更新并回读核验。注册优先使用已验收高清原图；旧 icon-wechat-144.png 仅历史参考。六款通用品牌资产保持不变。

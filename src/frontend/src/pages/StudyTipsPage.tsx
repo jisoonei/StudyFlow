@@ -443,8 +443,8 @@ export default function StudyTipsPage() {
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
       {/* Header：钉顶 */}
-      <div className="shrink-0 px-4 sm:px-6 lg:px-10 py-3 border-b border-border bg-card/60">
-        <div className="w-full max-w-[80rem] mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div className="sf-chat-band sf-chat-header shrink-0 px-4 sm:px-6 py-3 border-b border-border bg-card/60">
+        <div className="sf-page-container sf-chat-inner w-full max-md:max-w-[80rem] max-md:mx-auto flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3">
             <CompanionAvatar className="w-12 h-12 sm:w-14 sm:h-14" />
             <h1 className="page-title">学习搭子</h1>
@@ -480,9 +480,9 @@ export default function StudyTipsPage() {
       </div>
 
       {/* Chat messages：中间滚动区 */}
-      <div ref={messageListRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 lg:px-10 py-4">
+      <div ref={messageListRef} className="sf-chat-band flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
         <div
-          className="mx-auto flex min-h-full w-full max-w-[80rem] flex-col gap-4"
+          className="sf-page-container sf-chat-inner max-md:mx-auto flex min-h-full w-full max-md:max-w-[80rem] flex-col gap-4"
           data-ocid="study_tips.chat"
         >
           {messages.length === 0 && (
@@ -525,8 +525,8 @@ export default function StudyTipsPage() {
       </div>
 
       {/* Composer：钉底 */}
-      <div className="shrink-0 border-t border-border bg-card px-4 sm:px-6 lg:px-10 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
-        <div className="w-full max-w-[80rem] mx-auto">
+      <div className="sf-chat-band shrink-0 border-t border-border bg-card px-4 sm:px-6 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+        <div className="sf-page-container sf-chat-inner w-full max-md:max-w-[80rem] max-md:mx-auto">
           <p className="text-xs text-muted-foreground mb-2 font-medium">
             快捷话题
           </p>

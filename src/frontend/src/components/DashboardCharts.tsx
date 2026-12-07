@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { Award, Moon, Sun, Sunrise, Sunset, Trophy } from "lucide-react";
+import { useState } from "react";
 import type { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 
 type Data = ReturnType<typeof buildDashboardAnalytics>;
@@ -61,7 +62,12 @@ export function Trend({ data }: { data: Data }) {
               />
               <Tooltip
                 formatter={(v) => [`${v} 分钟`, "学习"]}
-                contentStyle={{ borderRadius: 14, border: "1px solid #ece4f6" }}
+                contentStyle={{
+                  borderRadius: 14,
+                  border: "1px solid #cdb8f5",
+                  boxShadow: "var(--sf-hover-shadow)",
+                }}
+                cursor={{ stroke: "#cdb8f5", strokeDasharray: "3 3" }}
               />
               <Area
                 type="monotone"
@@ -70,6 +76,7 @@ export function Trend({ data }: { data: Data }) {
                 stroke="#9164cf"
                 strokeWidth={3}
                 fill="url(#trend-violet)"
+                activeDot={{ r: 6, fill: "#9164cf", stroke: "white", strokeWidth: 2 }}
                 dot={{ r: 3.6, strokeWidth: 2, fill: "white" }}
               />
             </AreaChart>
@@ -85,6 +92,14 @@ export function Trend({ data }: { data: Data }) {
   );
 }
 export function Subjects({ data }: { data: Data }) {
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [focusedSubject, setFocusedSubject] = useState<string | null>(null);
+  const active = data.subjects.find((g) => g.key === (highlight ?? focusedSubject));
+  const hover = (key: string) => {
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      setHighlight(key);
+    }
+  };
   return (
     <section className="sf-card">
       <div className="sf-heading">
@@ -92,13 +107,15 @@ export function Subjects({ data }: { data: Data }) {
         <span>本周</span>
       </div>
       {data.weekMinutes ? (
-        <div className="sf-donut">
+        <div className="sf-donut" data-linked={active ? true : undefined}>
           <div aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={data.subjects}
                   dataKey="minutes"
+                  onMouseEnter={(_, index) => hover(data.subjects[index].key)}
+                  onMouseLeave={() => setHighlight(null)}
                   innerRadius="70%"
                   outerRadius="96%"
                   startAngle={90}
@@ -106,18 +123,30 @@ export function Subjects({ data }: { data: Data }) {
                   isAnimationActive={false}
                 >
                   {data.subjects.map((g) => (
-                    <Cell key={g.key} fill={g.color} />
+                    <Cell
+                      key={g.key}
+                      fill={g.color}
+                      className={active?.key === g.key ? "sf-highlight" : ""}
+                    />
                   ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
             <span>
-              <b>{data.weekMinutes}</b>分钟
+              <b>{active?.minutes ?? data.weekMinutes}</b>分钟
             </span>
           </div>
           <ul>
             {data.subjects.map((g) => (
-              <li key={g.key}>
+              <li
+                key={g.key}
+                className={active?.key === g.key ? "sf-highlight" : undefined}
+                onMouseEnter={() => hover(g.key)}
+                onMouseLeave={() => setHighlight(null)}
+                tabIndex={0}
+                onFocus={() => setFocusedSubject(g.key)}
+                onBlur={() => setFocusedSubject(null)}
+              >
                 <i style={{ backgroundColor: g.color }} />
                 <span>{g.name}</span>
                 <strong>{g.minutes} 分钟</strong>

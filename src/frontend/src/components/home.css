@@ -73,11 +73,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.sf-home {
-  width: min(100%, 1000px);
-  margin: 0 auto;
-  padding: 26px clamp(14px, 3.6vw, 40px);
-}
 .sf-home header:first-child,
 .sf-heading,
 .sf-calendar p {
@@ -191,6 +186,10 @@
 .sf-analysis p {
   color: var(--dim);
   font-size: .76rem;
+}
+.sf-days .sf-day-cell {
+  display: grid;
+  min-width: 0;
 }
 .sf-days button {
   border-radius: 10px;
@@ -356,9 +355,34 @@
   mix-blend-mode: multiply;
 }
 .sf-home {
-  width: min(100%, 1200px);
   gap: 20px;
-  padding: 28px clamp(14px, 3vw, 44px);
+}
+/* Single desktop page geometry; keep the dashboard's existing usable width. */
+@media (min-width: 768px) {
+  .sf-shell {
+    --sf-page-max: 1200px;
+    --sf-page-inline: clamp(14px, 3vw, 44px);
+    --sf-page-block: 28px;
+    --sf-page-shift: 28px;
+  }
+  .sf-shell .sf-page-container {
+    box-sizing: border-box;
+    width: min(100%, var(--sf-page-max));
+    max-width: var(--sf-page-max);
+    min-width: 0;
+    margin-inline: max(0px, calc((100% - var(--sf-page-max)) / 2 - var(--sf-page-shift))) auto;
+    padding: var(--sf-page-block) var(--sf-page-inline);
+  }
+  /* Chat's three full-width bands keep their own scroll/sticky behavior. */
+  .sf-shell .sf-chat-band {
+    padding-inline: 0;
+  }
+  .sf-shell .sf-chat-header {
+    padding-top: var(--sf-page-block);
+  }
+  .sf-shell .sf-page-container.sf-chat-inner {
+    padding-block: 0;
+  }
 }
 .sf-home > header h1 {
   font-size: 1.75rem;
@@ -526,6 +550,18 @@
   margin: 13px 0;
   font-size: .81rem;
 }
+@media (min-width: 768px) {
+  .sf-donut li {
+    box-sizing: border-box;
+    margin: 0 -12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
+  .sf-donut li:focus-visible {
+    outline: 2px solid #7044ab;
+    outline-offset: 1px;
+  }
+}
 .sf-donut li i {
   height: 10px;
   border-radius: 50%;
@@ -607,6 +643,54 @@
 .sf-shortcuts {
   grid-row: 2;
 }
+@media (min-width: 768px) {
+  .sf-shortcuts {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 16px;
+  }
+  .sf-shortcuts > button {
+    min-height: 100px;
+    padding: 18px clamp(12px, 2vw - 4px, 20px);
+    justify-content: flex-start;
+    text-align: left;
+    gap: clamp(8px, 1vw, 12px);
+  }
+  .sf-action-copy {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sf-action-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+  .sf-action-subtitle {
+    font-size: .8rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .sf-action-cta, .sf-action-icon {
+    flex: none;
+    background: #fff;
+    border-radius: 12px;
+  }
+  .sf-action-cta {
+    align-items: center;
+    gap: 6px;
+    padding: 11px 13px;
+    font-size: .84rem;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .sf-action-icon {
+    width: 44px;
+    height: 44px;
+    place-items: center;
+  }
+  .sf-action-arrow, .sf-room-link svg { flex: none; }
+}
 .sf-empty {
   text-align: center;
   padding: 36px 0;
@@ -624,6 +708,8 @@
 }
 @media (max-width: 767px) {
   .sf-home {
+    width: min(100%, 1200px);
+    margin: 0 auto;
     gap: 13px;
     padding: 17px 14px;
   }
@@ -746,8 +832,8 @@
     width: 168px;
     padding: 18px 10px;
   }
-  .sf-home {
-    padding-inline: 18px;
+  .sf-shell {
+    --sf-page-inline: 18px;
   }
 }
 @media (max-width: 767px) {
@@ -779,4 +865,134 @@
   .sf-home .sf-profile {
     gap: 3px;
   }
+}
+
+/* Pointer feedback only. All resting chart fills come from the original data. */
+.sf-shell {
+  --sf-hover-shadow: 0 8px 20px -6px rgba(139, 118, 210, .16);
+  --sf-feedback: transform 220ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 220ms cubic-bezier(.22, 1, .36, 1),
+    background-color 200ms ease, border-color 200ms ease, opacity 200ms ease;
+}
+.sf-donut > div > span { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
+    .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
+    .sf-modules > .sf-card, .sf-plans li, .sf-plans button, .sf-room-link,
+    .sf-days .sf-day-cell[data-hint] > button, .sf-donut li, .sf-donut .recharts-sector,
+    [data-ocid="plan.page"] li, [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {
+    transition: var(--sf-feedback);
+  }
+  .sf-shortcuts button:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--sf-hover-shadow);
+  }
+  .sf-shortcuts button:hover :is(img, .sf-action-icon, .sf-action-cta svg:first-child),
+  .sf-room-link:hover .sf-room-icon { transform: scale(1.06); }
+  .sf-shortcuts button:hover :is(.sf-action-arrow, .sf-action-cta svg:last-child),
+  .sf-room-link:hover .sf-room-arrow { transform: translateX(2px); }
+  .sf-shortcuts button:active { transform: scale(.985); }
+  .sf-metrics > div:hover, .sf-modules > .sf-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sf-hover-shadow);
+  }
+  .sf-modules > .sf-card:hover { border-color: #cdb8f5; }
+  .sf-shell :is(.sf-plans button, .sf-room-link,
+    [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])):enabled {
+    transition: var(--sf-feedback), filter 200ms ease;
+  }
+  .sf-shell :is(.sf-plans button, .sf-room-link,
+    [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])):enabled:hover {
+    transform: translateY(-1.5px);
+    box-shadow: var(--sf-hover-shadow);
+    filter: brightness(1.04);
+    opacity: 1;
+  }
+  .sf-shell :is(.sf-plans button, .sf-room-link,
+    [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])):enabled:active {
+    transform: scale(.97);
+  }
+  .sf-plans li:hover, [data-ocid="plan.page"] li:hover {
+    background-color: #f8f4fd;
+  }
+  .sf-days .sf-day-cell[data-hint] {
+    position: relative;
+    --sf-hint-x: -50%;
+  }
+  .sf-days .sf-day-cell[data-hint]::after {
+    content: attr(data-hint);
+    position: absolute;
+    pointer-events: none;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(var(--sf-hint-x));
+    opacity: 0;
+    transition: var(--sf-feedback), visibility 0s linear 200ms;
+    width: max-content;
+    max-width: min(240px, calc(100vw - 32px));
+    box-sizing: border-box;
+    white-space: nowrap;
+    padding: 6px 10px 6px 21px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: white;
+    background: radial-gradient(circle at 11px 50%, #ffe08a 3px, transparent 3.5px) #49345f;
+    box-shadow: var(--sf-hover-shadow);
+    visibility: hidden;
+  }
+  .sf-days .sf-day-cell[data-column="1"] {
+    --sf-hint-x: 0%;
+  }
+  .sf-days .sf-day-cell[data-column="1"]::after {
+    left: 0;
+    right: auto;
+  }
+  .sf-days .sf-day-cell[data-column="7"] {
+    --sf-hint-x: 0%;
+  }
+  .sf-days .sf-day-cell[data-column="7"]::after {
+    left: auto;
+    right: 0;
+  }
+  .sf-days .sf-day-cell[data-hint]:hover {
+    z-index: 2;
+  }
+  .sf-days .sf-day-cell[data-hint]:hover > button {
+    transform: scale(1.08);
+    box-shadow: inset 0 0 0 1px #8b63cc;
+  }
+  .sf-days .sf-day-cell[data-hint]:hover::after {
+    transition-delay: 0s;
+    visibility: visible;
+    opacity: 1;
+    transform: translate(var(--sf-hint-x), -4px);
+  }
+  .sf-donut .recharts-sector { transform-origin: center; transform-box: view-box; }
+  .sf-donut[data-linked] :is(.recharts-sector, li):not(.sf-highlight) { opacity: .55; }
+  .sf-donut .recharts-sector.sf-highlight { transform: scale(1.035); }
+  .sf-donut li.sf-highlight { background-color: #f8f4fd; }
+  @media (min-width: 768px) {
+    .sf-donut li.sf-highlight { background-color: #F4EAFD; }
+  }
+  .sf-chart .recharts-active-dot circle {
+    animation: sf-point-in 220ms cubic-bezier(.22, 1, .36, 1);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+@keyframes sf-point-in {
+  from { transform: scale(.6); opacity: .5; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
+    .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
+    .sf-modules > .sf-card, .sf-plans button, .sf-room-link,
+    .sf-days .sf-day-cell[data-hint] > button, .sf-donut .recharts-sector,
+    [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {
+    transform: none !important;
+  }
+  .sf-chart .recharts-active-dot circle { animation: none; }
+  .sf-shell { --sf-feedback: opacity 100ms ease, background-color 100ms ease; }
 }

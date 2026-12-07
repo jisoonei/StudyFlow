@@ -6,6 +6,10 @@ import {
   CheckCircle2,
   Circle,
   ChevronRight,
+  ArrowRight,
+  Armchair,
+  Timer,
+  ListChecks,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -89,7 +93,7 @@ export default function DashboardPage({
     timeZone: "Asia/Shanghai",
   });
   return (
-    <div className="sf-home" data-ocid="dashboard.page">
+    <div className="sf-home sf-page-container" data-ocid="dashboard.page">
       <header>
         <div>
           <p>学习面板　·　{date}</p>
@@ -129,7 +133,8 @@ export default function DashboardPage({
             className="sf-room-link hidden md:inline-flex"
             onClick={onRoom}
           >
-            荣誉小窝 <ChevronRight size={16} />
+            <Armchair className="sf-room-icon" size={17} strokeWidth={1.75} />
+            荣誉小窝 <ChevronRight className="sf-room-arrow" size={16} strokeWidth={1.75} />
           </button>
         </div>
       </header>
@@ -265,16 +270,30 @@ export default function DashboardPage({
           onClick={timer === "task" ? onStartPlan : onStartFocus}
           data-ocid="dashboard.focus_button"
         >
-          <img src="/shortcuts/timer.webp" alt="" />
-          {timer ? "继续计时" : "开始专注"}
+          <img className="md:hidden" src="/shortcuts/timer.webp" alt="" />
+          <span className="md:hidden">{timer ? "继续计时" : "开始专注"}</span>
+          <span className="sf-action-copy hidden md:flex">
+            <span className="sf-action-title">{timer ? "继续计时" : "开始专注"}</span>
+            <span className="sf-action-subtitle">{timer ? "回到正在进行的学习" : "开启一段沉浸学习时光"}</span>
+          </span>
+          <span className="sf-action-cta hidden md:inline-flex" aria-hidden="true">
+            <Timer size={17} strokeWidth={1.75} />
+            {timer ? "继续计时" : "开始专注"} <ArrowRight size={16} strokeWidth={1.75} />
+          </span>
         </button>
         <button
           type="button"
           onClick={onStartPlan}
           data-ocid="dashboard.primary_button"
         >
-          <img src="/shortcuts/planner.webp" alt="" />
-          学习计划
+          <img className="md:hidden" src="/shortcuts/planner.webp" alt="" />
+          <span className="md:hidden">学习计划</span>
+          <span className="sf-action-icon hidden md:grid"><ListChecks size={23} strokeWidth={1.75} /></span>
+          <span className="sf-action-copy hidden md:flex">
+            <span className="sf-action-title">学习计划</span>
+            <span className="sf-action-subtitle">安排下一项学习任务</span>
+          </span>
+          <ChevronRight className="sf-action-arrow hidden md:block" size={19} strokeWidth={1.75} />
         </button>
       </section>
     </div>

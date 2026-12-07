@@ -67,7 +67,12 @@ export default function Footprints({
             ))}
             {grid.days.map((key, i) => {
               const min = sample?.cells[i].minutes ?? totals.get(key) ?? 0;
-              return (
+              const hint = dashboard && key <= today
+                ? `${Number(key.slice(5, 7))}月${Number(key.slice(-2))}日 · 专注 ${min} 分钟`
+                : undefined;
+              const column = (grid.offset + i) % 7 + 1;
+              const placement = i === 0 ? { gridColumnStart: grid.offset + 1 } : undefined;
+              const cell = (
                 <button
                   type="button"
                   key={key}
@@ -87,9 +92,7 @@ export default function Footprints({
                             ? 1
                             : 0)
                   }
-                  style={
-                    i === 0 ? { gridColumnStart: grid.offset + 1 } : undefined
-                  }
+                  style={hint ? undefined : placement}
                   onClick={() =>
                     (dashboard ? onChange : onSelect)({ month, day: key })
                   }
@@ -97,6 +100,18 @@ export default function Footprints({
                   {Number(key.slice(-2))}
                 </button>
               );
+              // Keep the tooltip on an unscaled grid item, not the animated button.
+              return hint ? (
+                <div
+                  key={key}
+                  className="sf-day-cell"
+                  data-hint={hint}
+                  data-column={column}
+                  style={placement}
+                >
+                  {cell}
+                </div>
+              ) : cell;
             })}
           </div>
           <p>

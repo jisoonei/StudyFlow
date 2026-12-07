@@ -6,11 +6,6 @@ import {
   CheckCircle2,
   Circle,
   ChevronRight,
-  ArrowRight,
-  Armchair,
-  Timer,
-  ListChecks,
-  Plus,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -94,7 +89,7 @@ export default function DashboardPage({
     timeZone: "Asia/Shanghai",
   });
   return (
-    <div className="sf-home sf-dashboard" data-ocid="dashboard.page">
+    <div className="sf-home" data-ocid="dashboard.page">
       <header>
         <div>
           <p>学习面板　·　{date}</p>
@@ -134,8 +129,7 @@ export default function DashboardPage({
             className="sf-room-link hidden md:inline-flex"
             onClick={onRoom}
           >
-            <Armchair className="sf-room-icon" size={17} strokeWidth={1.75} />
-            荣誉小窝 <ChevronRight className="sf-room-arrow" size={16} strokeWidth={1.75} />
+            荣誉小窝 <ChevronRight size={16} />
           </button>
         </div>
       </header>
@@ -170,7 +164,7 @@ export default function DashboardPage({
             ).map(([name, n, unit, Icon, id]) => (
               <div key={name} data-ocid={`dashboard.${id}.card`}>
                 <span>
-                  <Icon size={17} strokeWidth={1.75} />
+                  <Icon size={17} />
                   {name}
                 </span>
                 <strong>{n}</strong> {unit}
@@ -237,15 +231,6 @@ export default function DashboardPage({
                   ))}
                 </ul>
               )}
-              {list.length > 0 && list.length <= 2 && (
-                <button
-                  type="button"
-                  className="sf-add-plan hidden md:flex"
-                  onClick={onStartPlan}
-                >
-                  <Plus size={16} strokeWidth={1.75} /> 添加今日计划
-                </button>
-              )}
               {list.length > 3 && (
                 <button
                   type="button"
@@ -280,30 +265,16 @@ export default function DashboardPage({
           onClick={timer === "task" ? onStartPlan : onStartFocus}
           data-ocid="dashboard.focus_button"
         >
-          <img className="md:hidden" src="/shortcuts/timer.webp" alt="" />
-          <span className="md:hidden">{timer ? "继续计时" : "开始专注"}</span>
-          <span className="sf-action-copy hidden md:flex">
-            <span className="sf-action-title">{timer ? "继续计时" : "开始专注"}</span>
-            <span className="sf-action-subtitle">{timer ? "回到正在进行的学习" : "开启一段沉浸学习时光"}</span>
-          </span>
-          <span className="sf-action-cta hidden md:inline-flex">
-            <Timer size={17} strokeWidth={1.75} />
-            {timer ? "继续计时" : "开始专注"} <ArrowRight size={16} strokeWidth={1.75} />
-          </span>
+          <img src="/shortcuts/timer.webp" alt="" />
+          {timer ? "继续计时" : "开始专注"}
         </button>
         <button
           type="button"
           onClick={onStartPlan}
           data-ocid="dashboard.primary_button"
         >
-          <img className="md:hidden" src="/shortcuts/planner.webp" alt="" />
-          <span className="md:hidden">学习计划</span>
-          <span className="sf-action-icon hidden md:grid"><ListChecks size={23} strokeWidth={1.75} /></span>
-          <span className="sf-action-copy hidden md:flex">
-            <span className="sf-action-title">学习计划</span>
-            <span className="sf-action-subtitle">安排下一项学习任务</span>
-          </span>
-          <ChevronRight className="sf-action-arrow hidden md:block" size={19} strokeWidth={1.75} />
+          <img src="/shortcuts/planner.webp" alt="" />
+          学习计划
         </button>
       </section>
     </div>

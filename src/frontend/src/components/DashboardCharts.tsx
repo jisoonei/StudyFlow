@@ -6,13 +6,12 @@ import {
   Pie,
   PieChart,
   ResponsiveContainer,
-  Sector,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { Award, Moon, Sun, Sunrise, Sunset, Trophy } from "lucide-react";
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import type { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 
 type Data = ReturnType<typeof buildDashboardAnalytics>;
@@ -36,13 +35,13 @@ export function Trend({ data }: { data: Data }) {
             >
               <defs>
                 <linearGradient id="trend-violet" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ad8cde" stopOpacity={0.55} style={{ stopColor: "var(--sf-chart-area, #ad8cde)", stopOpacity: "var(--sf-chart-area-opacity, .55)" }} />
-                  <stop offset="100%" stopColor="#ad8cde" stopOpacity={0.03} style={{ stopColor: "var(--sf-chart-area, #ad8cde)", stopOpacity: "var(--sf-chart-area-end-opacity, .03)" }} />
+                  <stop offset="0%" stopColor="#ad8cde" stopOpacity={0.55} />
+                  <stop offset="100%" stopColor="#ad8cde" stopOpacity={0.03} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 vertical={false}
-                stroke="var(--sf-chart-grid, #eee8f2)"
+                stroke="#eee8f2"
                 strokeDasharray="4 4"
               />
               <XAxis
@@ -62,30 +61,23 @@ export function Trend({ data }: { data: Data }) {
                 tickCount={5}
               />
               <Tooltip
-                cursor={{ stroke: "var(--sf-lavender)", strokeDasharray: "3 3" }}
-                content={({ active, payload, label }) => {
-                  if (!active || !payload?.length || payload[0].value == null) return null;
-                  const date = String(label ?? "");
-                  const [, month, day] = date.split("-");
-                  return (
-                    <div className="sf-trend-tooltip">
-                      <span className="sf-trend-tooltip-date">
-                        {month && day ? `${Number(month)}月${Number(day)}日` : date}
-                      </span>
-                      <strong>专注 {payload[0].value} 分钟</strong>
-                    </div>
-                  );
+                formatter={(v) => [`${v} 分钟`, "学习"]}
+                contentStyle={{
+                  borderRadius: 14,
+                  border: "1px solid #cdb8f5",
+                  boxShadow: "var(--sf-hover-shadow)",
                 }}
+                cursor={{ stroke: "#cdb8f5", strokeDasharray: "3 3" }}
               />
               <Area
                 type="monotone"
                 dataKey="minutes"
                 isAnimationActive={false}
-                stroke="var(--sf-chart-stroke, #9164cf)"
+                stroke="#9164cf"
                 strokeWidth={3}
                 fill="url(#trend-violet)"
+                activeDot={{ r: 6, fill: "#9164cf", stroke: "white", strokeWidth: 2 }}
                 dot={{ r: 3.6, strokeWidth: 2, fill: "white" }}
-                activeDot={{ r: 6, fill: "var(--sf-rich-lavender)", stroke: "#FFFFFF", strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -101,11 +93,12 @@ export function Trend({ data }: { data: Data }) {
 }
 export function Subjects({ data }: { data: Data }) {
   const [highlight, setHighlight] = useState<string | null>(null);
-  const color = (index: number, fallback: string) => `var(--sf-subject-${index % 5}, ${fallback})`;
-  const activeIndex = data.subjects.findIndex((g) => g.key === highlight);
-  const activeSubject = activeIndex >= 0 ? data.subjects[activeIndex] : undefined;
-  const displayName = (g: Data["subjects"][number]) =>
-    g.key === "task-unclassified" ? "未分类学习" : g.name;
+  const active = data.subjects.find((g) => g.key === highlight);
+  const hover = (key: string) => {
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      setHighlight(key);
+    }
+  };
   return (
     <section className="sf-card">
       <div className="sf-heading">
@@ -113,64 +106,45 @@ export function Subjects({ data }: { data: Data }) {
         <span>本周</span>
       </div>
       {data.weekMinutes ? (
-        <div className="sf-donut" data-highlighted={highlight !== null} onMouseLeave={() => setHighlight(null)}>
+        <div className="sf-donut" data-linked={active ? true : undefined}>
           <div aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={data.subjects}
                   dataKey="minutes"
-                  innerRadius="70%"
-                  outerRadius="94%"
-                  activeIndex={activeIndex}
-                  activeShape={(raw: unknown) => {
-                    const sector = raw as ComponentProps<typeof Sector>;
-                    return (
-                      <Sector
-                        {...sector}
-                        outerRadius={(sector.outerRadius ?? 0) + 3}
-                        className="sf-subject-active"
-                      />
-                    );
-                  }}
-                  onMouseEnter={(_, index) => setHighlight(data.subjects[index]?.key ?? null)}
+                  onMouseEnter={(_, index) => hover(data.subjects[index].key)}
                   onMouseLeave={() => setHighlight(null)}
+                  innerRadius="70%"
+                  outerRadius="96%"
                   startAngle={90}
                   endAngle={-270}
                   isAnimationActive={false}
                 >
-                  {data.subjects.map((g, i) => (
-                    <Cell key={g.key} className="sf-subject-sector" fill={color(i, g.color)} />
+                  {data.subjects.map((g) => (
+                    <Cell
+                      key={g.key}
+                      fill={g.color}
+                      className={active?.key === g.key ? "sf-highlight" : ""}
+                    />
                   ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
             <span>
-              <b>{activeSubject?.minutes ?? data.weekMinutes}</b>分钟
-              {activeSubject && (
-                <small className="sf-donut-center-name" title={displayName(activeSubject)}>
-                  {displayName(activeSubject)}
-                </small>
-              )}
+              <b>{active?.minutes ?? data.weekMinutes}</b>分钟
             </span>
           </div>
           <ul>
-            {data.subjects.map((g, i) => (
+            {data.subjects.map((g) => (
               <li
                 key={g.key}
-                tabIndex={0}
-                aria-label={`${displayName(g)}，${g.minutes} 分钟，${Math.round(g.share * 100)}%`}
-                data-subject-active={highlight === g.key}
-                onMouseEnter={() => setHighlight(g.key)}
+                className={active?.key === g.key ? "sf-highlight" : undefined}
+                onMouseEnter={() => hover(g.key)}
                 onMouseLeave={() => setHighlight(null)}
-                onFocus={() => setHighlight(g.key)}
-                onBlur={() => setHighlight(null)}
               >
-                <i style={{ backgroundColor: color(i, g.color) }} />
-                <span>
-                  <span className="md:hidden">{g.name}</span>
-                  <span className="hidden md:inline">{g.key === "task-unclassified" ? "未分类学习" : g.name}</span>
-                </span>
+                <i style={{ backgroundColor: g.color }} />
+                <span>{g.name}</span>
                 <strong>{g.minutes} 分钟</strong>
                 <small>{Math.round(g.share * 100)}%</small>
               </li>
@@ -189,7 +163,7 @@ export function Periods({ data }: { data: Data }) {
     <section className="sf-card sf-periods">
       <div className="sf-heading">
         <h2>专注时段</h2>
-        <span><span className="md:hidden">本周 · 按完成笔数</span><span className="hidden md:inline">本周 · 按专注次数</span></span>
+        <span>本周 · 按完成笔数</span>
       </div>
       {total ? (
         data.periods.map((p, i) => {
@@ -204,7 +178,7 @@ export function Periods({ data }: { data: Data }) {
               <div className="sf-track">
                 <i style={{ width: `${(p.count / total) * 100}%` }} />
               </div>
-              <strong>{p.count} <span className="md:hidden">笔</span><span className="hidden md:inline">次</span></strong>
+              <strong>{p.count} 笔</strong>
             </div>
           );
         })
@@ -225,7 +199,7 @@ export function Milestones({ data }: { data: Data }) {
         const Icon = i ? Award : Trophy;
         return (
           <div key={m.id}>
-            <Icon size={42} strokeWidth={1.75} />
+            <Icon size={42} />
             <div>
               <b>{m.name}</b>
               <p>

@@ -73,13 +73,9 @@ export default function Footprints({
                   key={key}
                   disabled={key > today}
                   aria-label={`${key}，${min} 分钟`}
-                  data-tooltip-align={
-                    (grid.offset + i) % 7 < 2
-                      ? "start"
-                      : (grid.offset + i) % 7 > 4
-                        ? "end"
-                        : "center"
-                  }
+                  data-hint={dashboard && key <= today
+                    ? `${Number(key.slice(5, 7))}月${Number(key.slice(-2))}日 · 专注 ${min} 分钟`
+                    : undefined}
                   aria-pressed={day === key}
                   aria-current={today === key ? "date" : undefined}
                   data-level={
@@ -102,11 +98,6 @@ export default function Footprints({
                   }
                 >
                   {Number(key.slice(-2))}
-                  {dashboard && key <= today && (
-                    <span className="sf-date-tooltip" aria-hidden="true">
-                      {Number(key.slice(5, 7))}月{Number(key.slice(-2))}日 · 专注 {min} 分钟
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -116,11 +107,10 @@ export default function Footprints({
               ? `学习 ${sample.activeDays} 天 · ${sample.totalMinutes} 分钟`
               : `学习 ${totals.size} 天`}
             <span>
-              少 {dashboard && <i data-level="0" aria-hidden="true" />}
-              <i data-level="1" />
-              <i data-level="2" />
-              <i data-level="3" />
-              <i data-level="4" /> 多
+              少 <i />
+              <i />
+              <i />
+              <i /> 多
             </span>
           </p>
           {sample && day?.startsWith(month) && (

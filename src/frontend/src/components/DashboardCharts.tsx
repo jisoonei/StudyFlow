@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { Award, Moon, Sun, Sunrise, Sunset, Trophy } from "lucide-react";
+import { useState } from "react";
 import type { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 
 type Data = ReturnType<typeof buildDashboardAnalytics>;
@@ -34,13 +35,13 @@ export function Trend({ data }: { data: Data }) {
             >
               <defs>
                 <linearGradient id="trend-violet" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ad8cde" stopOpacity={0.55} />
-                  <stop offset="100%" stopColor="#ad8cde" stopOpacity={0.03} />
+                  <stop offset="0%" stopColor="#ad8cde" stopOpacity={0.55} style={{ stopColor: "var(--sf-chart-area, #ad8cde)", stopOpacity: "var(--sf-chart-area-opacity, .55)" }} />
+                  <stop offset="100%" stopColor="#ad8cde" stopOpacity={0.03} style={{ stopColor: "var(--sf-chart-area, #ad8cde)", stopOpacity: "var(--sf-chart-area-end-opacity, .03)" }} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 vertical={false}
-                stroke="#eee8f2"
+                stroke="var(--sf-chart-grid, #eee8f2)"
                 strokeDasharray="4 4"
               />
               <XAxis
@@ -61,13 +62,13 @@ export function Trend({ data }: { data: Data }) {
               />
               <Tooltip
                 formatter={(v) => [`${v} 分钟`, "学习"]}
-                contentStyle={{ borderRadius: 14, border: "1px solid #ece4f6" }}
+                contentStyle={{ borderRadius: 14, border: "1px solid var(--sf-chart-grid, #ece4f6)", color: "var(--sf-deep-plum)" }}
               />
               <Area
                 type="monotone"
                 dataKey="minutes"
                 isAnimationActive={false}
-                stroke="#9164cf"
+                stroke="var(--sf-chart-stroke, #9164cf)"
                 strokeWidth={3}
                 fill="url(#trend-violet)"
                 dot={{ r: 3.6, strokeWidth: 2, fill: "white" }}
@@ -85,6 +86,8 @@ export function Trend({ data }: { data: Data }) {
   );
 }
 export function Subjects({ data }: { data: Data }) {
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const color = (index: number, fallback: string) => `var(--sf-subject-${index % 5}, ${fallback})`;
   return (
     <section className="sf-card">
       <div className="sf-heading">
@@ -92,7 +95,7 @@ export function Subjects({ data }: { data: Data }) {
         <span>本周</span>
       </div>
       {data.weekMinutes ? (
-        <div className="sf-donut">
+        <div className="sf-donut" data-highlighted={highlight !== null} onMouseLeave={() => setHighlight(null)}>
           <div aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -105,8 +108,8 @@ export function Subjects({ data }: { data: Data }) {
                   endAngle={-270}
                   isAnimationActive={false}
                 >
-                  {data.subjects.map((g) => (
-                    <Cell key={g.key} fill={g.color} />
+                  {data.subjects.map((g, i) => (
+                    <Cell key={g.key} className="sf-subject-sector" fill={color(i, g.color)} data-subject-active={highlight === g.key} onMouseEnter={() => setHighlight(g.key)} onMouseLeave={() => setHighlight(null)} />
                   ))}
                 </Pie>
               </PieChart>
@@ -116,9 +119,9 @@ export function Subjects({ data }: { data: Data }) {
             </span>
           </div>
           <ul>
-            {data.subjects.map((g) => (
-              <li key={g.key}>
-                <i style={{ backgroundColor: g.color }} />
+            {data.subjects.map((g, i) => (
+              <li key={g.key} data-subject-active={highlight === g.key} onMouseEnter={() => setHighlight(g.key)} onMouseLeave={() => setHighlight(null)}>
+                <i style={{ backgroundColor: color(i, g.color) }} />
                 <span>
                   <span className="md:hidden">{g.name}</span>
                   <span className="hidden md:inline">{g.key === "task-unclassified" ? "未分类学习" : g.name}</span>

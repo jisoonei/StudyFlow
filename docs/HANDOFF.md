@@ -8,7 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-01 | 修订中 / GPT Chat | ui/plan-collections@a5399bf → 同一 PR #16 | 用户批准单主列、收纳式集合筛选及普通卡片白底；局部次级按钮；历史/分析下一批 | 不合并、不发生产；小窝书本和素材、侧栏、统计/计时锁定 |
+| F2-01 | 已提交修订、待联合预览 / GPT Chat | ui/plan-collections@9e7473c | 单列白底、集合弹层、普通卡片颜色；原计时/集合操作保留 | #16，待历史/分析同分支收尾后验收 |
+| F2-04-H | 进行中 / GPT Chat | ui/plan-collections ← 9e7473c | 仅历史/学习分析：默认前5分类、按日明细、概览及图表 | 同一预览，独立提交；不改统计来源/契约 |
 | F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
@@ -58,6 +59,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F2-01 修订提交 / F2-04-H 认领
+- a5399bf → 9e7473c，#16。白底单列任务面板、固定筛选与集合管理弹层；保留底部新建任务及计时。普通卡片显式白色替换，书本/场景/原全局主题保留，计划次级按钮白底描边、开始按钮粉底深字。静态差异待联合验收。
+- 用户同批批准历史记录与学习分析优化；从 9e7473c 接续，仅 HistoryPage.tsx、Analysis.tsx、局部 CSS、既有验收文档。保留原记录来源、范围过滤、分类偏好、修正/删除、年月日切换与分组口径。未合并、未发布。
 
 ### 2026-12-07 · F2-01 · 用户反馈后修订认领
 - a5399bf 双栏未通过：左长右短不对称，米黄色普通卡片不符合面板白底。用户批准单主列、集合收纳、普通卡片白底（保留按钮语义、马卡龙指标及小窝书本/场景）、次级按钮轻量调整；沿用 PR #16，历史/学习分析另批。保留已实现的集合管理/筛选与计时；不改侧栏、接口、数据、全局色板，不合并发布。核对 main@3b829e8、账簿 ed17ae9。

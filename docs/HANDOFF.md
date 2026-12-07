@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| F1-02-RELEASE | 进行中 / GPT Chat | ui/sidebar-preserve-release ← ui/desktop-layout-legend@1661ca2；main@3ce90c9 | 仅还原侧栏 CSS，保留 #11/#13/#14 其他改动；用户授权验证后合并发布 | 独立 PR；先验证，不发布中间版本 |
 | F1-02-LAYOUT | 待整站复测 / GPT Chat | ui/desktop-layout-legend@1661ca2 ← ui/footprints-tooltip-fix@ffdea09 | 桌面公共容器、科目图例、docs/F1-01.md；[草稿 #14](https://github.com/jisoonei/StudyFlow/pull/14) | Vercel success；隔离 Chromium 35/35；真实整站截图、build/typecheck 待测；未合并 |
 | F1-02-TIP | 用户已验收（整站技术复测未执行） / GPT Chat | ui/footprints-tooltip-fix@ffdea09 ← ui/dashboard-phase1@9b1d6e1 | 仅热力图 Tooltip；独立 [草稿 #13](https://github.com/jisoonei/StudyFlow/pull/13) | 隔离 Chromium 42/42，Vercel success；整站、类型检查待测；未合并 |
 | F1-02-S1 | 待验收 / GPT Work | ui/dashboard-phase1@9b1d6e1 ← main@3ce90c9 | 保留原色、桌面入口与小窝样式、六张白卡悬浮细边 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) · [独立预览](https://ui-dashboard-phase1.studyflow-bpt.pages.dev/?v=9b1d6e1) |
@@ -59,6 +60,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-RELEASE · GPT Chat · 认领
+- 用户批准以现行 main@3ce90c9 为侧栏锁定基线，基于 #14@1661ca2 局部去除 #11 新增侧栏规则；保留其他修改。核对 #11@9b1d6e1、#13@ffdea09、#14 与账簿 blob d0c3ef8。用户授权必要验证后合并 main 并发布；避免将带侧栏改动的中间版本先发生产。
 
 ### 2026-12-07 · F1-02-LAYOUT · 隔离验证补记
 - 1661ca2 未改代码。Chromium 使用实际相关 CSS 的摘录和代表性 DOM（非真实应用）：768/1061/1280/1440/1920px，每种七个常规页面容器共 35/35，左右内容边界和页首 y 一致，横向溢出 0；1280/1440/1920 左移分别 0/14/28px，宽度与旧面板一致。四科样例图例右侧 padding 12px、悬浮前后文字位置/圆环尺寸不变；390px 隔离样例未变。真实页面截图、真实图表联动、聊天滚动及独立 build/typecheck 尚未执行。Vercel [分支预览](https://study-flow-frontend-git-ui-desktop-layout-legend-jisoonei.vercel.app) Ready，等待验收，不合并。

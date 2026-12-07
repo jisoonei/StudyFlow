@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | 分支已推送；PR/CI 待建；真实双浏览器与账户 B 未测 |
+| B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | 分支已推送；草稿 PR #5、#6 已建，CI 待核；真实双浏览器与账户 B 未测 |
 | F1-01 | 进行中 / Codex | main@d3a225d → feat/f1-mobile-home | 首页快捷区、导航、历史与我的、预览样例、A1 配图（生图协作） | 与 B2-01 并行，保留书桌与计时，独立预览后验收 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
@@ -47,6 +47,11 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 10:12 北京时间 · B2-01 · Codex 协助提审 · 执行者仍为 Trae
+
+- 核对 ec1a6b6 和两条分支差异，已补开 [API 草稿 #5](https://github.com/jisoonei/StudyFlow/pull/5) c823426 → feature/backend@b90fa08、[网页草稿 #6](https://github.com/jisoonei/StudyFlow/pull/6) 3cfecd2 → main@d3a225d。
+- 原「PR 未创建」已过期。未改动 Trae 分支、未代签验收、未合并。CI 与真实双浏览器等仍需核对。F1-01 不依赖该请求字段，合入前复测历史页。
 
 ### 2026-12-07 10:11 北京时间 · F1-01 · Codex · 进行中
 

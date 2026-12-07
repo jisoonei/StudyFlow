@@ -2,22 +2,26 @@
 
 本文件供自动化编码代理（Codex）在改动仓库前阅读。人类协作者同样适用。
 
-## 先读什么
+## 开工和恢复
 
-1. [docs/HANDOFF.md](docs/HANDOFF.md)：当前进度与下一步（只读顶部最新一条）
-2. [docs/README.md](docs/README.md)：现状、决策、不可协商原则
-3. [docs/ROADMAP.md](docs/ROADMAP.md)：批次计划、数据模型、接口契约、验收标准
-4. [docs/API_CONTRACT.md](docs/API_CONTRACT.md)：逐端点契约 v1（接口变更先改这里）
+按任务认领，所有协作者均可跨网页、服务端、小程序、素材、测试和文档完成一项工作。谁修改谁记录，谁接续谁核对。旧会话中的目录分工已废止。
 
-文档与代码冲突时，以文档为准；确需变更，先改文档再改代码。
+1. 先看本地状态，刷新远端，读 [唯一共享交接簿](https://github.com/jisoonei/StudyFlow/blob/collab/ledger/docs/HANDOFF.md) 的进行中表和上次核对以来所有相关记录。首次接手读有关未闭环事项与最近验证点。不要直接在当前分支的交接副本登记。
+2. 对照任务目标、工作和依赖分支的实际提交、PR 与未提交改动。查看 [项目决策](https://github.com/jisoonei/StudyFlow/blob/feature/backend/docs/README.md)、[路线图](https://github.com/jisoonei/StudyFlow/blob/feature/backend/docs/ROADMAP.md)、[接口契约](https://github.com/jisoonei/StudyFlow/blob/feature/backend/docs/API_CONTRACT.md) 对应版本。业务基线按任务选择，交接分支只承载记录。
+3. 在共享簿登记编号、执行者、基线、影响范围和依赖，回读确认后再改。改动契约先更新文档。发现代码与记录不符，标明实际行为和受影响任务，核实后继续。
+4. 仅审查时报告问题与证据。获准实施时可跨目录修改并验证。用户反馈先复现并确认改法，再给独立预览，用户验收后才发布产品改动。
 
-## 项目现状
+只读核对命令（在仓库内执行，使用终端或 GitHub 等效操作）：
 
-- 网页端：React + Vite，已部署 Cloudflare Pages；生产仍为 Mock（`VITE_USE_MOCK=true`）。
-- 后端：`backend/` FastAPI + SQLAlchemy，本地可运行，未部署。
-- 小程序：未开始，计划 Taro。
-- 目标：网页与小程序共用同一后端和 MySQL，数据互通。
-- 前端特性：「我的书桌」（原荣誉小窝改版，ROADMAP F1/F2）先出静态稿确认后实施；书桌/手记/猫评只读 `study_events`，基于 Mock 开发，不新增表。
+~~~sh
+git status --short --branch
+git fetch origin --prune
+git fetch origin refs/heads/collab/ledger:refs/remotes/origin/collab/ledger
+git rev-parse origin/collab/ledger
+git show origin/collab/ledger:docs/HANDOFF.md
+~~~
+
+若读取失败，禁止把本地缓存当作最新。可继续独立调查，恢复连接后补查并核对。
 
 ## 不可协商原则
 
@@ -29,14 +33,11 @@
 6. 数据模型变更必须配 Alembic 迁移，禁止直接改生产表。
 7. API 前缀统一为 `/api/v1`；不要另起前缀。
 
-## 目录边界
+## 目录用途
 
-| 路径 | 归属 | 规则 |
-|---|---|---|
-| `src/frontend/` | 网页前端 | 可改页面与组件；不要改后端契约 |
-| `backend/` | 后端 | 前端代理不要直接改；如需接口变更先提 PR |
-| `docs/` | 契约与计划 | 改契约必须同步 `API_CONTRACT.md` |
-| `miniapp/` | 小程序 | 新建前先确认目录与构建方案 |
+- 网页代码在 src/frontend/，实际静态根为 frontend/public/。素材需记录版本及引用位置。
+- backend/ 包含服务、迁移和测试。docs/ 维护决策与契约。miniapp/ 新建前确认构建方案。
+- 不同分支进度不同。网页已上线部分以 main 和部署记录核实，服务端进度按目标分支核实。区分 Mock、真实测试服务及正式环境。
 
 ## 常用命令
 
@@ -69,17 +70,15 @@ python -m alembic upgrade head
 - 请求/响应使用 camelCase（后端已配置 alias）。
 - 时间统一毫秒时间戳。
 - 列表接口支持 `limit` / `offset`，默认按时间倒序。
-- 写学习事件必须带 `clientId`；重复 `clientId` 不得重复记账。
+- 新调用写学习事件必须带 `clientId`；重复 `clientId` 不得重复记账。旧调用继续兼容，强制校验另行评审。
 - 完成任务必须同时写一条学习事件。
 - 删除事件使用软删除（`deleted_at`），不要物理删除历史。
 
 ## 分支与发布
 
-- 前端日常改动：可继续 `main` 自动构建部署。
-- 涉及 `backend/`、`docs/API_CONTRACT.md`、数据库结构：使用 `feature/*` 分支 + PR。
-- 推送前先 `git pull --rebase origin main`。
-- 禁止 force push 到 `main`。
-- 提交信息：`feat|fix|docs|chore|test(scope): 描述`。
+- 实现与规则修订从实际目标分支建立独立分支并提 PR。只有交接登记直接更新 collab/ledger 上的 docs/HANDOFF.md。不要将交接分支合回业务分支。
+- 合入前再次刷新目标和依赖版本，检查新增差异并复测。保留未完成工作，不在共享分支 rebase、强推或覆盖他人提交。main 可能触发自动发布。
+- 提交使用 feat、fix、docs、chore 或 test 加范围和说明。迁移需有恢复方案。费用、正式数据处理与产品上线需负责人明确授权。
 
 ## 安全与知识产权
 
@@ -96,54 +95,15 @@ python -m alembic upgrade head
 
 ## 协作与交接协议
 
-### 分工边界（不交叉）
+执行 [共享簿中的并发更新与接续流程](https://github.com/jisoonei/StudyFlow/blob/collab/ledger/docs/HANDOFF.md)。按读取时的文件 SHA 或普通快进推送更新。遇到冲突先重读，合并自己的增量并回读。按任务核对字段、单位、缓存、日期、迁移与素材依赖，即使代码没有文件冲突也要检查语义。
 
-| 执行者 | 负责目录 |
-|---|---|
-| 后端执行者（AI 助手） | `backend/`、`docs/` |
-| Codex | `src/frontend/`、`miniapp/` |
-
-不互改对方目录；接口只通过 `docs/API_CONTRACT.md` 对齐。
-
-### 交接文档（强制）
-
-每完成一批工作，在 `docs/HANDOFF.md` **最上方追加一条**，控制在 15 行内：
-
-```markdown
-## YYYY-MM-DD 批次编号 一句话标题
-
-改了什么：
-1. ...
-2. ...
-
-关键决策：
-- ...
-
-需要你重点看（只给路径与行号）：
-- `backend/app/main.py#L172-L210`（要判断的问题）
-
-已知风险：...
-
-验证结果：`pytest` ? passed；CI ? 绿
-```
-
-### Codex 审查规则（省额度）
-
-1. 先读 `docs/HANDOFF.md` 顶部一条，再只打开「需要你重点看」里列出的文件与行号。
-2. **只指出问题，不要改写代码**；先给问题清单，由人决定改不改。
-3. 在同一会话内继续工作，不要新开会话重建上下文。
-4. 只有高风险改动（数据模型、迁移、接口语义）才做深度审查；UI、文案、文档不审。
-5. 禁止让 Codex `git diff` 全量自查；核查职责交给 CI 与 pytest。
-
-### 额度使用原则
-
-- 额度花在「写」上，不花在「看」上。
-- 每次提交前本地跑通，并在交接文档里写明验证结果与命令。
-- 无 CI 覆盖的结论必须写明复现步骤。
+- 扩大范围、提交、暂停、移交、回退和发布均更新记录。写明基线到新版本、原因、行为差异、失效假设、关键路径、受影响任务、验证、回退与下一步。
+- 依赖失效时标记相关任务待核对。接续者亲自记录核对版本与复测结果。未适配时保留兼容或暂停冲突部分，独立工作照常推进。
+- 对照已登记的变更运行相应检查，区分未测、失败和通过。交接记录不等于已合并、已验收或已发布。
 
 ## 完成定义
 
-- lint / typecheck / 测试通过。
+- 受影响范围的检查通过，纯文档核对链接、规则一致性和差异范围。
 - 契约文档与前端类型一致。
 - 有可复现的验收步骤。
 - 数据变更含可回滚迁移。

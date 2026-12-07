@@ -1,5 +1,7 @@
 # StudyFlow · 学习伙伴 🐾
 
+[协作规则](AGENTS.md) · [实时交接与任务认领](https://github.com/jisoonei/StudyFlow/blob/collab/ledger/docs/HANDOFF.md)
+
 一个可爱猫咪风格的个人学习追踪应用：记录学习时长、管理科目、设定目标、番茄钟专注、学习提醒，并规划加入 AI 自适应学习建议。
 
 > ⚠️ **当前为个人学习 / 自用项目，正在积极改造中。**

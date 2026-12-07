@@ -21,8 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { Clock, FileText, ListChecks, Pencil, Trash2 } from "lucide-react";
+import { Clock, FileText, ListChecks, Pencil, Trash2, CalendarDays, ChartNoAxesColumnIncreasing } from "lucide-react";
+import "./history.css";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -113,6 +113,18 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   }, [records, range]);
 
   const rangeMinutes = filtered.reduce((sum, r) => sum + r.minutes, 0);
+  const datedRecords = useMemo(() => {
+    const days = new Map<string, { rec: HistoryRecord; index: number }[]>();
+    filtered.forEach((rec, index) => {
+      const key = dateKey(rec.time);
+      const rows = days.get(key) ?? [];
+      rows.push({ rec, index });
+      days.set(key, rows);
+    });
+    return [...days.entries()];
+  }, [filtered]);
+  const averageMinutes = filtered.length ? Math.round(rangeMinutes / filtered.length) : 0;
+  const taskRecords = filtered.filter((r) => r.fromTask).length;
 
   const openEdit = (rec: HistoryRecord) => {
     setEditing(rec);
@@ -151,43 +163,50 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   };
 
   return (
-    <div className="sf-page-container max-md:p-4 w-full max-md:max-w-5xl max-md:mx-auto" data-ocid="history.page">
+    <div className="sf-page-container sf-history-page max-md:p-4 w-full max-md:max-w-5xl max-md:mx-auto" data-ocid="history.page">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-6"
       >
-        <h1 className="page-title">历史</h1>
-        <div className="sf-tabs mt-3">
+        <h1 className="sr-only">学习记录与分析</h1>
+        <div className="sf-tabs sf-history-tabs" aria-label="历史与分析">
           <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>历史记录</button>
           <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>学习分析</button>
         </div>
       </motion.div>
 
       {analysis ? <Analysis calendar={calendar} onChange={onChange}/> : <>
-      <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-        <div className="inline-flex bg-secondary rounded-xl p-1">
+      <div className="sf-history-range">
+        <div className="sf-tabs" aria-label="记录范围">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => setRange(opt.value)}
-              className={cn(
-                "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors",
-                range === opt.value
-                  ? "bg-card text-foreground shadow-cat"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              aria-pressed={range === opt.value}
               data-ocid={`history.range.${opt.value}`}
             >
               {opt.label}
             </button>
           ))}
         </div>
-        <span className="text-sm font-semibold text-muted-foreground">
-          共 {filtered.length} 条 · {rangeMinutes} 分钟
-        </span>
       </div>
+      {!isLoading && (
+        <div className="sf-history-overview" aria-label="学习概览">
+          {[
+            { label: "学习时长", value: rangeMinutes, unit: "分钟", Icon: Clock },
+            { label: "学习记录", value: filtered.length, unit: "次", Icon: FileText },
+            { label: "平均每次", value: averageMinutes, unit: "分钟", Icon: ChartNoAxesColumnIncreasing },
+            { label: "计划计时", value: taskRecords, unit: "次", Icon: ListChecks },
+          ].map(({ label, value, unit, Icon }) => (
+            <div className="sf-history-stat" key={label}>
+              <span><Icon size={17} /> {label}</span>
+              <strong>{value.toLocaleString("zh-CN")}<small>{unit}</small></strong>
+            </div>
+          ))}
+        </div>
+      )}
 
       {filtered.length > 0 && <CategorySummary key={preferenceKey} storageKey={preferenceKey} records={records} filtered={filtered} />}
       {isLoading ? (
@@ -212,69 +231,47 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
           </p>
         </motion.div>
       ) : (
-        <ul className="space-y-3" data-ocid="history.list">
-          <AnimatePresence>
-            {filtered.map((rec, idx) => (
-              <motion.li
-                key={rec.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                className="bg-white rounded-2xl shadow-cat border border-border p-4 flex items-start gap-4"
-                data-ocid={`history.item.${idx + 1}`}
-              >
-                <div className="mt-0.5 shrink-0 text-muted-foreground">
-                  {rec.fromTask ? (
-                    <ListChecks className="w-4 h-4" />
-                  ) : (
-                    <Clock className="w-4 h-4" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-foreground">
-                      {rec.title}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="w-3 h-3" />
-                      {rec.minutes} 分钟
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {formatDate(rec.time)}
-                  </p>
-                  {rec.description && (
-                    <p className="text-sm text-muted-foreground mt-1.5 italic">
-                      “{rec.description}”
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => openEdit(rec)}
-                    className="rounded-xl text-muted-foreground hover:text-foreground"
-                    data-ocid={`history.edit_button.${idx + 1}`}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setPendingDelete(rec)}
-                    disabled={deleteSession.isPending}
-                    className="rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    data-ocid={`history.delete_button.${idx + 1}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
+        <div className="sf-history-records" data-ocid="history.list">
+          <div className="sf-history-section-heading"><h2>学习明细</h2><span>{filtered.length} 条</span></div>
+          {datedRecords.map(([date, rows]) => (
+            <section className="sf-history-day" key={date}>
+              <div className="sf-history-date">
+                <h3><CalendarDays size={16} /> {formatDate(rows[0].rec.time)}</h3>
+                <span>{rows.length} 次 · {rows.reduce((sum, {rec}) => sum + rec.minutes, 0)} 分钟</span>
+              </div>
+              <ul className="sf-history-day-list">
+                <AnimatePresence initial={false}>
+                  {rows.map(({ rec, index: idx }) => (
+                    <motion.li key={rec.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="sf-history-record"
+                      data-ocid={`history.item.${idx + 1}`}>
+                      <div className="sf-history-record-icon">{rec.fromTask ? <ListChecks size={19} /> : <Clock size={19} />}</div>
+                      <div className="sf-history-record-body">
+                        <strong>{rec.title}</strong>
+                        <span>{new Date(rec.time).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false })} · {rec.fromTask ? "计划计时" : "专注"}</span>
+                        {rec.description && <p>{rec.description}</p>}
+                      </div>
+                      <div className="sf-history-record-duration"><b>{rec.minutes}</b><span>分钟</span></div>
+                      <div className="sf-history-record-actions">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(rec)} aria-label="修正学习时长"
+                          className="rounded-xl text-muted-foreground hover:text-foreground" data-ocid={`history.edit_button.${idx + 1}`}>
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => setPendingDelete(rec)} aria-label="删除记录" disabled={deleteSession.isPending}
+                          className="rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10" data-ocid={`history.delete_button.${idx + 1}`}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       <Dialog
@@ -386,23 +383,24 @@ function CategorySummary({ storageKey, records, filtered }: {
     }
   }
 
+  const maxMinutes = Math.max(1, ...visible.map(([, total]) => total.minutes));
   return (
-    <details className="mb-4 rounded-2xl border border-border bg-white px-4 py-3">
-      <summary className="cursor-pointer font-bold">分类累计时长</summary>
-      <div className="my-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">默认展示累计记录过两次的分类。</p>
-        <Button size="sm" variant="outline" onClick={() => setManage(true)}>管理分类</Button>
+    <section className="sf-history-category">
+      <div className="sf-history-section-heading">
+        <div><h2>分类累计时长</h2><p>按累计时长排序</p></div>
+        <Button size="sm" variant="outline" className="sf-history-secondary" onClick={() => setManage(true)}>管理分类</Button>
       </div>
-      <ul className="divide-y divide-border">
+      <ul className="sf-history-category-list">
         {(expanded ? visible : visible.slice(0, 5)).map(([name, total]) => (
-          <li key={name} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span className="min-w-0 break-words">{name}</span>
-            <span className="shrink-0 tabular-nums">{total.count} 次 · {total.minutes} 分钟</span>
+          <li key={name} className="sf-history-category-row">
+            <div><span title={name}>{name}</span><small>{total.count} 次</small></div>
+            <div className="sf-history-bar" aria-hidden="true"><i style={{ width: `${total.minutes / maxMinutes * 100}%` }} /></div>
+            <strong>{total.minutes}<small> 分钟</small></strong>
           </li>
         ))}
       </ul>
-      {visible.length === 0 && <p className="py-2 text-sm text-muted-foreground">当前时段暂无展示的分类，可在管理分类中选择。</p>}
-      {visible.length > 5 && <Button variant="ghost" size="sm" onClick={() => setExpanded(!expanded)}>
+      {visible.length === 0 && <p className="sf-history-note">默认显示累计至少两次的分类，可在管理分类中调整。</p>}
+      {visible.length > 5 && <Button variant="ghost" size="sm" className="sf-history-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         {expanded ? "收起" : `查看全部 ${visible.length} 类`}
       </Button>}
       <Dialog open={manage} onOpenChange={setManage}>
@@ -420,6 +418,6 @@ function CategorySummary({ storageKey, records, filtered }: {
           <Button onClick={() => setManage(false)}>完成</Button>
         </DialogContent>
       </Dialog>
-    </details>
+    </section>
   );
 }

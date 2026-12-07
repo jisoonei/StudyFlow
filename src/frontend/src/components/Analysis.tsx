@@ -1,5 +1,6 @@
 import { isValidEvent } from "../lib/dashboardAnalytics";
 import { useState } from "react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   useGetCollections,
   useGetSessions,
@@ -23,6 +24,7 @@ export default function Analysis({
   const { data: collections } = useGetCollections();
   const [dimension, setDimension] =
     useState<(typeof dimensions)[number]>("科目");
+  const [showAll, setShowAll] = useState(false);
   const { month, day } = calendar;
   const dates = monthGrid(month).days;
   const daily = new Map<string, number>();
@@ -54,99 +56,90 @@ export default function Analysis({
     groups.set(name, (groups.get(name) ?? 0) + e.duration);
     periods[Math.floor(((new Date(e.timestamp).getUTCHours() + 8) % 24) / 6)]++;
   }
-  const peak = Math.max(1, ...daily.values());
+  const today = dateKey(Date.now());
+  const trend = dates.filter((d) => d <= today).map((d) => ({ date: d, label: `${Number(d.slice(-2))}日`, minutes: daily.get(d) ?? 0 }));
+  const periodData = ["夜间", "上午", "下午", "晚间"].map((name, i) => ({
+    name, time: ["0–6时", "6–12时", "12–18时", "18–24时"][i], count: periods[i],
+  }));
+  const ranked = [...groups].sort((a, b) => b[1] - a[1]);
+  const peak = Math.max(0, ...daily.values());
+  const tooltipStyle = { borderRadius: 12, border: "1px solid #cdb8f5", boxShadow: "0 4px 16px #49345f12" };
   return (
-    <div className="sf-analysis">
-      <Footprints value={calendar} onChange={onChange} onSelect={onChange} />
+    <div className="sf-analysis sf-analysis-v2">
+      <div className="sf-analysis-overview">
+        <Footprints value={calendar} onChange={onChange} onSelect={onChange} />
+        <section className="sf-card sf-analysis-trend">
+          <div className="sf-heading"><h2>本月每日时长</h2><span>最高 {peak} 分钟</span></div>
+          {isError ? <p>学习数据暂时无法读取。</p> : !data ? <p>正在整理记录…</p> : (
+            <div className="sf-analysis-chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart accessibilityLayer data={trend} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
+                  <CartesianGrid vertical={false} stroke="#eee8f2" strokeDasharray="4 4" />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} minTickGap={22} interval="preserveStartEnd" />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} width={38} allowDecimals={false} tickCount={5} />
+                  <Tooltip labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""} formatter={(v) => [`${v} 分钟`, "学习时长"]} contentStyle={tooltipStyle} />
+                  <Area type="monotone" dataKey="minutes" stroke="#8b63cc" strokeWidth={2.5} fill="#f4eafd" isAnimationActive={false}
+                    dot={trend.length === 1} activeDot={{ r: 5, fill: "#8b63cc", stroke: "#fff", strokeWidth: 2 }} />
+                </AreaChart>
+              </ResponsiveContainer>
+              <p className="sr-only">{trend.map((d) => `${d.date} ${d.minutes} 分钟`).join("，")}</p>
+            </div>
+          )}
+        </section>
+      </div>
       {data && !isError && (
         <>
-          <section className="sf-card">
+          <section className="sf-card sf-analysis-summary">
             <div className="sf-heading">
-              <h2>
-                {day ?? month} · {total} 分钟
-              </h2>
-              {day && (
-                <button type="button" onClick={() => onChange({ month })}>
-                  查看整月
-                </button>
-              )}
+              <h2>{day ?? month} 学习概览</h2>
+              {day && <button type="button" onClick={() => { setShowAll(false); onChange({ month }); }}>查看整月</button>}
             </div>
-            {!selected.length ? (
-              <p>这段时间还没有学习记录。</p>
-            ) : (
-              <>
-                <div className="sf-tabs">
-                  {dimensions.map((d) => (
-                    <button
-                      type="button"
-                      key={d}
-                      aria-pressed={dimension === d}
-                      onClick={() => setDimension(d)}
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-                <ul>
-                  {[...groups]
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([key, n]) => (
-                      <li key={key}>
-                        <div className="flex justify-between gap-3">
-                          <span className="break-all">{key}</span>
-                          <span className="shrink-0">
-                            {n} 分钟 ·{" "}
-                            {total ? Math.round((n / total) * 100) : 0}%
-                          </span>
-                        </div>
-                        <progress aria-label={key} value={n} max={total || 1} />
+            <div className="sf-analysis-metrics">
+              <div><span>学习时长</span><strong>{total.toLocaleString("zh-CN")} <small>分钟</small></strong></div>
+              <div><span>学习记录</span><strong>{selected.length} <small>次</small></strong></div>
+              <div><span>平均每次</span><strong>{selected.length ? Math.round(total / selected.length) : 0} <small>分钟</small></strong></div>
+            </div>
+          </section>
+          <div className="sf-analysis-breakdown">
+            <section className="sf-card sf-analysis-group-card">
+              <div className="sf-heading"><h2>学习分布</h2><span>{day ? "当日" : "整月"}</span></div>
+              <div className="sf-tabs" aria-label="分布维度">
+                {dimensions.map((d) => (
+                  <button type="button" key={d} aria-pressed={dimension === d} onClick={() => { setDimension(d); setShowAll(false); }}>{d}</button>
+                ))}
+              </div>
+              {!ranked.length ? <p className="sf-history-note">这段时间还没有学习记录。</p> : (
+                <>
+                  <ul className="sf-analysis-rank">
+                    {(showAll ? ranked : ranked.slice(0, 5)).map(([name, n]) => (
+                      <li key={name}>
+                        <div><span title={name}>{name}</span><strong>{n} 分钟 <small>· {total ? Math.round(n / total * 100) : 0}%</small></strong></div>
+                        <div className="sf-history-bar" aria-hidden="true"><i style={{ width: `${total ? n / total * 100 : 0}%` }} /></div>
                       </li>
                     ))}
-                </ul>
-                {dimension === "集合" && (
-                  <p>按任务当前所属集合统计，缺少信息的记录归为未分类。</p>
-                )}
-                <h3>完成时段 · {selected.length} 笔</h3>
-                <div className="grid grid-cols-4 text-center">
-                  {periods.map((n, i) => (
-                    <span key={["夜间", "上午", "下午", "晚间"][i]}>
-                      {["0–6", "6–12", "12–18", "18–24"][i]} 时<br />
-                      {n} 笔
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-          <section className="sf-card">
-            <h2>本月每日时长</h2>
-            <svg
-              viewBox="0 0 310 83"
-              role="img"
-              aria-label={`本月每日学习时长，最高 ${Math.max(0, ...daily.values())} 分钟`}
-            >
-              <title>每日学习时长（分钟）</title>
-              <path d="M5 76H305" stroke="#ddd4ed" />
-              <polyline
-                fill="none"
-                stroke="#8b63cc"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-                points={dates
-                  .filter((d) => d <= dateKey(Date.now()))
-                  .map(
-                    (d, i) =>
-                      `${5 + (i * 300) / (dates.length - 1)},${76 - (68 * (daily.get(d) ?? 0)) / peak}`,
-                  )
-                  .join(" ")}
-              />
-            </svg>
-            <div className="flex justify-between">
-              <span>1 日</span>
-              <span>最高 {Math.max(0, ...daily.values())} 分钟</span>
-              <span>{dates.length} 日</span>
-            </div>
-          </section>
+                  </ul>
+                  {ranked.length > 5 && <button className="sf-analysis-more" type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "收起" : `查看全部 ${ranked.length} 类`}</button>}
+                </>
+              )}
+              {dimension === "集合" && <p className="sf-history-note">按任务当前所属集合统计，缺少信息归为未分类。</p>}
+            </section>
+            <section className="sf-card sf-analysis-period-card">
+              <div className="sf-heading"><h2>完成时段分布</h2><span>{selected.length} 次记录</span></div>
+              <div className="sf-analysis-chart sf-analysis-period-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart accessibilityLayer data={periodData} margin={{ top: 12, right: 8, left: 0, bottom: 4 }}>
+                    <CartesianGrid vertical={false} stroke="#eee8f2" strokeDasharray="4 4" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} width={32} allowDecimals={false} tickCount={5} />
+                    <Tooltip labelFormatter={(_, payload) => payload?.[0]?.payload?.time ?? ""} formatter={(v) => [`${v} 次`, "完成记录"]} contentStyle={tooltipStyle} cursor={{ fill: "#f4eafd" }} />
+                    <Bar dataKey="count" fill="#a78bdc" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+                <p className="sr-only">{periodData.map((p) => `${p.name} ${p.time} ${p.count} 次`).join("，")}</p>
+              </div>
+              <p className="sf-history-note">按记录完成时间统计次数，而非学习时长。</p>
+            </section>
+          </div>
         </>
       )}
     </div>

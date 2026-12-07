@@ -12,6 +12,8 @@
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
 | F1-01 | 进行中 / Codex（开发），ChatGPT（授权发布） | feat/f1-mobile-home@a03be90 → main@d3a225d | 学习面板、独立小窝、头像直编与手机更多；仅合并发布 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) · 用户已授权正式发布，#6/#8 不动；待生产验证 |
 
+| CO-002 | 进行中 / GPT Chat | collab/ledger@ab43c32 | 仅协作规则 v2.0、交接簿压缩与历史归档 | 用户明确批准；独立文档分支提 PR，不改业务分支或发布配置 |
+
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
 ## 当前起点
@@ -48,6 +50,11 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 北京时间 · CO-002 · GPT Chat · 认领
+
+- 用户批准 Co-work v2.0：增量核验、分级测试、批次记录、阶段归档，保留权限和并发保护。目标仅 collab/ledger；main、feature/backend 与 PR #6/#8 不改。
+- 核对 main@8903d6a、feature/backend@abe89f8、#6 3cfecd2、#8 14bf949。#9 已合并且 Pages 检查成功，生产交互尚未复验；此次同步纠正交接状态，不替其他执行者签收。
 
 ### 2026-12-07 15:20 北京时间 · B5-PREP-01 · Trae · 待验收（补充）
 

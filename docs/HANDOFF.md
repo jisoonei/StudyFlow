@@ -8,7 +8,6 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B2-INT-01 | 进行中 / Trae | feature/backend@abe89f8；隔离测试环境 | 真实后端 + PR #6 前端修复（feature/backend 已含同等 client.ts 修复与 VITE_API_BASE） | 验证登录、计时、任务关联、时长修改、删除、重复请求、统计一致性、双浏览器、账户隔离；发现问题在独立分支修复并提 PR，不改 main |
 | B5-PREP-01 | 进行中 / Trae | feature/backend@abe89f8 | MySQL 方言与 Alembic 离线校验、生产启动序列预检 | 本机无 Docker/MySQL；先完成可执行部分，真实 MySQL/容器列为阻塞并给方案 |
 | CI-WK-01 | 进行中 / Trae | 只读调查 | Workers Builds 失败原因与正式部署影响 | 不修改生产配置，仅记录结论与建议 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
@@ -50,6 +49,14 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 11:51 北京时间 · B2-INT-01 · Trae · 已完成
+
+- 核对 69fa32a。隔离环境：临时 SQLite `C:\Users\29828\AppData\Local\Temp\sf-b2-int-20261207\app.db`（未删除）；后端 127.0.0.1:8000，前端 Vite 5173（VITE_USE_MOCK=false，/api 代理）。
+- 前端直接使用 feature/backend@abe89f8 的 client.ts（含 PR #6 同等 duration 修复与 VITE_API_BASE），未改代码，无新分支/PR。
+- API 42/42：注册/登录/校验、任务关联、时长修改同步 actualMinutes、旧字段 minutes→422 且原值不变、删除/重复删除、同 clientId 幂等（含 5 路并发同一 id）、跨用户同 clientId 隔离、统计 today/week 与昨天边界一致、双账户隔离（404/400）、CORS 预检。
+- UI 双浏览器（Edge 两个独立上下文）15/15：A/B 分别登录，学习计划与历史互不可见；计时结束写入记录；修改时长 3 分钟；删除后后端仅剩 1 条；localStorage 令牌不同；无 JS 异常。
+- 未测：真实 MySQL（转 B5-PREP-01）；未部署、未改 main。测试脚本仅存临时目录，未入库。
 
 ### 2026-12-07 11:36 北京时间 · 第二批开工 · Trae · 进行中
 

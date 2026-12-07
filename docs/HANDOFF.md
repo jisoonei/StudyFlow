@@ -57,6 +57,10 @@
 
 ## 最近记录
 
+### 2026-12-07 · BRAND-01 · GPT Chat · 微信图标 v1.1 定版
+- 用户确认微信方形及圆形预览通过，采用紫色满幅背景的微信专用适配图。Google Drive `StudyFlow_正式品牌资产_v1.0` 新增 icon-wechat-v1.1-master.png（1254×1254，1749927 字节，SHA-256 a6204ff0f141160b6ad6f90cfe816a02f1e7b57fd3cde38ca48a80ad08783723）和 icon-wechat-v1.1-144.png（144×144，28211 字节）。原 README.md 原位更新并回读核验。注册优先使用已验收高清原图；旧 icon-wechat-144.png 仅历史参考。六款通用品牌资产保持不变。
+- 未改业务代码、未部署、未核实微信审核结果；小程序名称推荐萌爪伴学StudyFlow，实际注册结果未核实。后续直接复用定稿，禁止擅自重绘。
+
 ### 2026-12-07 · BRAND-01 · GPT Chat · 资产验收归档完成
 - 用户已验收六款高清 PNG：logo-primary、logo-horizontal、icon-app-square、avatar-round、icon-otter-minimal、wordmark；为基于原定稿生成后获准的正式生产图，不是原图逐像素提取。另派生 icon-wechat-144.png（144×144，34,222 字节）。
 - 已归档至授权 Google Drive 的 `StudyFlow_正式品牌资产_v1.0`（README.md 含用途、尺寸、SHA-256）；8 文件上传并回读目录核对大小成功。私有链接不写公开仓库。后续复用原件，禁止擅自重绘。

@@ -81,10 +81,10 @@ jobs:
       - run: |
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:8000/api/v1/health; then exit 0; fi
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then break; fi
             sleep 2
           done
-          exit 1
+          python tests/mysql_api_smoke.py
 
   container:
     name: 容器 + MySQL 启动
@@ -110,9 +110,9 @@ jobs:
             -e DATABASE_URL='mysql+pymysql://root:root@127.0.0.1:3306/studyflow?charset=utf8mb4' \
             studyflow-backend
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:8000/api/v1/health; then exit 0; fi
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then break; fi
             sleep 2
           done
-          exit 1
+      - run: python3 backend/tests/mysql_api_smoke.py
       - if: always()
         run: docker logs studyflow

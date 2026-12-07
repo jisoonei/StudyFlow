@@ -1,0 +1,99 @@
+"""真实 HTTP 冒烟脚本，供 CI 的 MySQL / 容器 job 使用。
+
+不依赖 pytest，也不直接连数据库；只通过 HTTP 验证真实服务。
+"""
+
+import json
+import os
+import sys
+import uuid
+import urllib.error
+import urllib.request
+
+BASE = os.environ.get("SMOKE_BASE_URL", "http://127.0.0.1:8000/api/v1")
+
+
+def call(method, path, token=None, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            raw = res.read()
+            return res.status, json.loads(raw) if raw else None
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        try:
+            parsed = json.loads(raw) if raw else None
+        except ValueError:
+            parsed = raw.decode(errors="replace")
+        return exc.code, parsed
+
+
+def expect(name, cond, detail=""):
+    if not cond:
+        print(f"FAIL {name} :: {detail}")
+        raise SystemExit(1)
+    print(f"PASS {name}")
+
+
+def register(prefix):
+    username = f"{prefix}_{uuid.uuid4().hex[:8]}"
+    status, body = call("POST", "/auth/register", body={"username": username, "password": "pass123456"})
+    expect(f"register {prefix}", status == 201, f"{status} {body}")
+    return username, body["token"]
+
+
+def main():
+    status, body = call("GET", "/health")
+    expect("health", status == 200 and body.get("status") == "ok", f"{status} {body}")
+
+    _, token_a = register("mysql_a")
+    _, token_b = register("mysql_b")
+    headers_a = {"token": token_a}
+
+    status, task_id = call("POST", "/tasks", token_a, {"title": "MySQL 冒烟任务", "plannedMinutes": 60})
+    expect("create task", status == 201, f"{status} {task_id}")
+
+    client_id = "mysql-" + uuid.uuid4().hex
+    payload = {"taskId": task_id, "duration": 10, "title": "MySQL 冒烟任务", "clientId": client_id}
+    status, session_id = call("POST", "/sessions", token_a, payload)
+    expect("create session", status == 201, f"{status} {session_id}")
+    status, same_id = call("POST", "/sessions", token_a, payload)
+    expect("duplicate clientId same id", status == 201 and same_id == session_id, f"{status} {same_id}")
+
+    status, updated = call("PUT", f"/sessions/{session_id}/duration", token_a, {"duration": 25})
+    expect("update duration 25", status == 200 and updated.get("duration") == 25, f"{status} {updated}")
+    status, tasks = call("GET", "/tasks", token_a)
+    task = next((t for t in tasks if t["id"] == task_id), None)
+    expect("task actualMinutes synced", task is not None and task.get("actualMinutes") == 25, str(task))
+
+    status, _ = call("PUT", f"/sessions/{session_id}/duration", token_a, {"minutes": 30})
+    expect("legacy minutes rejected", status == 422, str(status))
+
+    status, sessions = call("GET", "/sessions", token_a)
+    expected_today = sum(s["duration"] for s in sessions)
+    status, stats = call("GET", "/stats", token_a)
+    expect("stats match sessions", status == 200 and stats.get("totalToday") == expected_today, f"{stats} expected={expected_today}")
+
+    status, sessions_b = call("GET", "/sessions", token_b)
+    expect("account isolation list", sessions_b == [], str(sessions_b))
+    status, _ = call("PUT", f"/sessions/{session_id}/duration", token_b, {"duration": 99})
+    expect("account isolation update 404", status == 404, str(status))
+
+    status, _ = call("DELETE", f"/sessions/{session_id}", token_a)
+    expect("delete session", status == 204, str(status))
+    status, sessions = call("GET", "/sessions", token_a)
+    expect("deleted session hidden", all(s["id"] != session_id for s in sessions), str(sessions))
+
+    print("MYSQL_API_SMOKE_OK")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"SMOKE_ERROR: {exc}")
+        sys.exit(1)

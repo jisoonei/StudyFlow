@@ -74,7 +74,8 @@
 - PR #6 合并：核验与 main@8903d6a 无冲突（仅 client.ts 1 行 `{ minutes }` → `{ duration }`），typecheck/build 通过后合并为 main@3ce90c9；生产 `.env.production` 仍 `VITE_USE_MOCK=true`，Mock 未关闭。
 - 本地真实联调（后端 feature/backend@fd6131d + main 前端、隔离 SQLite 迁移建库）：API 42/42、双浏览器 UI 15/15 全通过；覆盖注册登录、计时、任务关联、时长修改、统计一致、clientId 幂等/并发、账户隔离、软删除。
 - PR #12（2c64c6e）补齐容器基线：非 root + PORT 注入 + HEALTHCHECK、compose（MySQL 8 健康检查）、根/后端 env 模板、非 SQLite 连接池预检与回收、DEPLOY v1.1 §9 免费层调查。CI 全绿，pytest 36。未合并、未部署。
-- 未测项：本机无 Docker（compose 未实跑，容器由 CI 验证）；TiDB TLS/真库连接、Render/Koyeb 注册可用性均未验证（§9.2）。恢复点：main 8903d6a、feature/backend fd6131d。
+- 未测项：本机无 Docker（compose 未实跑，容器由 CI 验证）；TiDB TLS/真库连接、Render/Koyeb 注册可用性均未验证（§9.2）。恢复点：main 8903d6a、feature/backend fd6131d
+- 补充核验：main@3ce90c9 Cloudflare Pages success；Workers Builds 仍 failure（Cloudflare 侧 Worker 生产构建，历史已知，与本批无关）。PR #12 待授权合并到 feature/backend；本地临时 uvicorn/vite 与联调工作树已清理，未开通付费资源。。
 
 
 ### 2026-12-07 · F1-02-S1 · GPT Work · 待验收

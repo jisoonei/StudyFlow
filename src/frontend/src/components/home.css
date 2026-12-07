@@ -867,47 +867,6 @@
   }
 }
 
-/* Desktop sidebar proportions. Keep the existing canvas and selected pill. */
-@media (min-width: 768px) {
-  .sf-side { gap: 0; }
-  .sf-side > img {
-    width: 120px;
-    height: 36px;
-    object-fit: cover;
-    flex: none;
-  }
-  .sf-side .sf-user {
-    flex: none;
-    gap: 8px;
-    padding: 10px 12px;
-    margin: 12px 0 16px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.65);
-  }
-  .sf-user > span {
-    flex: 0 0 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #f5effc;
-    font-size: 21px;
-  }
-  .sf-user strong { font-size: 16px; font-weight: 600; }
-  .sf-user svg { flex: none; opacity: .45; }
-  .sf-side nav, .sf-side .sf-aux { display: grid; gap: 4px; }
-  .sf-side .sf-aux { margin-top: 16px; }
-  .sf-side button:not(.sf-user),
-  .sf-side nav button[aria-current="page"] {
-    flex: none;
-    height: 42px;
-    padding-block: 0;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .sf-side button:not(.sf-user) svg { width: 18px; height: 18px; }
-}
-
 /* Pointer feedback only. All resting chart fills come from the original data. */
 .sf-shell {
   --sf-hover-shadow: 0 8px 20px -6px rgba(139, 118, 210, .16);
@@ -916,7 +875,6 @@
     background-color 200ms ease, border-color 200ms ease, opacity 200ms ease;
 }
 .sf-donut > div > span { pointer-events: none; }
-.sf-side .sf-user:focus-visible svg { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
   .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
     .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
@@ -1027,16 +985,10 @@
   from { transform: scale(.6); opacity: .5; }
   to { transform: scale(1); opacity: 1; }
 }
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-  .sf-side button, .sf-side button svg { transition: var(--sf-feedback); }
-  .sf-side button:not([aria-current="page"]):hover { background-color: #eee5f9; }
-  .sf-side .sf-user:hover { background-color: rgba(255, 255, 255, .95); }
-  .sf-side button:hover svg { transform: scale(1.05); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
   .sf-shell :is(.sf-shortcuts button, .sf-shortcuts img, .sf-action-icon, .sf-action-cta svg,
     .sf-room-link svg, .sf-action-arrow, .sf-metrics > div,
-    .sf-modules > .sf-card, .sf-plans button, .sf-room-link, .sf-side button svg,
+    .sf-modules > .sf-card, .sf-plans button, .sf-room-link,
     .sf-days .sf-day-cell[data-hint] > button, .sf-donut .recharts-sector,
     [data-ocid="plan.page"] button:is([data-slot="button"], [data-slot="dialog-trigger"])) {
     transform: none !important;

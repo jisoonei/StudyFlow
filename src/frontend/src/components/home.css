@@ -925,3 +925,11 @@
   .sf-dashboard .sf-shortcuts > button { flex-wrap: wrap; padding: 14px; }
   .sf-dashboard .sf-action-cta { padding: 8px 10px; }
 }
+
+@media (min-width: 768px) {
+  .sf-dashboard .sf-shortcuts > button > img { display: none; }
+  .sf-dashboard .sf-shortcuts > button:first-child:hover .sf-action-cta { color: var(--dash-brand-hover); }
+}
+@media (max-width: 767px) {
+  .sf-dashboard .sf-add-plan { display: none; }
+}

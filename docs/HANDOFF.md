@@ -10,14 +10,14 @@
 |---|---|---|---|---|
 | B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | PR #5 的 pytest/typecheck/build 通过；#6 无 Actions CI（main 缺 workflow）；双浏览器未测 |
 | F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
-| B1-06 | 进行中 / Trae | feature/backend@b90fa08；工作分支 feature/b1-06-alembic-only | backend/app/main.py、backend/tests/conftest.py（必要时 README/AGENTS 启动说明） | 移除 import 期 create_all 与两个 PRAGMA 迁移，改为 Alembic 唯一建表路径；与 B2-01 的 test_sessions 无重叠，合入顺序无冲突 |
+| B1-06 | 待验收 / Trae | feature/b1-06-alembic-only@8e1cc95（←feature/backend@b90fa08） | backend/app/main.py、backend/tests/conftest.py、docs/DEPLOY.md | [PR #7](https://github.com/jisoonei/StudyFlow/pull/7) push 与 PR 两轮 CI 全绿；未合并、未部署；与 B2-01 无文件重叠 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
 ## 当前起点
 
 - 网页 main@c3f85ef 已接入书桌、手记与小票。生产配置仍为本地 Mock。固定预览和设计分支保留作参考。不要用旧分支覆盖网页。
-- feature/backend@b90fa08 含 B1 第 1–5 项与本地测试记录（33 passed）。第 6–7 项和 B2 真实联调待核实。已知网页修改时长发送 minutes，服务端读取 duration。接手时复核双方最新实现。
+- feature/backend@b90fa08 含 B1 第 1–5 项与本地测试记录（33 passed）。第 6 项（Alembic 唯一建表）已在 PR #7 待验收；B2 真实联调待核实。已知网页修改时长发送 minutes，服务端读取 duration（PR #5/#6 处理中）。接手时复核双方最新实现。
 - [2026-12-02 及以前的交接存档](https://github.com/jisoonei/StudyFlow/blob/040cd61b311446431fc5e4e8ad4de21a40a5a641/docs/HANDOFF.md)仅作历史依据，其中的目录分工与旧开场指令已废止。各分支最新提交和实际部署分别核实。
 
 ## 每次开工、恢复和合入
@@ -48,6 +48,15 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 10:49 北京时间 · B1-06 · Trae · 待验收
+
+- 核对交接簿 3318d2e。基线 feature/backend@b90fa08；工作分支 feature/b1-06-alembic-only@8e1cc95；[PR #7](https://github.com/jisoonei/StudyFlow/pull/7) → feature/backend，未合并、未部署。
+- 旧行为：import app 时 create_all 建表，并用两个 PRAGMA 函数补列（仅 SQLite）。现行为：main.py 只保留业务路由与 get_db，建表只走 Alembic；conftest 改为 session 级 autouse fixture 对临时库执行 `alembic upgrade head`；DEPLOY.md 同步说明。失效假设「import app 即建表」。
+- 验证：临时空库 `upgrade head → downgrade base → upgrade head` 通过（current c3d6e9f12a45 head）；backend `pytest` 33 passed；CI 47737652747（push）与 47738024741（PR）后端 pytest、前端 typecheck+build 均 success。
+- 本地 backend/app/studyflow.db 不存在（gitignore，未跟踪），无需迁移或删除；新建本地库须先 `python -m alembic upgrade head`。Dockerfile 与 CI 已有该前置步骤，未改。
+- 与 B2-01（PR #5）无文件重叠，可先合 #5 再合 #7；若反向合入，复测 test_sessions。
+- 未测：真实 MySQL 连接、生产容器启动、Pages 预览。回退点 b90fa08。
 
 ### 2026-12-07 10:42 北京时间 · B1-06 · Trae · 进行中
 

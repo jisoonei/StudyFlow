@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| F2-01 | 进行中 / GPT Chat | ui/plan-collections ← main@3b829e8 | 仅学习计划双区布局、集合过滤/管理、任务空状态；不改契约、侧栏或其他页面 | 独立草稿 PR；用户验收后再推进 F2-02 |
 | F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
@@ -57,6 +58,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F2-01 · GPT Chat · L2 认领
+- 用户确认非小窝收尾设计：先学习计划主任务区+右侧纵向集合管理，窄屏弹层；随后专注及个人信息、成就、全站收尾。核对 main@3b829e8、账簿 blob 1d87800、开放 #12 无文件重叠。仅改计划模块和既有验收文档；不合并、不发布生产，不改 API。现有集合接口无重命名，待后端确认，不模拟持久化功能。
 
 ### 2026-12-07 · F1-02-RELEASE · GPT Chat · Pages 发布成功
 - 用户授权保留原侧栏且合并发布。1661ca2 → 727d594 → main@3b829e8，[PR #15](https://github.com/jisoonei/StudyFlow/pull/15)。仅移除侧栏新增 CSS 并更新 docs/F1-01.md；与原 main 的 18 项完整侧栏规则一致，Layout.tsx/index.css/.env.production blob 一致；隔离 Chromium 390/768/1060/1280/1440/1920 默认/hover/focus 对照 18/18 一致。保留 #11/#13/#14 其他改动，合并树无差异。Vercel build success；既有隔离测试记录保留。环境无法 clone，未执行整站浏览器及独立 typecheck，不宣称技术验收完成。

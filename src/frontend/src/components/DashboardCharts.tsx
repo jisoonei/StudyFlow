@@ -6,12 +6,13 @@ import {
   Pie,
   PieChart,
   ResponsiveContainer,
+  Sector,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { Award, Moon, Sun, Sunrise, Sunset, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import type { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 
 type Data = ReturnType<typeof buildDashboardAnalytics>;
@@ -61,8 +62,20 @@ export function Trend({ data }: { data: Data }) {
                 tickCount={5}
               />
               <Tooltip
-                formatter={(v) => [`${v} 分钟`, "学习"]}
-                contentStyle={{ borderRadius: 14, border: "1px solid var(--sf-chart-grid, #ece4f6)", color: "var(--sf-deep-plum)" }}
+                cursor={{ stroke: "var(--sf-lavender)", strokeDasharray: "3 3" }}
+                content={({ active, payload, label }) => {
+                  if (!active || !payload?.length || payload[0].value == null) return null;
+                  const date = String(label ?? "");
+                  const [, month, day] = date.split("-");
+                  return (
+                    <div className="sf-trend-tooltip">
+                      <span className="sf-trend-tooltip-date">
+                        {month && day ? `${Number(month)}月${Number(day)}日` : date}
+                      </span>
+                      <strong>专注 {payload[0].value} 分钟</strong>
+                    </div>
+                  );
+                }}
               />
               <Area
                 type="monotone"
@@ -72,6 +85,7 @@ export function Trend({ data }: { data: Data }) {
                 strokeWidth={3}
                 fill="url(#trend-violet)"
                 dot={{ r: 3.6, strokeWidth: 2, fill: "white" }}
+                activeDot={{ r: 6, fill: "var(--sf-rich-lavender)", stroke: "#FFFFFF", strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -88,6 +102,10 @@ export function Trend({ data }: { data: Data }) {
 export function Subjects({ data }: { data: Data }) {
   const [highlight, setHighlight] = useState<string | null>(null);
   const color = (index: number, fallback: string) => `var(--sf-subject-${index % 5}, ${fallback})`;
+  const activeIndex = data.subjects.findIndex((g) => g.key === highlight);
+  const activeSubject = activeIndex >= 0 ? data.subjects[activeIndex] : undefined;
+  const displayName = (g: Data["subjects"][number]) =>
+    g.key === "task-unclassified" ? "未分类学习" : g.name;
   return (
     <section className="sf-card">
       <div className="sf-heading">
@@ -103,24 +121,51 @@ export function Subjects({ data }: { data: Data }) {
                   data={data.subjects}
                   dataKey="minutes"
                   innerRadius="70%"
-                  outerRadius="96%"
+                  outerRadius="94%"
+                  activeIndex={activeIndex}
+                  activeShape={(raw: unknown) => {
+                    const sector = raw as ComponentProps<typeof Sector>;
+                    return (
+                      <Sector
+                        {...sector}
+                        outerRadius={(sector.outerRadius ?? 0) + 3}
+                        className="sf-subject-active"
+                      />
+                    );
+                  }}
+                  onMouseEnter={(_, index) => setHighlight(data.subjects[index]?.key ?? null)}
+                  onMouseLeave={() => setHighlight(null)}
                   startAngle={90}
                   endAngle={-270}
                   isAnimationActive={false}
                 >
                   {data.subjects.map((g, i) => (
-                    <Cell key={g.key} className="sf-subject-sector" fill={color(i, g.color)} data-subject-active={highlight === g.key} onMouseEnter={() => setHighlight(g.key)} onMouseLeave={() => setHighlight(null)} />
+                    <Cell key={g.key} className="sf-subject-sector" fill={color(i, g.color)} />
                   ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
             <span>
-              <b>{data.weekMinutes}</b>分钟
+              <b>{activeSubject?.minutes ?? data.weekMinutes}</b>分钟
+              {activeSubject && (
+                <small className="sf-donut-center-name" title={displayName(activeSubject)}>
+                  {displayName(activeSubject)}
+                </small>
+              )}
             </span>
           </div>
           <ul>
             {data.subjects.map((g, i) => (
-              <li key={g.key} data-subject-active={highlight === g.key} onMouseEnter={() => setHighlight(g.key)} onMouseLeave={() => setHighlight(null)}>
+              <li
+                key={g.key}
+                tabIndex={0}
+                aria-label={`${displayName(g)}，${g.minutes} 分钟，${Math.round(g.share * 100)}%`}
+                data-subject-active={highlight === g.key}
+                onMouseEnter={() => setHighlight(g.key)}
+                onMouseLeave={() => setHighlight(null)}
+                onFocus={() => setHighlight(g.key)}
+                onBlur={() => setHighlight(null)}
+              >
                 <i style={{ backgroundColor: color(i, g.color) }} />
                 <span>
                   <span className="md:hidden">{g.name}</span>

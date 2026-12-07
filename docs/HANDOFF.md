@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@e68c9a1（←feature/backend@abe89f8） | models、3 个迁移、requirements、test_mysql_compat、ci.yml | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真实 MySQL 迁移往返、容器+MySQL 启动、pytest 36、前端构建）；未合并、未部署 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
-| F1-01 | 待验收 / Codex | feat/f1-mobile-home@a03be90 → main@d3a225d | 学习面板、独立小窝、头像直编与手机更多 | [草稿 #9](https://github.com/jisoonei/StudyFlow/pull/9) · [预览](https://feat-f1-mobile-home.studyflow-bpt.pages.dev/?books=4&v=a03be90) · 未合并 |
+| F1-01 | 进行中 / Codex（开发），ChatGPT（授权发布） | feat/f1-mobile-home@a03be90 → main@d3a225d | 学习面板、独立小窝、头像直编与手机更多；仅合并发布 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) · 用户已授权正式发布，#6/#8 不动；待生产验证 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -48,6 +48,13 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 北京时间 · F1-01 · ChatGPT · 授权发布登记
+
+- 用户明确请求将 PR #9 发布正式站；接续仅负责发布，不接管 Codex 开发或 Trae 任务。
+- 核对交接簿 548a0aa、main d3a225d、#9 a03be90（领先 2、落后 0）、#6 3cfecd2、#8 e68c9a1 / feature/backend abe89f8。#6 仅改 client.ts，与 #9 无文件重叠；生产 Mock 配置未变。
+- #9 Pages 检查成功，Workers 既有失败；沿用 Codex 对同一提交的本地数据/类型/构建/浏览器验证。当前环境无法克隆重跑测试，真实接口与真机未测；#6 暂缓，仍不得将 Mock 验证视为真实联调。
+- 拟将 #9 转 ready 后普通 merge（保留历史，预期合并树与已测头一致），记录恢复点 d3a225d，验证 Pages；无代码、契约或生产配置额外修改。
 
 ### 2026-12-07 14:55 北京时间 · F1-01 · Codex · 返修待验收
 

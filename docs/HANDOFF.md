@@ -8,14 +8,11 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F1-02-RELEASE | 进行中 / GPT Chat | ui/sidebar-preserve-release ← ui/desktop-layout-legend@1661ca2；main@3ce90c9 | 仅还原侧栏 CSS，保留 #11/#13/#14 其他改动；用户授权验证后合并发布 | 独立 PR；先验证，不发布中间版本 |
-| F1-02-LAYOUT | 待整站复测 / GPT Chat | ui/desktop-layout-legend@1661ca2 ← ui/footprints-tooltip-fix@ffdea09 | 桌面公共容器、科目图例、docs/F1-01.md；[草稿 #14](https://github.com/jisoonei/StudyFlow/pull/14) | Vercel success；隔离 Chromium 35/35；真实整站截图、build/typecheck 待测；未合并 |
-| F1-02-TIP | 用户已验收（整站技术复测未执行） / GPT Chat | ui/footprints-tooltip-fix@ffdea09 ← ui/dashboard-phase1@9b1d6e1 | 仅热力图 Tooltip；独立 [草稿 #13](https://github.com/jisoonei/StudyFlow/pull/13) | 隔离 Chromium 42/42，Vercel success；整站、类型检查待测；未合并 |
-| F1-02-S1 | 待验收 / GPT Work | ui/dashboard-phase1@9b1d6e1 ← main@3ce90c9 | 保留原色、桌面入口与小窝样式、六张白卡悬浮细边 | [草稿 #11](https://github.com/jisoonei/StudyFlow/pull/11) · [独立预览](https://ui-dashboard-phase1.studyflow-bpt.pages.dev/?v=9b1d6e1) |
+| F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
 | DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
-- main@3ce90c9：正式发布路径为 Pages；生产配置仍为 Mock。PR #6（时长字段）已合并，Mock 未关闭；固定预览及设计分支保留。不要用旧分支覆盖网页。
+- main@3b829e8：#15 单次整合发布，合并树与 727d594 完全相同；侧栏锁定原 3ce90c9。Pages 发布成功，Vercel success；生产仍为 Mock，未更改 .env.production。#11 自动关闭并合入，#13/#14 提交已纳入 #15，中间 PR 关闭但保留分支。回退点 3ce90c9（用 revert #15 合并提交，不强推）。
 - feature/backend@fd6131d：B1、B2-01 接口修复、Alembic 建表（#7）、MySQL 兼容（#8）均已合入；pytest 36 passed。合并后回归：空库 upgrade→downgrade→upgrade 至 c3d6e9f12a45，真实 HTTP 冒烟全通过（含 clientId 幂等、duration 25 同步 actualMinutes、legacy minutes 422、账户隔离）。未部署。
 - 未登记不代表没有工作。首次接入还需核对相关未合并 PR、远端分支及本地未提交/未推送内容。完成/撤销后移出表并记结项，未闭环依赖留行。版本状态仅为最近核验快照。
 
@@ -60,6 +57,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-RELEASE · GPT Chat · Pages 发布成功
+- 用户授权保留原侧栏且合并发布。1661ca2 → 727d594 → main@3b829e8，[PR #15](https://github.com/jisoonei/StudyFlow/pull/15)。仅移除侧栏新增 CSS 并更新 docs/F1-01.md；与原 main 的 18 项完整侧栏规则一致，Layout.tsx/index.css/.env.production blob 一致；隔离 Chromium 390/768/1060/1280/1440/1920 默认/hover/focus 对照 18/18 一致。保留 #11/#13/#14 其他改动，合并树无差异。Vercel build success；既有隔离测试记录保留。环境无法 clone，未执行整站浏览器及独立 typecheck，不宣称技术验收完成。
+- Cloudflare Pages：Pages 发布成功（[检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)）。#13/#14 已由 #15 整合、关闭中间 PR，不删除分支；#11 自动合入。回退点 3ce90c9，revert #15 merge；正式域交互尚待用户/Trae 核验。
 
 ### 2026-12-07 · F1-02-RELEASE · GPT Chat · 认领
 - 用户批准以现行 main@3ce90c9 为侧栏锁定基线，基于 #14@1661ca2 局部去除 #11 新增侧栏规则；保留其他修改。核对 #11@9b1d6e1、#13@ffdea09、#14 与账簿 blob d0c3ef8。用户授权必要验证后合并 main 并发布；避免将带侧栏改动的中间版本先发生产。

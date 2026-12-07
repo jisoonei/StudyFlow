@@ -16,8 +16,8 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    username: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    username: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
@@ -26,8 +26,8 @@ class Subject(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    color: Mapped[str] = mapped_column(String, nullable=False, default="#FFB7C5")
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    color: Mapped[str] = mapped_column(String(20), nullable=False, default="#FFB7C5")
     daily_goal: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
@@ -45,11 +45,11 @@ class StudySession(Base):
     # subject_id 为空 = 专注记录（不绑科目）
     subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     task_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    title: Mapped[str | None] = mapped_column(String, nullable=True)  # 标题快照，任务删除后历史仍可读
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)  # 标题快照，任务删除后历史仍可读
     duration: Mapped[int] = mapped_column(Integer, nullable=False)  # 分钟
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     timestamp: Mapped[int] = mapped_column(Integer, nullable=False)  # 毫秒时间戳（= occurredAt）
-    client_id: Mapped[str | None] = mapped_column(String, index=True, nullable=True)
+    client_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     deleted_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 软删除墓碑
     updated_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 修正时长时间
     created_at: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 服务端入库时间
@@ -68,9 +68,9 @@ class Profile(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    signature: Mapped[str | None] = mapped_column(String, nullable=True)  # 个性签名
-    avatar: Mapped[str | None] = mapped_column(String, nullable=True)  # 头像（emoji）
+    name: Mapped[str] = mapped_column(String(50), nullable=False)
+    signature: Mapped[str | None] = mapped_column(String(255), nullable=True)  # 个性签名
+    avatar: Mapped[str | None] = mapped_column(String(16), nullable=True)  # 头像（emoji）
 
 
 class Collection(Base):
@@ -80,7 +80,7 @@ class Collection(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    name: Mapped[str] = mapped_column(String, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
@@ -96,11 +96,11 @@ class Task(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    title: Mapped[str] = mapped_column(String, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     planned_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     actual_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    status: Mapped[str] = mapped_column(String, nullable=False, default="todo")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="todo")
     collection_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
     completed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -116,8 +116,8 @@ class Reminder(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    title: Mapped[str] = mapped_column(String, nullable=False)
-    time: Mapped[str] = mapped_column(String, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    time: Mapped[str] = mapped_column(String(5), nullable=False)
     days: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
     message: Mapped[str | None] = mapped_column(Text, nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -130,7 +130,7 @@ class ExamCountdown(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
-    name: Mapped[str] = mapped_column(String, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
     date: Mapped[int] = mapped_column(Integer, nullable=False)
 
 

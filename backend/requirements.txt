@@ -4,3 +4,4 @@ sqlalchemy>=2.0
 PyJWT>=2.8
 alembic>=1.13
 pymysql>=1.1
+cryptography>=42  # MySQL 8 默认 caching_sha2_password 认证需要

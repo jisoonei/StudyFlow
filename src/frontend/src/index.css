@@ -16,6 +16,10 @@
   --sf-rich-lavender: #8B63CC;
   --sf-starlight: #FFE08A;
   --sf-coral: #F58FA6;
+  --sf-nav-hover: rgba(244, 234, 253, 0.70);
+  --sf-tooltip-bg: var(--sf-deep-plum);
+  --sf-tooltip-accent: var(--sf-starlight);
+  --sf-tooltip-border: var(--sf-lavender);
   --sf-motion: 220ms cubic-bezier(0.22, 1, 0.36, 1);
   --sf-hover-shadow: 0 10px 24px -8px rgba(139, 99, 204, 0.16), 0 2px 6px rgba(73, 52, 95, 0.04);
   --sf-hover-shadow-strong: 0 14px 30px -8px rgba(139, 99, 204, 0.28);

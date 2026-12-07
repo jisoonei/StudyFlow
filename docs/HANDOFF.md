@@ -8,14 +8,14 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B2-01 | 待认领 | main@d3a225d、feature/backend@b90fa08 | 修改学习时长的请求体、响应和刷新逻辑 | 先用真实测试 API 复现 minutes / duration 差异，再核对历史、书桌与统计 |
+| B2-01 | 进行中 / Trae | main@d3a225d（web）、feature/backend@b90fa08（api） | client.ts 请求体、API_CONTRACT 示例、pytest | 已复现 422；修 duration 后复测 17→25 与统计；B1-6 无依赖 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
 ## 当前起点
 
 - 网页 main@c3f85ef 已接入书桌、手记与小票。生产配置仍为本地 Mock。固定预览和设计分支保留作参考。不要用旧分支覆盖网页。
-- feature/backend@040cd61 含 B1 第 1–5 项与本地测试记录。第 6–7 项和 B2 真实联调待核实。已知网页修改时长发送 minutes，服务端读取 duration。接手时复核双方最新实现。
+- feature/backend@b90fa08 含 B1 第 1–5 项与本地测试记录（33 passed）。第 6–7 项和 B2 真实联调待核实。已知网页修改时长发送 minutes，服务端读取 duration。接手时复核双方最新实现。
 - [2026-12-02 及以前的交接存档](https://github.com/jisoonei/StudyFlow/blob/040cd61b311446431fc5e4e8ad4de21a40a5a641/docs/HANDOFF.md)仅作历史依据，其中的目录分工与旧开场指令已废止。各分支最新提交和实际部署分别核实。
 
 ## 每次开工、恢复和合入
@@ -46,6 +46,15 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 10:04 北京时间 · B2-01 · Trae · 进行中
+
+- 核对：交接簿 dee8ba8；main@d3a225d、feature/backend@b90fa08。本地工作区干净，feature/backend 已快进到 b90fa08。基线差异：main 含 StudyDesk 三件提交、client.ts 仍用固定 /api；feature/backend 含 VITE_API_BASE 与 B1 全部后端，但缺 StudyDesk。两分支均有 backend/，不合并共享分支。
+- 复现（临时 SQLite + TestClient，真实路由）：同一 clientId 两次 17 分钟 → 同一 ID；PUT {"minutes":25} → 422 missing duration；PUT {"duration":25} → 200 且事件 25；GET /stats totalToday=25（未叠加任务）。
+- 认领范围：前端 client.ts 改发 {"duration": minutes}；API_CONTRACT 补请求示例；test_sessions.py 加 minutes→422 回归。数值边界暂不调整，不兼容旧字段 minutes。
+- 分支：feat/b2-01-duration-web 基于 main；feat/b2-01-duration-api 基于 feature/backend。分别提 PR，不合并、不部署。以 main 的 StudyDesk 版本为准，不覆盖新版网页。
+- 影响/回退：仅 B2-01；无数据库变更与迁移。旧假设「前端发 minutes」失效。回退点为两条分支基线 SHA。
+- 未完成：真实测试服务、双浏览器、账户 B 隔离验证待 PR 后执行。
 
 ### 2026-12-07 08:31 北京时间 · CO-001 · Codex · 已完成
 

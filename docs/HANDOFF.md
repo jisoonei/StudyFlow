@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F1-02-S1 | 进行中 / GPT Chat（用户批准一次性品牌与动效修复） | ui/dashboard-phase1@1d5b193 ← main@3ce90c9d | Dashboard 品牌十色、悬浮及图表反馈；共享组件只改展示，移动断点不变；PR #11 | 保留布局，独立预览，待用户验收 |
+| F1-02-S1 | 待验收 / GPT Chat | ui/dashboard-phase1@e0b78f7 ← main@3ce90c9d | v1.1 十色、热力/图表、220ms 悬浮与按压、侧栏；展示层五文件 | [PR #11](https://github.com/jisoonei/StudyFlow/pull/11) 草稿；Vercel success；实尺浏览器与手机回归未测，等用户验收 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2 ← main@d3a225d | client.ts；与 F1-01 无文件重叠，需验证语义及历史时长 | [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 未合并，待授权；后端接口已随 #5 合入 feature/backend |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@8903d6a（PR #9 头 a03be90） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
@@ -57,6 +57,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-07 · F1-02-S1 · 品牌恢复与微交互 · 待验收
+- 用户新指令覆盖上一轮冷紫配色和静态卡片限制。保留 7:5、5:7 布局，定义 v1.1 十色、五阶热力及图例、环图色序、薰衣草柔光、220ms hover/active、侧栏和减少动态模式；末条侧栏指令截断，按浅紫淡入处理。
+- ui/dashboard-phase1@1d5b193 → e0b78f7，[PR #11](https://github.com/jisoonei/StudyFlow/pull/11)。仅 index.css、home.css、DashboardPage.tsx、DashboardCharts.tsx、Footprints.tsx；静态核对禁用冷紫无残留，数据/导航点击处理与图表 dataKey 不变。Vercel success；1280/1440、真实交互及移动回归未测。未合并、未正式发布；回退点 1d5b193。
 
 ### 2026-12-07 · F1-02-S1 · GPT Chat · 阶段一待验收
 - main@3ce90c9d → ui/dashboard-phase1@1d5b193，草稿 [PR #11](https://github.com/jisoonei/StudyFlow/pull/11)。改 DashboardPage.tsx、DashboardCharts.tsx、home.css：桌面白底 Token、行动 7:5、计划/趋势 5:7、KPI、图标、文案；新增计划快捷入口复用原 onStartPlan，不新增接口或路由。移动旧布局及原断点保留。

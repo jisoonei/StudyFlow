@@ -221,7 +221,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, x: 20 }}
                 transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                className="bg-card rounded-2xl shadow-cat border border-border p-4 flex items-start gap-4"
+                className="bg-white rounded-2xl shadow-cat border border-border p-4 flex items-start gap-4"
                 data-ocid={`history.item.${idx + 1}`}
               >
                 <div className="mt-0.5 shrink-0 text-muted-foreground">
@@ -387,7 +387,7 @@ function CategorySummary({ storageKey, records, filtered }: {
   }
 
   return (
-    <details className="mb-4 rounded-2xl border border-border bg-card px-4 py-3">
+    <details className="mb-4 rounded-2xl border border-border bg-white px-4 py-3">
       <summary className="cursor-pointer font-bold">分类累计时长</summary>
       <div className="my-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">默认展示累计记录过两次的分类。</p>

@@ -4,13 +4,19 @@
 .sf-plan-header > div { min-width:0; }
 .sf-plan-header h1 { overflow-wrap:anywhere; }
 .sf-plan-summary-line { color:var(--dim); font-size:.875rem; margin-top:6px; }
-.sf-plan-workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; align-items:start; }
-.sf-plan-task-panel, .sf-plan-collections { min-width:0; padding:22px; border:1px solid var(--line); border-radius:20px; background:#fffefd; }
-.sf-plan-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-.sf-plan-panel-heading h2, .sf-plan-collections > h2 { font-size:1.05rem; font-weight:750; overflow-wrap:anywhere; }
-.sf-plan-panel-heading > span { color:var(--dim); font-size:.82rem; white-space:nowrap; }
-.sf-plan-collections { display:none; }
-.sf-plan-collections > h2 { margin-bottom:18px; }
+.sf-plan-workspace { display:block; min-width:0; }
+.sf-plan-task-panel { min-width:0; padding:24px; border:1px solid var(--line); border-radius:20px; background:#fff; }
+.sf-plan-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid #eae2ed; }
+.sf-plan-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex:1 1 250px; min-width:0; }
+.sf-plan-filters button { display:inline-flex; align-items:center; gap:7px; padding:9px 12px; min-height:40px; max-width:100%; border-radius:10px; font-size:.875rem; color:#756782; }
+.sf-plan-filters button svg { flex:none; }
+.sf-plan-filters button[aria-pressed=true] { background:#f4eafd; color:#734aae; font-weight:650; }
+.sf-plan-selected-filter { min-width:0; }
+.sf-plan-selected-filter span { min-width:0; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sf-plan-picker-button { min-height:40px; border-radius:12px; }
+.sf-plan-secondary { background:#fff; color:#734aae; border-color:#e2d6ed; }
+.sf-plan-secondary:hover { background:#f4eafd; color:#624587; }
+.sf-plan-start { color:#49345f; }
 .sf-plan-collection-panel { display:grid; min-width:0; gap:8px; }
 .sf-plan-collection-fixed, .sf-plan-collection-list { display:grid; gap:4px; min-width:0; }
 .sf-plan-collection-list { max-height: min(44dvh,360px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
@@ -30,8 +36,8 @@
 .sf-plan-new-collection, .sf-plan-add-task { width:100%; min-height:44px; border-radius:12px; color:#734aae; gap:8px; font-weight:650; }
 .sf-plan-new-collection { margin-top:6px; }
 .sf-plan-add-task { justify-content:flex-start; margin-top:16px; border-style:dashed; }
-.sf-plan-task-list { display:grid; gap:10px; min-width:0; }
-.sf-plan-task-row { background:oklch(var(--card)); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+.sf-plan-task-list { display:grid; gap:0; min-width:0; }
+.sf-plan-task-row { background:#fff; border:0; border-bottom:1px solid #eae2ed; border-radius:0; padding:18px 4px; min-width:0; }
 .sf-plan-task-main { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
 .sf-plan-task-main > div:first-child { flex:1 1 140px; min-width:0; }
 .sf-plan-task-actions { display:flex; align-items:center; gap:6px; flex:none; }
@@ -45,7 +51,6 @@
 .sf-plan-empty span { color:var(--dim); font-size:.875rem; }
 .sf-plan-running-link { display:flex; gap:6px; align-items:center; width:100%; text-align:left; border-radius:10px; color:#734aae; background:#f4eafd; padding:10px; margin-bottom:12px; overflow-wrap:anywhere; }
 .sf-plan-running-link svg { flex:none; }
-@media (min-width:1061px) { .sf-plan-workspace { grid-template-columns:minmax(0,1fr) minmax(230px,28%); } .sf-plan-collections { display:block; } .sf-plan-header .sf-plan-picker-button { display:none; } }
-@media (max-width:767px) { .sf-plan-header { margin-bottom:20px; } .sf-plan-task-panel { padding:14px; } .sf-plan-task-row { padding:12px; } .sf-plan-workspace { gap:16px; } .sf-plan-header .sf-plan-picker-button { flex:none; min-height:44px; } }
-@media (hover:hover) and (pointer:fine) { .sf-plan-collection-row:hover, .sf-plan-more:hover, .sf-plan-collection-heading:hover { background:#f4eafd; } }
+@media (max-width:767px) { .sf-plan-header { margin-bottom:20px; } .sf-plan-task-panel { padding:14px; } .sf-plan-task-row { padding:14px 0; } .sf-plan-picker-button { flex:none; min-height:44px; } .sf-plan-filters { flex-basis:100%; } .sf-plan-filters button { min-height:44px; } }
+@media (hover:hover) and (pointer:fine) { .sf-plan-collection-row:hover, .sf-plan-more:hover, .sf-plan-collection-heading:hover, .sf-plan-filters button:hover { background:#f4eafd; } }
 .sf-plan-collection-panel button:focus-visible, .sf-plan-page button:focus-visible { outline:2px solid #7044ab; outline-offset:2px; }

@@ -393,7 +393,7 @@ export default function FocusPage() {
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border bg-card shadow-cat px-5 py-8 flex flex-col items-center"
+          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border bg-white shadow-cat px-5 py-8 flex flex-col items-center"
         >
           <div className="flex items-center gap-2 mb-3 text-base font-bold text-foreground">
             {MODE_CONFIG[timer.mode].icon}
@@ -408,7 +408,7 @@ export default function FocusPage() {
             style={{ background: timer.targetSec
               ? `conic-gradient(#bd77a2 ${Math.min(1, runningElapsed / timer.targetSec) * 360}deg, #eee4f1 0)`
               : "linear-gradient(135deg, #dec9e5, #f1d6cb)" }}>
-            <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-card">
+            <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white">
               <span className="text-xs text-muted-foreground mb-1">
                 {timer.resumedAt === null ? "已暂停" : timer.targetSec ? "剩余时间" : "已专注"}
               </span>
@@ -462,7 +462,7 @@ export default function FocusPage() {
                     "rounded-2xl border p-4 text-left transition-all",
                     selected
                       ? "border-primary bg-primary/10"
-                      : "border-border bg-card hover:bg-sidebar-accent",
+                      : "border-border bg-white hover:bg-sidebar-accent",
                   )}
                 >
                   <div className="text-primary mb-2">{cfg.icon}</div>
@@ -478,7 +478,7 @@ export default function FocusPage() {
           </div>
 
           {/* 时长 */}
-          <div className="bg-card rounded-3xl border border-border p-5 mb-4">
+          <div className="bg-white rounded-3xl border border-border p-5 mb-4">
             <p className="section-title mb-3">专注时长</p>
             <div className="flex flex-wrap gap-2">
               {DURATION_PRESETS.map((m) => (
@@ -517,7 +517,7 @@ export default function FocusPage() {
           </div>
 
           {/* 描述 */}
-          <div className="bg-card rounded-3xl border border-border p-5 mb-6">
+          <div className="bg-white rounded-3xl border border-border p-5 mb-6">
             <Label className="text-sm font-bold text-foreground mb-2 block">
               专注描述（可选）
             </Label>

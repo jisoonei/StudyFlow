@@ -82,7 +82,7 @@ export default function RemindersPage() {
       </header>
 
       {/* Add reminder form */}
-      <section className="reminder-editor bg-card border border-border mb-7 space-y-6">
+      <section className="reminder-editor bg-white border border-border mb-7 space-y-6">
         <p className="section-title">✨ 新建提醒</p>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -167,7 +167,7 @@ export default function RemindersPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="bg-card rounded-3xl border border-border p-10 text-center"
+              className="bg-white rounded-3xl border border-border p-10 text-center"
               data-ocid="reminders.empty_state"
             >
               <p className="text-5xl mb-3">😺</p>
@@ -187,7 +187,7 @@ export default function RemindersPage() {
               transition={{ type: "spring", stiffness: 300, damping: 22 }}
               whileHover={{ y: -1 }}
               data-ocid={`reminders.item.${i + 1}`}
-              className={`bg-card rounded-2xl border p-4 flex items-start gap-3 transition-opacity ${
+              className={`bg-white rounded-2xl border p-4 flex items-start gap-3 transition-opacity ${
                 r.enabled ? "border-border" : "border-border opacity-50"
               }`}
             >

@@ -319,7 +319,7 @@ export default function PlanPage() {
           </div>
         </>
       )}
-      <Button type="button" variant="outline" className="sf-plan-new-collection" data-ocid="plan.open_collection_modal_button" onClick={() => openCollection()}>
+      <Button type="button" variant="outline" className="sf-plan-new-collection sf-plan-secondary" data-ocid="plan.open_collection_modal_button" onClick={() => openCollection()}>
         <FolderPlus size={18} /> 新建集合
       </Button>
     </div>
@@ -329,16 +329,14 @@ export default function PlanPage() {
     <div className="sf-page-container sf-plan-page max-md:p-6 w-full" data-ocid="plan.page">
       <header className="sf-plan-header">
         <div>
-          <h1 className="page-title">{filter === ALL_TASKS ? "我的待办" : filterName}</h1>
+          <h1 className="page-title">我的待办</h1>
           <p className="sf-plan-summary-line">{isLoading ? "正在整理任务…" : `${visibleTasks.length} 项待办 · 预计学习 ${visibleTasks.reduce((n, t) => n + t.plannedMinutes, 0)} 分钟`}</p>
         </div>
-        <Button variant="outline" type="button" className="sf-plan-picker-button" onClick={() => setPickerOpen(true)} aria-label="选择与管理集合">
-          <Folder size={18} /> 集合 <ChevronDown size={14} />
-        </Button>
+ 
       </header>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="rounded-3xl max-w-sm">
+        <DialogContent className="rounded-3xl max-w-sm bg-white max-h-[85dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>我的集合</DialogTitle></DialogHeader>
           {collectionPanel}
         </DialogContent>
@@ -479,8 +477,21 @@ export default function PlanPage() {
 
       <div className="sf-plan-workspace">
         <section className="sf-plan-task-panel" aria-label="待办任务">
-          <div className="sf-plan-panel-heading">
-            <h2>待办任务</h2><span>{visibleTasks.length} 项</span>
+          <div className="sf-plan-toolbar">
+            <div className="sf-plan-filters" aria-label="任务范围">
+              <button type="button" aria-pressed={filter === ALL_TASKS} onClick={() => chooseCollection(ALL_TASKS)}>
+                <Layers size={17} /> 全部待办
+              </button>
+              <button type="button" aria-pressed={filter === UNGROUPED} onClick={() => chooseCollection(UNGROUPED)}>
+                <Inbox size={17} /> 未分组
+              </button>
+              {selected && <button type="button" aria-pressed="true" className="sf-plan-selected-filter" onClick={() => setPickerOpen(true)}>
+                <Folder size={17} /><span title={filterName}>{filterName}</span><ChevronDown size={14} />
+              </button>}
+            </div>
+            <Button variant="outline" type="button" className="sf-plan-picker-button sf-plan-secondary" onClick={() => setPickerOpen(true)} aria-label="选择与管理集合">
+              <Folder size={18} /> 我的集合 <ChevronDown size={14} />
+            </Button>
           </div>
           {hiddenRunningTask && <button type="button" className="sf-plan-running-link" onClick={() => chooseCollection(String(runningTask.collectionId ?? UNGROUPED))}>
             <Clock3 size={16} /> 正在计时：{runningTask.title} · 返回任务 <ChevronRight size={16} />
@@ -510,14 +521,10 @@ export default function PlanPage() {
               </AnimatePresence>
             </ul>
           )}
-          <Button type="button" variant="outline" className="sf-plan-add-task" data-ocid="plan.open_task_modal_button" onClick={openTask} disabled={collectionsQuery.isLoading || isLoading}>
+          <Button type="button" variant="outline" className="sf-plan-add-task sf-plan-secondary" data-ocid="plan.open_task_modal_button" onClick={openTask} disabled={collectionsQuery.isLoading || isLoading}>
             <Plus size={20} /> 新建任务
           </Button>
         </section>
-        <aside className="sf-plan-collections" aria-label="我的集合">
-          <h2>我的集合</h2>
-          {collectionPanel}
-        </aside>
       </div>
     </div>
   );
@@ -570,7 +577,7 @@ function TaskCard({
         </div>
         <div className="sf-plan-task-actions">
           {!timer && (
-            <Button size="sm" className="rounded-xl bg-primary text-primary-foreground font-bold" onClick={onStart}>
+            <Button size="sm" className="sf-plan-start rounded-xl bg-primary text-primary-foreground font-bold" onClick={onStart}>
               <Play className="w-4 h-4 mr-1" /> 开始
             </Button>
           )}

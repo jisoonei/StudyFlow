@@ -8,6 +8,9 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
+| B2-INT-01 | 进行中 / Trae | feature/backend@abe89f8；隔离测试环境 | 真实后端 + PR #6 前端修复（feature/backend 已含同等 client.ts 修复与 VITE_API_BASE） | 验证登录、计时、任务关联、时长修改、删除、重复请求、统计一致性、双浏览器、账户隔离；发现问题在独立分支修复并提 PR，不改 main |
+| B5-PREP-01 | 进行中 / Trae | feature/backend@abe89f8 | MySQL 方言与 Alembic 离线校验、生产启动序列预检 | 本机无 Docker/MySQL；先完成可执行部分，真实 MySQL/容器列为阻塞并给方案 |
+| CI-WK-01 | 进行中 / Trae | 只读调查 | Workers Builds 失败原因与正式部署影响 | 不修改生产配置，仅记录结论与建议 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
 | F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
 
@@ -47,6 +50,13 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 11:36 北京时间 · 第二批开工 · Trae · 进行中
+
+- 核对交接簿 63d5f78、feature/backend@abe89f8、origin/main@d3a225d。PR #2 已关、PR #6 open。PR #6 相对 main 实际仅改 client.ts；feature/backend 已含 duration 修复及 VITE_API_BASE，联调直接复用。
+- 本批三条工作线：B2-INT-01 真实接口联调（隔离 SQLite + 前端真实模式）、B5-PREP-01 MySQL/Alembic/启动预检、CI-WK-01 Workers 调查。
+- 环境：Python 3.14、Node 25.6；无 Docker、无 MySQL 服务、无 pnpm。MySQL 先做方言与迁移离线校验、启动序列模拟；真实 MySQL/容器为阻塞项，方案另行汇报。
+- 隔离环境文件放临时目录，不写入业务库；不改 main、不部署。每完成一个模块提交并追加记录。
 
 ### 2026-12-07 11:19 北京时间 · 授权合入 · Trae · 已完成
 

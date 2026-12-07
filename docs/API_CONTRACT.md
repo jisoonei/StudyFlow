@@ -171,7 +171,10 @@
 
 ### `PUT /api/v1/sessions/{id}/duration`
 
-修正时长：更新 duration、记录 `updatedAt`；若事件关联任务，同步任务 `actualMinutes`。实现状态：✅ 已实现（响应为更新后的事件对象；已删除事件返回 404）。
+请求：`{ "duration": int(分钟) }`（字段名必须是 `duration`，不接受 `minutes`）
+响应：更新后的事件对象；已删除事件返回 404
+
+修正时长：更新 duration、记录 `updatedAt`；若事件关联任务，同步任务 `actualMinutes`。实现状态：✅ 已实现。
 
 ---
 

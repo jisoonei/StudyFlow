@@ -133,6 +133,22 @@ def test_update_duration_syncs_task_actual_minutes(client, user):
     assert task["actualMinutes"] == 40
 
 
+def test_update_duration_rejects_legacy_minutes_field(client, user):
+    """B2-01 回归：前端旧实现发送 minutes 时应 422，原值保持不变。"""
+    headers, _ = user
+    session_id = _create_session(client, headers, duration=17).json()
+
+    r = client.put(
+        f"/api/v1/sessions/{session_id}/duration",
+        json={"minutes": 25},
+        headers=headers,
+    )
+    assert r.status_code == 422
+
+    session = next(s for s in _list_sessions(client, headers) if s["id"] == session_id)
+    assert session["duration"] == 17
+
+
 def test_update_duration_of_deleted_session_returns_404(client, user):
     headers, _ = user
     session_id = _create_session(client, headers, duration=30).json()

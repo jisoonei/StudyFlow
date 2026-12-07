@@ -105,7 +105,7 @@ const httpApi: Api = {
   updateSessionDuration: (sessionId, minutes) =>
     request<void>(`/sessions/${sessionId}/duration`, {
       method: "PUT",
-      body: JSON.stringify({ minutes }),
+      body: JSON.stringify({ duration: minutes }),
     }),
 
   // 旧接口

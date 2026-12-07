@@ -8,16 +8,15 @@
 
 | 编号 | 状态 / 执行者 | 目标分支与起点 | 写入范围 / 依赖 | 影响与下一步 |
 |---|---|---|---|---|
-| B2-01 | 待验收 / Trae | feat/b2-01-duration-web@3cfecd2（←main）、feat/b2-01-duration-api@c823426（←feature/backend） | client.ts、API_CONTRACT、test_sessions | PR #5 的 pytest/typecheck/build 通过；#6 无 Actions CI（main 缺 workflow）；双浏览器未测 |
+| B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
 | F1-01 | 中断 / Codex（待接续） | main@d3a225d；feat/f1-mobile-home 未见于远端 | 首页快捷区、导航、历史与我的、预览样例、A1 配图 | 远端无该分支，中断内容未推送；恢复点 d3a225d，待定是否重建 |
-| B1-06 | 待验收 / Trae | feature/b1-06-alembic-only@8e1cc95（←feature/backend@b90fa08） | backend/app/main.py、backend/tests/conftest.py、docs/DEPLOY.md | [PR #7](https://github.com/jisoonei/StudyFlow/pull/7) push 与 PR 两轮 CI 全绿；未合并、未部署；与 B2-01 无文件重叠 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
 ## 当前起点
 
-- 网页 main@c3f85ef 已接入书桌、手记与小票。生产配置仍为本地 Mock。固定预览和设计分支保留作参考。不要用旧分支覆盖网页。
-- feature/backend@b90fa08 含 B1 第 1–5 项与本地测试记录（33 passed）。第 6 项（Alembic 唯一建表）已在 PR #7 待验收；B2 真实联调待核实。已知网页修改时长发送 minutes，服务端读取 duration（PR #5/#6 处理中）。接手时复核双方最新实现。
+- 网页 main@d3a225d 已接入书桌、手记与小票。生产配置仍为本地 Mock。固定预览和设计分支保留作参考。不要用旧分支覆盖网页。B2-01 网页 PR #6 暂缓，未合入 main。
+- feature/backend@abe89f8 已合入 B1 全部 7 项与 B2-01 接口修复，合并后 pytest 34 passed、CI 全绿。建表只走 Alembic（PR #7）。main 未改动、未部署；B2 真实联调待 PR #6 授权后再做。接手时复核双方最新实现。
 - [2026-12-02 及以前的交接存档](https://github.com/jisoonei/StudyFlow/blob/040cd61b311446431fc5e4e8ad4de21a40a5a641/docs/HANDOFF.md)仅作历史依据，其中的目录分工与旧开场指令已废止。各分支最新提交和实际部署分别核实。
 
 ## 每次开工、恢复和合入
@@ -48,6 +47,16 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 11:19 北京时间 · 授权合入 · Trae · 已完成
+
+- 核对交接簿 e11afc8。按用户明确授权执行：验收并合入 PR #5、#7，关闭 PR #2；PR #6 与 B5 部署暂缓；main 未改、未部署。
+- PR #5（B2-01 接口）验收：diff 仅 test_sessions.py、API_CONTRACT.md、client.ts；在 c823426 上本地 pytest 34 passed；CI 后端 pytest、前端 typecheck+build success（Workers Builds 失败为既有配置问题）。draft 转 ready 后 merge，merge commit 106679e → feature/backend。
+- PR #7（B1-06）验收：迁移链 upgrade→downgrade→upgrade 通过，import app 不建表，pytest 33 passed，CI success。merge commit abe89f8 → feature/backend。
+- 合并后 feature/backend@abe89f8 全量回归：本地 pytest 34 passed；空库迁移往返再次通过；push CI 47741197590、PR CI 47741202280 均 success。
+- PR #2 已关闭（state=closed、未合并），feature/backend 分支保留；main 仍 d3a225d。
+- PR #6 暂缓；B5 正式部署暂缓。未测：真实 MySQL、生产容器启动、Pages 预览。
+- 后续：PR #6 待授权（涉及 main 与自动发布）；F1-01 待接续；B2 真实联调待 #6 合入后执行。
 
 ### 2026-12-07 10:49 北京时间 · B1-06 · Trae · 待验收
 

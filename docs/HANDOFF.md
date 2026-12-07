@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | B5-PREP-01 | 待验收 / Trae | feature/b5-mysql-compat@e68c9a1（←feature/backend@abe89f8） | models、3 个迁移、requirements、test_mysql_compat、ci.yml | [PR #8](https://github.com/jisoonei/StudyFlow/pull/8) 4 jobs 全绿（真实 MySQL 迁移往返、容器+MySQL 启动、pytest 36、前端构建）；未合并、未部署 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2（←main@d3a225d） | client.ts | 网页 [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 暂缓合入 main，待授权；合入会触发 Pages/Workers 发布。接口部分已随 PR #5 合入 feature/backend |
-| F1-01 | 进行中 / Codex | main@d3a225d → feat/f1-mobile-home | 学习面板 V1、独立小窝、导航、统计与测试、任务缓存、隔离样例、A1 | 已恢复本地草稿，按新版设计替换首页，独立预览后验收 |
+| F1-01 | 待验收 / Codex | feat/f1-mobile-home@0118bb6 → main@d3a225d | 学习面板 V1、独立小窝、导航、统计、任务缓存、隔离样例与 A1 | [草稿 #9](https://github.com/jisoonei/StudyFlow/pull/9) · [四本预览](https://feat-f1-mobile-home.studyflow-bpt.pages.dev/?books=4) · 等待用户验收，未合入 |
 
 未登记不代表没人工作。首次接入还要检查未合并 PR、远端分支和本地未推送工作。任务状态用进行中、暂停、待适配、待验收、已完成或已撤销。完成或撤销时同步追加结项记录后移出表，未闭环依赖单独留行。
 
@@ -48,6 +48,15 @@
 ~~~
 
 ## 时间线
+
+### 2026-12-07 14:49 北京时间 · F1-01 · Codex · 待验收
+
+- 核对交接簿 44bcfd0、main d3a225d、feature/backend abe89f8。工作线 feat/f1-mobile-home@0118bb6 已推送，远端树与测试树一致，工作区干净。[草稿 #9](https://github.com/jisoonei/StudyFlow/pull/9) 未合并。#6/#8 未改。
+- 旧首页内嵌书桌方案已替换。DashboardPage 四卡六模块，Layout 手机首页/计划/专注/历史/小窝，头像进入我的。保留 StudyDesk 取书、票根与本地签收。两幅 A1 及验收说明见 docs/F1-01.md。
+- dashboardAnalytics 从有效事件按北京时间计算本周与近七天。useCompleteTask 追加 sessions 刷新。暂含延续待办，时段按完成笔数。历史不限三个月。分页前须更新聚合。无 API、迁移或生产配置变化。
+- pnpm 9 typecheck、build、数据测试通过。Chromium 320/375/390/430/768/1280、长文本与 125% 字体、0/1/4/7 本、取书、签收刷新、日历返回、计时恢复与 45→46→70→45 通过。已修正提示遮挡。两个浏览器上下文仅测 Mock。
+- [Pages 样例](https://feat-f1-mobile-home.studyflow-bpt.pages.dev/?books=4) HTTP 200。390 触屏模拟读到四卡、四本及水獭图，入口和 JS/CSS、两幅 A1 与递书图逐字节一致。未验真机、微信、真实账户、合并结果与生产。
+- 恢复点 0118bb6，基线 d3a225d，无待推送业务改动。用户验收后再议合入，届时先复核 #6、目标和共享簿，复测历史修改与时长统计。
 
 ### 2026-12-07 14:42 北京时间 · F1-01 · Codex · 恢复
 

@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| F1-02-S1 | 进行中 / GPT Chat | ui/dashboard-phase1 ← main@3ce90c9d | 桌面 Dashboard 视觉 Token、首屏、图标、文案；仅展示层，不改 API/路由/移动断点；F1-01 待验收的布局保留 | 独立分支、阶段一预览及验收；不合并 main，不做阶段二 |
 | B2-01-web | 暂缓 / Trae | feat/b2-01-duration-web@3cfecd2 ← main@d3a225d | client.ts；与 F1-01 无文件重叠，需验证语义及历史时长 | [PR #6](https://github.com/jisoonei/StudyFlow/pull/6) 未合并，待授权；后端接口已随 #5 合入 feature/backend |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@8903d6a（PR #9 头 a03be90） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 

@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
+import { getAccountEpoch } from "../lib/account";
 import {
   daysLeft,
   loadCountdowns,
@@ -79,7 +80,7 @@ const DURATION_PRESETS = [25, 45, 60];
 const MAX_DURATION = 180;
 const clampDuration = (value: number) => Math.max(1, Math.min(MAX_DURATION, Math.round(value)));
 
-// ---- 专注计时器（模块级：切页不丢失） ----
+// ---- 专注计时器（模块级：切页不丢失，账号切换即失效） ----
 interface FocusTimer {
   mode: FocusMode;
   description: string;
@@ -89,6 +90,21 @@ interface FocusTimer {
   clientId?: string; // 幂等键：重试保存时复用，避免重复记录
 }
 let focusStore: FocusTimer | null = null;
+let focusStoreEpoch = -1;
+
+function currentFocus(): FocusTimer | null {
+  const epoch = getAccountEpoch();
+  if (focusStoreEpoch !== epoch) {
+    focusStoreEpoch = epoch;
+    focusStore = null;
+  }
+  return focusStore;
+}
+
+function saveFocus(timer: FocusTimer | null) {
+  focusStore = timer;
+  focusStoreEpoch = getAccountEpoch();
+}
 
 function playChime() {
   try {
@@ -136,7 +152,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     setTargetMin(next);
   };
 
-  const [timer, setTimer] = useState<FocusTimer | null>(focusStore);
+  const [timer, setTimer] = useState<FocusTimer | null>(() => currentFocus());
   const [, forceTick] = useState(0);
   const [askRecord, setAskRecord] = useState<AskRecord | null>(null);
 
@@ -148,7 +164,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [allExams, setAllExams] = useState(false);
   const examViewport = useCompactDialogViewport(cdOpen);
-  useEffect(()=>{if(!reminderLaunch||focusStore||askRecord)return;if(reminderLaunch.kind==="focus"){setMode(reminderLaunch.mode);setTargetMin(reminderLaunch.minutes);if(reminderLaunch.minutes!==null)setLastDuration(reminderLaunch.minutes);setDescription(reminderLaunch.description);}else setAllExams(true);},[reminderLaunch]);
+  useEffect(()=>{if(!reminderLaunch||currentFocus()||askRecord)return;if(reminderLaunch.kind==="focus"){setMode(reminderLaunch.mode);setTargetMin(reminderLaunch.minutes);if(reminderLaunch.minutes!==null)setLastDuration(reminderLaunch.minutes);setDescription(reminderLaunch.description);}else setAllExams(true);},[reminderLaunch]);
   useEffect(()=>{if(reminderLaunch?.kind==="exam"&&allExams){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-exam-"+reminderLaunch.examId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderLaunch,allExams]);
 
   const persistCountdowns = (list: ExamCountdown[]) => {
@@ -169,7 +185,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     if (!timer || timer.resumedAt === null) return;
     const iv = setInterval(() => {
       forceTick((n) => n + 1);
-      const f = focusStore;
+      const f = currentFocus();
       if (
         f &&
         f.targetSec !== null &&
@@ -183,38 +199,37 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   }, [timer]);
 
   const startFocus = () => {
-    if (focusStore) return;
+    if (currentFocus()) return;
     if (!claimTimer("focus")) {
       toast.error("已有进行中的计时，请先结束它");
       return;
     }
-    focusStore = {
+    saveFocus({
       mode,
       description: description.trim(),
       targetSec: targetMin ? targetMin * 60 : null,
       accumulatedSec: 0,
       resumedAt: Date.now(),
-    };
-    setTimer(focusStore);
+    });
+    setTimer(currentFocus());
   };
 
   const pauseFocus = () => {
-    if (!focusStore || focusStore.resumedAt === null) return;
-    focusStore = {
-      ...focusStore,
-      accumulatedSec: elapsedOf(
-        focusStore.accumulatedSec,
-        focusStore.resumedAt,
-      ),
+    const f = currentFocus();
+    if (!f || f.resumedAt === null) return;
+    saveFocus({
+      ...f,
+      accumulatedSec: elapsedOf(f.accumulatedSec, f.resumedAt),
       resumedAt: null,
-    };
-    setTimer(focusStore);
+    });
+    setTimer(currentFocus());
   };
 
   const resumeFocus = () => {
-    if (!focusStore || focusStore.resumedAt !== null) return;
-    focusStore = { ...focusStore, resumedAt: Date.now() };
-    setTimer(focusStore);
+    const f = currentFocus();
+    if (!f || f.resumedAt !== null) return;
+    saveFocus({ ...f, resumedAt: Date.now() });
+    setTimer(currentFocus());
   };
 
   const recordFocus = async (
@@ -238,22 +253,22 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       toast.success(`已记录 ${minutes} 分钟专注`);
     } catch {
       // 保存失败不丢时长：恢复为暂停中的草稿，复用同一 clientId 重试
-      focusStore = {
+      saveFocus({
         mode: recMode,
         description: recDescription,
         targetSec: null,
         accumulatedSec: seconds,
         resumedAt: null,
         clientId,
-      };
+      });
       claimTimer("focus");
-      setTimer(focusStore);
+      setTimer(currentFocus());
       toast.error("记录失败，已保留本次时长，可点「结束」重试");
     }
   };
 
   const finishFocus = (auto = false) => {
-    const f = focusStore;
+    const f = currentFocus();
     if (!f) return;
     const seconds = Math.max(1, elapsedOf(f.accumulatedSec, f.resumedAt));
     const clientId =
@@ -261,7 +276,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       (typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random()}`);
-    focusStore = null;
+    saveFocus(null);
     releaseTimer("focus");
     setTimer(null);
     if (auto) playChime();

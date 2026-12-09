@@ -14,7 +14,7 @@ import { useAuth } from "../hooks/useAuth";
 import { daysLeft, loadCountdowns } from "../lib/countdowns";
 import { toast } from "sonner";
 import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
-import { DAYS, dateKeyLocal, loadReminders, loadReminderSettings, nextOccurrence, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, repeatLabel, saveReminders, saveReminderSettings, type Day, type Reminder, type ReminderLink, type ReminderDraftRequest, FOCUS_MODES, validReminderLink, reminderKind, reminderAction, reminderCountdown, nextReminder, acknowledgeReminder, isReminderTime } from "../lib/reminders";
+import { DAYS, dateKeyLocal, loadReminders, loadReminderSettings, nextOccurrence, REMINDER_CHANGE, remindersStorageKey, repeatLabel, saveReminders, saveReminderSettings, type Day, type Reminder, type ReminderLink, type ReminderDraftRequest, FOCUS_MODES, validReminderLink, reminderKind, reminderAction, reminderCountdown, nextReminder, acknowledgeReminder, isReminderTime } from "../lib/reminders";
 import { notificationPermission, playReminderSound, requestReminderPermission, showReminderNotification } from "../lib/reminderNotifications";
 import "./reminders.css";
 
@@ -45,7 +45,8 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
   const viewport=useCompactDialogViewport(open);
   useEffect(()=>{
     const refresh=()=>{setRows(loadReminders());setNow(Date.now());setPermission(notificationPermission());};
-    const sync=(e:StorageEvent)=>{if(e.key===REMINDERS_STORAGE_KEY)refresh();};
+    const key=remindersStorageKey();
+    const sync=(e:StorageEvent)=>{if(e.key===key)refresh();};
     window.addEventListener(REMINDER_CHANGE,refresh);window.addEventListener("storage",sync);window.addEventListener("focus",refresh);
     const timer=window.setInterval(refresh,15000);
     return ()=>{clearInterval(timer);window.removeEventListener(REMINDER_CHANGE,refresh);window.removeEventListener("storage",sync);window.removeEventListener("focus",refresh);};

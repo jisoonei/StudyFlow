@@ -30,7 +30,7 @@ import {
 } from "../hooks/useQueries";
 import { getActiveTimer } from "../lib/timer";
 import { previewBooks } from "../lib/homePreview";
-import { loadReminders, nextReminder, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, dateKeyLocal } from "../lib/reminders";
+import { loadReminders, nextReminder, REMINDER_CHANGE, remindersStorageKey, dateKeyLocal } from "../lib/reminders";
 import "../pages/reminders.css";
 
 interface Props {
@@ -65,7 +65,8 @@ export default function DashboardPage({
   useEffect(() => {
     const refresh = () => setTick((t) => t + 1);
     const timerId = window.setInterval(refresh, 60000);
-    const sync=(e:StorageEvent)=>{if(e.key===REMINDERS_STORAGE_KEY)refresh();};
+    const key = remindersStorageKey();
+    const sync=(e:StorageEvent)=>{if(e.key===key)refresh();};
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener(REMINDER_CHANGE,refresh);window.addEventListener("storage",sync);
     return () => {

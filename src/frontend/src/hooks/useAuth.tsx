@@ -9,6 +9,10 @@ import {
   useState,
 } from "react";
 import { api } from "../api/client";
+import {
+  getActiveAccount,
+  setActiveAccount,
+} from "../lib/account";
 import { getToken, onUnauthorized, setToken as persistToken } from "../lib/authToken";
 
 interface AuthContextValue {
@@ -24,7 +28,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNode }>) {
   const qc = useQueryClient();
   const [token, setTokenState] = useState<string | null>(() => previewBooks === null ? getToken() : "mock-token");
-  const [username, setUsername] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(() =>
+    previewBooks !== null ? `f1-sample-${previewBooks}` : getToken() ? getActiveAccount() : null,
+  );
   const [isInitializing, setIsInitializing] = useState<boolean>(() => !!token);
 
   const logout = () => {
@@ -33,6 +39,7 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
       return;
     }
     persistToken(null);
+    setActiveAccount(null);
     setTokenState(null);
     setUsername(null);
     qc.clear();
@@ -47,6 +54,7 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
   // 启动时校验 token 有效性
   useEffect(() => {
     if (!token) {
+      setActiveAccount(null);
       setIsInitializing(false);
       return;
     }
@@ -55,6 +63,8 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
       try {
         const me = await api.me();
         if (!cancelled) {
+          // 以服务端返回的账号为准，账号变化时同步切换本机数据作用域
+          setActiveAccount(me.username);
           setUsername(me.username);
           setIsInitializing(false);
         }
@@ -73,6 +83,7 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
 
   const login = (newToken: string, name: string) => {
     persistToken(newToken);
+    setActiveAccount(name);
     setTokenState(newToken);
     setUsername(name);
   };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { toast } from "sonner";
-import { acknowledgeReminder, advanceReminders, loadReminders, loadReminderSettings, REMINDERS_STORAGE_KEY, REMINDER_CHANGE, saveReminders, snoozeReminder, reminderAction, type Reminder } from "../lib/reminders";
+import { acknowledgeReminder, advanceReminders, loadReminders, loadReminderSettings, remindersStorageKey, REMINDER_CHANGE, saveReminders, snoozeReminder, reminderAction, type Reminder } from "../lib/reminders";
 import { playReminderSound, showReminderNotification } from "../lib/reminderNotifications";
 import "../pages/reminders.css";
 export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
@@ -19,7 +19,8 @@ export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder
       }
       setPending(rows.filter(r=>r.enabled && r.pendingAt!=null));
     };
-    const sync=(e:StorageEvent)=>{if(e.key===REMINDERS_STORAGE_KEY)check();};
+    const key = remindersStorageKey();
+    const sync=(e:StorageEvent)=>{if(e.key===key)check();};
     check();
     const interval=window.setInterval(check,10000);
     window.addEventListener(REMINDER_CHANGE,check);

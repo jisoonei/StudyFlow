@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
+import { getAccountEpoch } from "../lib/account";
 import {
   ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
   Pause,
@@ -54,16 +55,31 @@ import {
   useUpdateTask,
 } from "../hooks/useQueries";
 
-// ---- 任务计时器（模块级：切页不丢失进行中的计时） ----
+// ---- 任务计时器（模块级：切页不丢失进行中的计时，账号切换即失效） ----
 interface RunningTimer {
   taskId: number;
   accumulatedSec: number;
   resumedAt: number | null; // null = 暂停中
 }
 let timerStore: RunningTimer | null = null;
+let timerStoreEpoch = -1;
+
+function currentTimer(): RunningTimer | null {
+  const epoch = getAccountEpoch();
+  if (timerStoreEpoch !== epoch) {
+    timerStoreEpoch = epoch;
+    timerStore = null;
+  }
+  return timerStore;
+}
+
+function saveTimer(timer: RunningTimer | null) {
+  timerStore = timer;
+  timerStoreEpoch = getAccountEpoch();
+}
 
 export function startTaskTimer(taskId: number) {
-  if (timerStore) {
+  if (currentTimer()) {
     toast.error("已有进行中的任务，请先结束它");
     return false;
   }
@@ -71,7 +87,7 @@ export function startTaskTimer(taskId: number) {
     toast.error("「开始专注」正在计时，请先结束它");
     return false;
   }
-  timerStore = { taskId, accumulatedSec: 0, resumedAt: Date.now() };
+  saveTimer({ taskId, accumulatedSec: 0, resumedAt: Date.now() });
   return true;
 }
 
@@ -100,7 +116,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
     { kind: "collection"; item: TaskCollection } | { kind: "task"; item: Task } | null
   >(null);
 
-  const [timer, setTimer] = useState<RunningTimer | null>(timerStore);
+  const [timer, setTimer] = useState<RunningTimer | null>(() => currentTimer());
   const [, forceTick] = useState(0);
 
   // 新建任务表单
@@ -122,30 +138,32 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   }, [timer]);
 
   const startTimer = (taskId: number) => {
-    if (startTaskTimer(taskId)) setTimer(timerStore);
+    if (startTaskTimer(taskId)) setTimer(currentTimer());
   };
 
   const pauseTimer = () => {
-    if (!timerStore || timerStore.resumedAt === null) return;
-    timerStore = {
-      taskId: timerStore.taskId,
-      accumulatedSec: elapsedOf(timerStore.accumulatedSec, timerStore.resumedAt),
+    const t = currentTimer();
+    if (!t || t.resumedAt === null) return;
+    saveTimer({
+      taskId: t.taskId,
+      accumulatedSec: elapsedOf(t.accumulatedSec, t.resumedAt),
       resumedAt: null,
-    };
-    setTimer(timerStore);
+    });
+    setTimer(currentTimer());
   };
 
   const resumeTimer = () => {
-    if (!timerStore || timerStore.resumedAt !== null) return;
-    timerStore = { ...timerStore, resumedAt: Date.now() };
-    setTimer(timerStore);
+    const t = currentTimer();
+    if (!t || t.resumedAt !== null) return;
+    saveTimer({ ...t, resumedAt: Date.now() });
+    setTimer(currentTimer());
   };
 
   const finishTimer = async () => {
-    if (!timerStore) return;
-    const t = timerStore;
+    const t = currentTimer();
+    if (!t) return;
     const seconds = Math.max(1, elapsedOf(t.accumulatedSec, t.resumedAt));
-    timerStore = null;
+    saveTimer(null);
     releaseTimer("task");
     setTimer(null);
     try {
@@ -157,13 +175,13 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
     } catch {
       toast.error("记录失败，已保留本次时长，可点「结束」重试");
       // 恢复计时器，避免白学
-      timerStore = {
+      saveTimer({
         taskId: t.taskId,
         accumulatedSec: seconds,
         resumedAt: Date.now(),
-      };
+      });
       claimTimer("task");
-      setTimer(timerStore);
+      setTimer(currentTimer());
     }
   };
 
@@ -226,7 +244,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   };
 
   const handleDeleteTask = async (task: Task) => {
-    if (timerStore?.taskId === task.id) {
+    if (currentTimer()?.taskId === task.id) {
       toast.error("该任务正在计时，请先结束");
       return;
     }

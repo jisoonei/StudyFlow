@@ -72,9 +72,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   onChange: (date: CalendarState) => void;
 }) {
   const { username } = useAuth();
-  const preferenceKey = import.meta.env.VITE_USE_MOCK === "true"
-    ? "studyflow:mock:summary-preferences"
-    : `studyflow:summary-preferences:${username}`;
+  const preferenceKey = `studyflow:summary-preferences:${username ?? "anonymous"}`;
   // 历史只读单一事件表
   const { data: sessions, isLoading } = useGetSessions();
   const { data: subjects } = useGetSubjects();

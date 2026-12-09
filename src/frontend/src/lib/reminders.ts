@@ -1,3 +1,5 @@
+import { accountScopedKey } from "./account";
+
 export const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
 export type Day = (typeof DAYS)[number];
 export const FOCUS_MODES = {free:"自由专注",recite:"背诵",problems:"刷题",mock:"真题模拟"} as const;
@@ -22,27 +24,45 @@ export interface Reminder {
   completedAt?: number;
   link?: ReminderLink; // local-only; old reminders remain custom
 }
-export const REMINDERS_STORAGE_KEY = "studyneko_reminders";
 export const REMINDER_CHANGE = "studyflow:reminders";
-export const REMINDER_SETTINGS_KEY = "studyflow:reminder-settings:v1";
-export const REMINDER_SETTINGS_CHANGE = "studyflow:reminder-settings";
+// 账号级键：提醒与提醒设置按登录账号隔离。
+const REMINDERS_BASE_KEY = "studyflow:reminders:v2";
+const REMINDER_SETTINGS_BASE_KEY = "studyflow:reminder-settings:v2";
+const REMINDER_SETTINGS_CHANGE = "studyflow:reminder-settings";
+// 旧共享键 studyneko_reminders / studyflow:reminder-settings:v1 无账号归属，
+// 保留原样不读取、不迁移，迁移规则待用户评审后再实施。
 export type ReminderSettings = { sound: boolean };
+/** 当前账号的提醒存储键；未登录返回 null。 */
+export function remindersStorageKey(): string | null {
+  return accountScopedKey(REMINDERS_BASE_KEY);
+}
+function settingsStorageKey(): string | null {
+  return accountScopedKey(REMINDER_SETTINGS_BASE_KEY);
+}
 export function loadReminders(): Reminder[] {
+  const key = remindersStorageKey();
+  if (!key) return [];
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(REMINDERS_STORAGE_KEY) ?? "[]");
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(value) ? value.filter((r): r is Reminder => !!r && typeof r.id === "string" && typeof r.title === "string" && typeof r.time === "string" && Array.isArray(r.days)) : [];
   } catch { return []; }
 }
 export function saveReminders(reminders: Reminder[]) {
-  localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(reminders));
+  const key = remindersStorageKey();
+  if (!key) return;
+  localStorage.setItem(key, JSON.stringify(reminders));
   window.dispatchEvent(new Event(REMINDER_CHANGE));
 }
 export function loadReminderSettings(): ReminderSettings {
-  try { return {sound: JSON.parse(localStorage.getItem(REMINDER_SETTINGS_KEY) ?? "{}")?.sound === true}; }
+  const key = settingsStorageKey();
+  if (!key) return { sound: false };
+  try { return {sound: JSON.parse(localStorage.getItem(key) ?? "{}")?.sound === true}; }
   catch { return {sound:false}; }
 }
 export function saveReminderSettings(settings: ReminderSettings) {
-  localStorage.setItem(REMINDER_SETTINGS_KEY, JSON.stringify(settings));
+  const key = settingsStorageKey();
+  if (!key) return;
+  localStorage.setItem(key, JSON.stringify(settings));
   window.dispatchEvent(new Event(REMINDER_SETTINGS_CHANGE));
 }
 export function dateKeyLocal(d: Date) {

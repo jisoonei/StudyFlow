@@ -1,25 +1,38 @@
 /** 计时器共享工具：学习计划任务计时与开始专注计时共用。 */
 
+import { getAccountEpoch } from "./account";
+
 export type ActiveTimerKind = "focus" | "task";
 
-// 全局同一时间只允许一个计时器运行（计划页任务计时 / 专注页计时）
-let activeTimer: ActiveTimerKind | null = null;
+// 全局同一时间只允许一个计时器运行（计划页任务计时 / 专注页计时）；
+// 归属账号变化后旧占用视为失效，不得阻塞新账号。
+interface TimerClaim {
+  kind: ActiveTimerKind;
+  epoch: number;
+}
 
-/** 尝试占用计时器；已被其它计时占用时返回 false。 */
+let activeTimer: TimerClaim | null = null;
+
+/** 尝试占用计时器；当前账号已有计时占用时返回 false。 */
 export function claimTimer(kind: ActiveTimerKind): boolean {
-  if (activeTimer !== null) return false;
-  activeTimer = kind;
+  const epoch = getAccountEpoch();
+  if (activeTimer && activeTimer.epoch === epoch) return false;
+  activeTimer = { kind, epoch };
   return true;
 }
 
 /** 释放计时器（仅在持有者结束时调用）。 */
 export function releaseTimer(kind: ActiveTimerKind): void {
-  if (activeTimer === kind) activeTimer = null;
+  if (activeTimer && activeTimer.kind === kind && activeTimer.epoch === getAccountEpoch()) {
+    activeTimer = null;
+  }
 }
 
-/** 当前占用计时器的类型，null 表示空闲。 */
+/** 当前账号占用计时器的类型，null 表示空闲或占用来自其它账号。 */
 export function getActiveTimer(): ActiveTimerKind | null {
-  return activeTimer;
+  return activeTimer && activeTimer.epoch === getAccountEpoch()
+    ? activeTimer.kind
+    : null;
 }
 
 

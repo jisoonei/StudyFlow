@@ -9,7 +9,7 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-05-QA | 隔离与编辑补齐，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@be80dba；后端@12ec0d2 | 账号隔离已修复；任务编辑已补齐；旧数据按 C 方案仅迁移可确认归属部分 | 真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
-| F2-06 | 登录页视觉升级进行中 / GPT Chat | ui/f2-06-login ← qa/f2-05-a-regression@be80dba | 仅 LoginPage.tsx、login.css、验收文档；使用原 logo/水獭素材，认证逻辑不变 | 独立草稿预览；与 Trae 并行；不合并、不发布 |
+| F2-06 | 登录页视觉升级已提交 / GPT Chat；待验收 | ui/f2-06-login@2390c15 ← qa/f2-05-a-regression@be80dba | 原 Logo/水獭、桌面双栏移动单栏、密码显隐、自动填充；原认证逻辑及A1不变 | #22 草稿；Pages成功；Vercel成功；[预览](https://a1366a3d.studyflow-bpt.pages.dev)；真实视觉/登录流程/typecheck/真机待测；不合并不发布 |
 | F2-05-QA-T | 待用户验收 / Trae | qa/f2-05-a-regression@be80dba ← acea198 ← da9bd37 | 账号作用域、按账号计时（同账号重登恢复）、提醒/设置/倒计时/Mock 分账号、任务编辑、C 方案迁移脚本 | 已推送 be80dba；旧键保留；不合并、不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -72,6 +72,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-06 · 登录注册视觉升级提交
+- 基于 be80dba，提交 2390c15，独立 [#22](https://github.com/jisoonei/StudyFlow/pull/22)，仅 LoginPage.tsx、login.css、docs/F1-01.md。实际查看原 desk/logo.webp 与 offer.webp，未改素材。桌面品牌/表单双栏，移动单栏短屏滚动；密码显隐、autocomplete、可访问状态及防止待提交切换模式。远端读回核对 handleSubmit 与基线逐字一致；无全局 CSS、API、Token、存储或其他页面改动。
+- Pages成功；Vercel成功，[预览](https://a1366a3d.studyflow-bpt.pages.dev)。当前容器无法解析 GitHub/Vercel 域名，未执行真实网页视觉、表单测试、独立整站typecheck或真机键盘，不以部署构建冒充完整回归。QA 远端核对 be80dba，本次未改 Trae 分支；最终合入前须重新对照依赖和测试。待用户验收，不合并不发布。
 
 ### 2026-12-09 · F2-05-QA · 用户决策后补做与真实后端验证
 - acea198 → be80dba：任务菜单新增「编辑任务」（复用新建弹窗，更新标题/描述/计划时长/集合）；计时占用与页面计时改为按账号保留，同账号重登恢复、跨账号不可见；新增 scripts/migrate-legacy-local-data.js（C 方案，仅迁移 link.owner 匹配的任务关联提醒，默认预览、旧键不删）。

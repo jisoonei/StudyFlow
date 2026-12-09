@@ -10,6 +10,7 @@ import {
   Armchair,
   Timer,
   ListChecks,
+  Pencil,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -95,9 +96,15 @@ export default function DashboardPage({
   return (
     <div className="sf-home sf-page-container" data-ocid="dashboard.page">
       <header>
-        <div>
-          <p>学习面板　·　{date}</p>
-          <h1 title={profile?.name}>{profile?.name || "同学"}，你好！</h1>
+        <div className="sf-dashboard-identity">
+          <button type="button" className="sf-dashboard-avatar md:hidden" aria-label="编辑资料" onClick={onEdit}>
+            <span>{profile?.avatar ?? "🦦"}</span><i><Pencil size={12} /></i>
+          </button>
+          <div className="sf-dashboard-greeting">
+            <p>学习面板　·　{date}</p>
+            <h1 title={profile?.name}>{profile?.name || "同学"}，你好！</h1>
+            {profile?.signature?.trim() && <p className="sf-dashboard-signature" title={profile.signature}>{profile.signature}</p>}
+          </div>
         </div>
         <div className="sf-profile">
           {previewBooks !== null && (
@@ -119,14 +126,6 @@ export default function DashboardPage({
               </select>
             </label>
           )}
-          <button
-            type="button"
-            className="sf-avatar md:hidden"
-            aria-label="编辑资料"
-            onClick={onEdit}
-          >
-            {profile?.avatar ?? "🦦"}
-          </button>
           <MobileMore onNavigate={onNavigate} />
           <button
             type="button"

@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useGetCallerUserProfile, useSaveProfile } from "../hooks/useQueries";
+import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
 
 const AVATARS = [["🐱", "小猫"], ["🐶", "小狗"], ["🐰", "小兔"], ["🐹", "仓鼠"], ["🐼", "熊猫"], ["🦊", "小狐狸"]];
 
@@ -24,6 +25,7 @@ interface Props {
 export default function ProfileSetup({ open, onOpenChange }: Props) {
   const { data: profile } = useGetCallerUserProfile();
   const saveProfile = useSaveProfile();
+  const dialogViewport = useCompactDialogViewport(open);
 
   const [name, setName] = useState(profile?.name ?? "");
   const [signature, setSignature] = useState(profile?.signature ?? "");
@@ -60,15 +62,12 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange ?? (() => {})}>
       <DialogContent
-        className="rounded-3xl border-border shadow-cat max-w-sm max-h-[90dvh] overflow-y-auto"
+        className="sf-compact-dialog sf-profile-dialog rounded-3xl border-border shadow-cat"
+        style={dialogViewport}
+        onOpenAutoFocus={(e) => { if (window.matchMedia("(max-width: 767px)").matches) e.preventDefault(); }}
         data-ocid="profile_setup.dialog"
       >
         <DialogHeader className="text-center">
-          <div className="flex justify-center mb-2">
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-4xl">
-              {avatar}
-            </div>
-          </div>
           <DialogTitle className="text-xl font-bold text-foreground">
             {profile ? "编辑资料" : "完善你的资料"}
           </DialogTitle>
@@ -76,10 +75,11 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
             设置头像、名字和个性签名
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+        <form onSubmit={handleSubmit} className="sf-profile-form">
+          <div className="sf-profile-fields">
           <div className="space-y-1.5">
             <Label>头像</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="sf-profile-avatar-options">
               {AVATARS.map(([a, label]) => (
                 <button
                   key={a}
@@ -88,7 +88,7 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
                   type="button"
                   onClick={() => setAvatar(a)}
                   className={cn(
-                    "w-10 h-10 rounded-full text-xl flex items-center justify-center border-2 transition-all",
+                    "sf-profile-avatar-choice rounded-full text-xl flex items-center justify-center border-2 transition-all",
                     avatar === a
                       ? "border-primary bg-primary/10"
                       : "border-transparent bg-muted",
@@ -107,7 +107,6 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="rounded-xl"
-              autoFocus
             />
           </div>
           <div className="space-y-1.5">
@@ -120,10 +119,11 @@ export default function ProfileSetup({ open, onOpenChange }: Props) {
               className="rounded-xl"
             />
           </div>
+          </div>
           <Button
             type="submit"
             disabled={!name.trim() || saveProfile.isPending}
-            className="w-full rounded-xl bg-primary text-primary-foreground hover:opacity-90 font-bold"
+            className="w-full rounded-xl bg-primary text-foreground hover:opacity-90 font-bold min-h-11"
           >
             {saveProfile.isPending ? (
               <>

@@ -10,7 +10,7 @@ import {
 import { dateKey, monthGrid } from "../lib/calendar";
 import Footprints, { type CalendarState } from "./Footprints";
 
-const dimensions = ["科目", "集合", "模式"] as const;
+const dimensions = ["科目", "集合"] as const;
 export default function Analysis({
   calendar,
   onChange,
@@ -47,12 +47,8 @@ export default function Analysis({
     const label =
       dimension === "科目"
         ? subjects?.find((s) => s.id === e.subjectId)?.name
-        : dimension === "集合"
-          ? collections?.find((c) => c.id === task?.collectionId)?.name
-          : e.taskId != null
-            ? "计划计时"
-            : /^(自由专注|背诵|刷题|真题模拟)(?:：|$)/.exec(e.notes ?? "")?.[1];
-    const name = label || "未分类";
+        : collections?.find((c) => c.id === task?.collectionId)?.name;
+    const name = label || (dimension === "集合" && e.taskId == null ? "非计划专注" : "未分类");
     groups.set(name, (groups.get(name) ?? 0) + e.duration);
     periods[Math.floor(((new Date(e.timestamp).getUTCHours() + 8) % 24) / 6)]++;
   }
@@ -121,7 +117,7 @@ export default function Analysis({
                   {ranked.length > 5 && <button className="sf-analysis-more" type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "收起" : `查看全部 ${ranked.length} 类`}</button>}
                 </>
               )}
-              {dimension === "集合" && <p className="sf-history-note">按任务当前所属集合统计，缺少信息归为未分类。</p>}
+              {dimension === "集合" && <p className="sf-history-note">按任务当前所属集合统计；非计划专注单列，缺少集合信息归为未分类。</p>}
             </section>
             <section className="sf-card sf-analysis-period-card">
               <div className="sf-heading"><h2>完成时段分布</h2><span>{selected.length} 次记录</span></div>

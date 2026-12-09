@@ -70,3 +70,11 @@
 @media (max-width:767px) { .sf-plan-header { margin-bottom:20px; } .sf-plan-task-panel { padding:14px; } .sf-plan-task-row { padding:14px 0; } .sf-plan-picker-button { flex:none; min-height:44px; } .sf-plan-filters { flex-basis:100%; } .sf-plan-filters button { min-height:44px; } }
 @media (hover:hover) and (pointer:fine) { .sf-plan-collection-row:hover, .sf-plan-more:hover, .sf-plan-collection-heading:hover, .sf-plan-filters button:hover { background:#f4eafd; } }
 .sf-plan-collection-panel button:focus-visible, .sf-plan-page button:focus-visible { outline:2px solid #7044ab; outline-offset:2px; }
+
+/* F2-R: keep the collection action visible; only the list scrolls. */
+.sf-collection-dialog .sf-plan-collection-panel { display:flex; flex-direction:column; min-height:0; overflow-y:auto; }
+.sf-collection-dialog .sf-plan-collection-list { min-height:0; flex:0 1 auto; overflow-y:auto; }
+.sf-collection-dialog .sf-plan-collection-fixed,.sf-collection-dialog .sf-plan-collection-heading,.sf-collection-dialog .sf-plan-search,.sf-collection-dialog .sf-plan-new-collection { flex:none; }
+.sf-collection-dialog .sf-plan-new-collection { position:sticky; bottom:0; }
+.sf-plan-filters button { transition:background-color 150ms ease,color 150ms ease; }
+@media (prefers-reduced-motion:reduce) { .sf-plan-filters button { transition:none; } }

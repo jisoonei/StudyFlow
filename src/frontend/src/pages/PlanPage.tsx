@@ -37,6 +37,7 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import "./plan.css";
+import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
 import { toast } from "sonner";
 import type { Task, TaskCollection } from "../api/types";
 import {
@@ -90,6 +91,7 @@ export default function PlanPage() {
   const [collectionSearch, setCollectionSearch] = useState("");
   const [collectionsExpanded, setCollectionsExpanded] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerViewport = useCompactDialogViewport(pickerOpen);
   const [editingCollection, setEditingCollection] = useState<TaskCollection | null>(null);
   const [pendingDelete, setPendingDelete] = useState<
     { kind: "collection"; item: TaskCollection } | { kind: "task"; item: Task } | null
@@ -336,7 +338,7 @@ export default function PlanPage() {
       </header>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="rounded-3xl max-w-sm bg-white max-h-[85dvh] overflow-y-auto">
+        <DialogContent className="sf-compact-dialog sf-collection-dialog rounded-3xl" style={pickerViewport}>
           <DialogHeader><DialogTitle>我的集合</DialogTitle></DialogHeader>
           {collectionPanel}
         </DialogContent>
@@ -509,7 +511,7 @@ export default function PlanPage() {
               <span>添加一项任务，就可以开始计时。</span>
             </div>
           ) : (
-            <ul className="sf-plan-task-list">
+            <ul className="sf-plan-task-list" key={filter}>
               <AnimatePresence initial={false}>
                 {visibleTasks.map((task) => (
                   <TaskCard key={task.id} task={task} collections={collections}

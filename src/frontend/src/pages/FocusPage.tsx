@@ -43,6 +43,9 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAddSession } from "../hooks/useQueries";
 import "./focus.css";
+import { DayPicker } from "react-day-picker";
+import { zhCN } from "date-fns/locale";
+import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
 
 type FocusMode = "free" | "recite" | "problems" | "mock";
 
@@ -139,6 +142,9 @@ export default function FocusPage() {
   const [cdOpen, setCdOpen] = useState(false);
   const [cdName, setCdName] = useState("");
   const [cdDate, setCdDate] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [allExams, setAllExams] = useState(false);
+  const examViewport = useCompactDialogViewport(cdOpen);
 
   const persistCountdowns = (list: ExamCountdown[]) => {
     setCountdowns(list);
@@ -146,7 +152,10 @@ export default function FocusPage() {
   };
 
   const sortedCountdowns = useMemo(
-    () => [...countdowns].sort((a, b) => a.date.localeCompare(b.date)),
+    () => [...countdowns].sort((a, b) => {
+      const ap = daysLeft(a.date) < 0, bp = daysLeft(b.date) < 0;
+      return Number(ap) - Number(bp) || (ap ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+    }),
     [countdowns],
   );
 
@@ -282,6 +291,7 @@ export default function FocusPage() {
     toast.success("已添加考试倒计时");
     setCdName("");
     setCdDate("");
+    setCalendarOpen(false);
     setCdOpen(false);
   };
 
@@ -306,7 +316,7 @@ export default function FocusPage() {
       {!timer && <section className="sf-focus-exams">
         <div className="sf-focus-exam-header">
           <h2><CalendarDays size={19} /> 考试倒计时</h2>
-          <Dialog open={cdOpen} onOpenChange={setCdOpen}>
+          <Dialog open={cdOpen} onOpenChange={(open) => { setCdOpen(open); if (!open) setCalendarOpen(false); }}>
             <DialogTrigger asChild>
               <Button
                 variant="outline"
@@ -316,13 +326,14 @@ export default function FocusPage() {
                 <Plus size={18} /> 添加考试
               </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-3xl max-w-sm">
+            <DialogContent className="sf-compact-dialog sf-exam-dialog rounded-3xl" style={examViewport} onOpenAutoFocus={(e) => { if (window.matchMedia("(max-width: 767px)").matches) e.preventDefault(); }}>
               <DialogHeader>
                 <DialogTitle className="font-extrabold">
                   添加考试倒计时
                 </DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleAddCountdown} className="space-y-4 mt-2">
+              <form onSubmit={handleAddCountdown} className="sf-profile-form">
+                <div className="sf-profile-fields">
                 <div className="space-y-1.5">
                   <Label>考试名称</Label>
                   <Input
@@ -330,17 +341,30 @@ export default function FocusPage() {
                     value={cdName}
                     onChange={(e) => setCdName(e.target.value)}
                     className="rounded-xl"
-                    autoFocus
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label>考试日期</Label>
-                  <Input
-                    type="date"
-                    value={cdDate}
-                    onChange={(e) => setCdDate(e.target.value)}
-                    className="rounded-xl"
-                  />
+                  <button type="button" className="sf-exam-date-trigger" aria-expanded={calendarOpen} onClick={() => setCalendarOpen((v) => !v)}>
+                    <CalendarDays size={18} /> {cdDate || "选择考试日期"}
+                  </button>
+                  {calendarOpen && <DayPicker
+                    className="sf-exam-calendar"
+                    mode="single"
+                    locale={zhCN}
+                    weekStartsOn={1}
+                    captionLayout="dropdown"
+                    startMonth={new Date(new Date().getFullYear() - 10, 0)}
+                    endMonth={new Date(new Date().getFullYear() + 10, 11)}
+                    defaultMonth={cdDate ? new Date(cdDate + "T00:00:00") : new Date()}
+                    selected={cdDate ? new Date(cdDate + "T00:00:00") : undefined}
+                    onSelect={(day) => {
+                      if (!day) return;
+                      setCdDate(`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`);
+                      setCalendarOpen(false);
+                    }}
+                  />}
+                </div>
                 </div>
                 <Button
                   type="submit"
@@ -355,7 +379,7 @@ export default function FocusPage() {
         </div>
         {sortedCountdowns.length > 0 && (
           <div className="sf-focus-exam-list">
-            {sortedCountdowns.map((cd) => {
+            {(allExams ? sortedCountdowns : sortedCountdowns.slice(0, 3)).map((cd) => {
               const d = daysLeft(cd.date);
               return (
                 <div key={cd.id} className="sf-focus-exam" data-past={d < 0}>
@@ -372,6 +396,7 @@ export default function FocusPage() {
             })}
           </div>
         )}
+        {sortedCountdowns.length > 3 && <button type="button" className="sf-focus-exam-more" aria-expanded={allExams} onClick={() => setAllExams((v) => !v)}>{allExams ? "收起考试" : `查看全部 ${sortedCountdowns.length} 场考试`}</button>}
         {sortedCountdowns.length === 0 && <p className="sf-focus-exam-empty">添加考试日期，随时查看备考进度。</p>}
       </section>}
 

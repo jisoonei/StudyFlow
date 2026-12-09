@@ -21,7 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, FileText, ListChecks, Pencil, Trash2, CalendarDays, ChartNoAxesColumnIncreasing } from "lucide-react";
+import { Clock, FileText, ListChecks, Pencil, Trash2, CalendarDays, ChartNoAxesColumnIncreasing, ChevronDown, ChevronRight, Ellipsis } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import "./history.css";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
@@ -45,12 +46,13 @@ function formatDate(timestamp: number): string {
   });
 }
 
-type Range = "all" | "today" | "week";
+type Range = "all" | "today" | "week" | "month";
 
 const RANGE_OPTIONS: Array<{ value: Range; label: string }> = [
   { value: "all", label: "全部" },
   { value: "today", label: "今天" },
   { value: "week", label: "近七天" },
+  { value: "month", label: "本月" },
 ];
 
 interface HistoryRecord {
@@ -80,6 +82,13 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const updateDuration = useUpdateSessionDuration();
 
   const [range, setRange] = useState<Range>("all");
+  const [dayOverrides, setDayOverrides] = useState<Record<string, boolean>>({});
+  const [dayLimit, setDayLimit] = useState(7);
+  const changeRange = (value: Range) => {
+    setRange(value);
+    setDayOverrides({});
+    setDayLimit(7);
+  };
   const [pendingDelete, setPendingDelete] = useState<HistoryRecord | null>(null);
   const [editing, setEditing] = useState<HistoryRecord | null>(null);
   const [minutesInput, setMinutesInput] = useState("");
@@ -108,7 +117,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const filtered = useMemo(() => {
     if (range === "all") return records;
     const now = Date.now();
-    const from = dateKey(now - (range === "today" ? 0 : 6 * 86400000));
+    const from = range === "month" ? dateKey(now).slice(0, 7) + "-01" : dateKey(now - (range === "today" ? 0 : 6 * 86400000));
     return records.filter((r) => dateKey(r.time) >= from && r.time <= now);
   }, [records, range]);
 
@@ -183,7 +192,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
             <button
               key={opt.value}
               type="button"
-              onClick={() => setRange(opt.value)}
+              onClick={() => changeRange(opt.value)}
               aria-pressed={range === opt.value}
               data-ocid={`history.range.${opt.value}`}
             >
@@ -233,13 +242,18 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
       ) : (
         <div className="sf-history-records" data-ocid="history.list">
           <div className="sf-history-section-heading"><h2>学习明细</h2><span>{filtered.length} 条</span></div>
-          {datedRecords.map(([date, rows]) => (
+          {datedRecords.slice(0, dayLimit).map(([date, rows], dayIndex) => {
+            const opened = dayOverrides[date] ?? dayIndex === 0;
+            return (
             <section className="sf-history-day" key={date}>
-              <div className="sf-history-date">
-                <h3><CalendarDays size={16} /> {formatDate(rows[0].rec.time)}</h3>
-                <span>{rows.length} 次 · {rows.reduce((sum, {rec}) => sum + rec.minutes, 0)} 分钟</span>
-              </div>
-              <ul className="sf-history-day-list">
+              <h3>
+                <button type="button" className="sf-history-date" aria-expanded={opened} aria-controls={`history-day-${date}`}
+                  onClick={() => setDayOverrides((old) => ({...old, [date]: !opened}))}>
+                  <span className="sf-history-date-name"><CalendarDays size={16} /> {formatDate(rows[0].rec.time)}</span>
+                  <span className="sf-history-date-summary">{rows.length} 次 · {rows.reduce((sum, {rec}) => sum + rec.minutes, 0)} 分钟 {opened ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</span>
+                </button>
+              </h3>
+              {opened && <ul className="sf-history-day-list" id={`history-day-${date}`}>
                 <AnimatePresence initial={false}>
                   {rows.map(({ rec, index: idx }) => (
                     <motion.li key={rec.id}
@@ -260,21 +274,23 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                       </div>
                       <div className="sf-history-record-duration"><b>{rec.minutes}</b><span>分钟</span></div>
                       <div className="sf-history-record-actions">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(rec)} aria-label="修正学习时长"
-                          className="rounded-xl text-muted-foreground hover:text-foreground" data-ocid={`history.edit_button.${idx + 1}`}>
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setPendingDelete(rec)} aria-label="删除记录" disabled={deleteSession.isPending}
-                          className="rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10" data-ocid={`history.delete_button.${idx + 1}`}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={`管理记录 ${rec.title}`} className="rounded-xl text-muted-foreground"><Ellipsis size={20} /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl">
+                            <DropdownMenuItem onSelect={() => openEdit(rec)} data-ocid={`history.edit_button.${idx + 1}`}><Pencil size={16} /> 修正时长</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setPendingDelete(rec)} disabled={deleteSession.isPending} className="text-destructive" data-ocid={`history.delete_button.${idx + 1}`}><Trash2 size={16} /> 删除记录</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </motion.li>
                   ))}
                 </AnimatePresence>
-              </ul>
+              </ul>}
             </section>
-          ))}
+          );})}
+          {datedRecords.length > dayLimit && <Button variant="outline" className="sf-history-secondary sf-history-expand" onClick={() => setDayLimit((n) => n + 7)}>查看更多日期（剩余 {datedRecords.length - dayLimit} 天）</Button>}
         </div>
       )}
 

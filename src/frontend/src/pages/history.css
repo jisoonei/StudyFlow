@@ -92,3 +92,16 @@
   .sf-analysis-metrics > div { padding:9px; }
   .sf-analysis-metrics strong { font-size:1.12rem; }
 }
+
+/* F2-R compact date groups and single contextual action. */
+.sf-history-date { width:100%; text-align:left; }
+.sf-history-date-name,.sf-history-date-summary { display:flex; align-items:center; gap:6px; }
+.sf-history-date-name { color:#49345f; font-weight:650; }
+.sf-history-date-name svg,.sf-history-date-summary svg { flex:none; color:#8b63cc; }
+.sf-history-date-summary { margin-left:auto; white-space:nowrap; }
+.sf-history-day + .sf-history-day { margin-top:12px; }
+.sf-history-day-list { gap:6px; margin-top:8px; }
+.sf-history-record { padding:11px 12px; }
+.sf-history-record-actions button { min-width:36px; min-height:36px; }
+@media(max-width:767px) { .sf-history-record { flex-wrap:nowrap; gap:8px; padding:10px 8px; } .sf-history-record-body { flex:1 1 0; min-width:0; } .sf-history-record-duration { padding:5px 6px; gap:3px; } .sf-history-record-duration b { font-size:1rem; } .sf-history-record-duration span { font-size:.7rem; } .sf-history-record-actions { margin-left:0; } .sf-history-record-actions button { min-width:40px; min-height:44px; } .sf-history-record-icon { width:30px; height:30px; } .sf-history-date-name,.sf-history-date-summary { gap:4px; } .sf-history-date > span { font-size:.78rem; } }
+@media(max-width:359px) { .sf-history-record-icon { display:none; } }

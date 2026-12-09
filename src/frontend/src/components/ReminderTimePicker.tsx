@@ -21,7 +21,7 @@ export default function ReminderTimePicker({ value, onConfirm }: {
       setOpen(next);
     }}>
       <DialogTrigger asChild>
-        <Button id="reminder-time" type="button" variant="outline" className="w-full justify-start gap-2 rounded-2xl tabular-nums" data-ocid="reminders.time.input">
+        <Button id="reminder-time" type="button" variant="outline" className="w-full justify-start gap-2 rounded-2xl tabular-nums sf-a1-inner" style={{backgroundColor:"var(--sf-a1-inner)"}} data-ocid="reminders.time.input">
           <Clock size={16} />{value}
         </Button>
       </DialogTrigger>
@@ -43,7 +43,7 @@ export default function ReminderTimePicker({ value, onConfirm }: {
             {(["小时", "分钟"] as const).map((label, i) => (
               <div key={label} className="grid gap-1 text-sm">
                 <Label htmlFor={`reminder-unit-${i}`}>{label}</Label>
-                <select id={`reminder-unit-${i}`} className="rounded-xl border border-input bg-card p-2 tabular-nums" value={i === 0 ? hour.padStart(2, "0") : minute}
+                <select id={`reminder-unit-${i}`} className="rounded-xl border border-input sf-a1-inner p-2 tabular-nums" value={i === 0 ? hour.padStart(2, "0") : minute}
                   onChange={e => setDraft(i === 0 ? e.target.value + ":" + minute : hour.padStart(2, "0") + ":" + e.target.value)}>
                   {Array.from({length: i === 0 ? 24 : 60}, (_, n) => String(n).padStart(2, "0")).map(n => <option key={n}>{n}</option>)}
                 </select>

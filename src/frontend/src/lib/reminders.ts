@@ -1,45 +1,110 @@
 export const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
 export type Day = (typeof DAYS)[number];
-
 export interface Reminder {
   id: string;
   title: string;
-  time: string; // HH:MM
+  time: string;
   days: Day[];
   message: string;
   enabled: boolean;
+  date?: string; // YYYY-MM-DD for one-time reminders; absent = weekly
+  createdAt?: number; // earliest eligible scheduled occurrence
+  lastOccurrence?: number;
+  pendingAt?: number;
+  snoozeAt?: number;
+  completedAt?: number;
 }
-
 export const REMINDERS_STORAGE_KEY = "studyneko_reminders";
-
+export const REMINDER_CHANGE = "studyflow:reminders";
+export const REMINDER_SETTINGS_KEY = "studyflow:reminder-settings:v1";
+export const REMINDER_SETTINGS_CHANGE = "studyflow:reminder-settings";
+export type ReminderSettings = { sound: boolean };
 export function loadReminders(): Reminder[] {
   try {
-    return JSON.parse(localStorage.getItem(REMINDERS_STORAGE_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
+    const value: unknown = JSON.parse(localStorage.getItem(REMINDERS_STORAGE_KEY) ?? "[]");
+    return Array.isArray(value) ? value.filter((r): r is Reminder => !!r && typeof r.id === "string" && typeof r.title === "string" && typeof r.time === "string" && Array.isArray(r.days)) : [];
+  } catch { return []; }
 }
-
 export function saveReminders(reminders: Reminder[]) {
   localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(reminders));
+  window.dispatchEvent(new Event(REMINDER_CHANGE));
 }
-
-const DAY_INDEX: Record<Day, number> = {
-  周一: 1,
-  周二: 2,
-  周三: 3,
-  周四: 4,
-  周五: 5,
-  周六: 6,
-  周日: 0,
-};
-
-export function getCurrentDayName(): Day {
-  const idx = new Date().getDay();
-  return (DAYS.find((d) => DAY_INDEX[d] === idx) ?? "周一") as Day;
+export function loadReminderSettings(): ReminderSettings {
+  try { return {sound: JSON.parse(localStorage.getItem(REMINDER_SETTINGS_KEY) ?? "{}")?.sound === true}; }
+  catch { return {sound:false}; }
 }
-
+export function saveReminderSettings(settings: ReminderSettings) {
+  localStorage.setItem(REMINDER_SETTINGS_KEY, JSON.stringify(settings));
+  window.dispatchEvent(new Event(REMINDER_SETTINGS_CHANGE));
+}
+export function dateKeyLocal(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+export function getCurrentDayName(): Day { return DAYS[(new Date().getDay()+6)%7]; }
 export function getCurrentTime(): string {
-  const now = new Date();
-  return `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+}
+export function occurrenceOn(r: Reminder, day: Date): number | null {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) return null;
+  const key = dateKeyLocal(day);
+  if (r.date ? r.date !== key : !r.days.includes(DAYS[(day.getDay()+6)%7])) return null;
+  const [h,m] = r.time.split(":").map(Number);
+  const at = new Date(day.getFullYear(),day.getMonth(),day.getDate(),h,m,0,0);
+  return Number.isFinite(at.getTime()) ? at.getTime() : null;
+}
+const eligible = (r: Reminder, at: number) => at >= (r.createdAt ?? 0) && at > (r.lastOccurrence ?? -1);
+export function nextOccurrence(r: Reminder, now: number): number | null {
+  if (!r.enabled || r.completedAt != null) return null;
+  if (r.pendingAt != null) return r.pendingAt;
+  if (r.snoozeAt != null) return r.snoozeAt;
+  if (r.date) {
+    const day = new Date(r.date+"T00:00:00");
+    if (!Number.isFinite(day.getTime()) || dateKeyLocal(day) !== r.date) return null;
+    const at = occurrenceOn(r,day);
+    return at != null && eligible(r,at) && at >= Math.floor(now/60000)*60000 ? at : null;
+  }
+  for(let i=0;i<=7;i++) {
+    const d = new Date(now); d.setDate(d.getDate()+i);
+    const at = occurrenceOn(r,d);
+    if(at != null && eligible(r,at) && at >= Math.floor(now/60000)*60000) return at;
+  }
+  return null;
+}
+/** No historical flood: legacy schedules have a five-minute initial grace;
+ * newly configured schedules can recover the latest missed occurrence within 24 hours.
+ * A missed older one-time plan remains visible as overdue, not silently deleted. */
+export function advanceReminders(rows: readonly Reminder[], now: number) {
+  const triggered: Reminder[] = [];
+  const next = rows.map(r => {
+    if (!r.enabled || r.completedAt != null || r.pendingAt != null) return r;
+    if (r.snoozeAt != null) {
+      if(r.snoozeAt > now) return r;
+      const updated = {...r, pendingAt:r.snoozeAt, snoozeAt:undefined};
+      triggered.push(updated); return updated;
+    }
+    const grace = r.createdAt == null && r.lastOccurrence == null ? 5*60000 : 86400000;
+    for(let i=0;i<2;i++) {
+      const d = new Date(now); d.setDate(d.getDate()-i);
+      const at = occurrenceOn(r,d);
+      if(at != null && eligible(r,at) && at <= now && now-at <= grace) {
+        const updated = {...r,lastOccurrence:at,pendingAt:at};
+        triggered.push(updated); return updated;
+      }
+    }
+    return r;
+  });
+  return {rows:next,triggered};
+}
+export function acknowledgeReminder(r: Reminder, now: number): Reminder {
+  return {...r,pendingAt:undefined,snoozeAt:undefined,...(r.date ? {completedAt:now,enabled:false}: {})};
+}
+export function snoozeReminder(r: Reminder, now: number, minutes=5): Reminder {
+  return {...r,pendingAt:undefined,snoozeAt:now+minutes*60000};
+}
+export function repeatLabel(r: Reminder) {
+  if(r.date) return r.date+" · 单次";
+  if(DAYS.every(d=>r.days.includes(d))) return "每天";
+  if(r.days.length===5 && DAYS.slice(0,5).every(d=>r.days.includes(d))) return "工作日";
+  return DAYS.filter(d=>r.days.includes(d)).join("、");
 }

@@ -395,12 +395,42 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
   const [messages,setMessages]=useState<Message[]>([]);
   const [input,setInput]=useState("");
   const [panel,setPanel]=useState<"tasks"|"topics"|null>(null);
+  const [toolsOpen,setToolsOpen]=useState(true);
   const sessions=useGetSessions();
   const tasks=useGetTasks();
   const messageListRef=useRef<HTMLDivElement>(null);
   const panelRef=useRef<HTMLDivElement>(null);
   const inputRef=useRef<HTMLInputElement>(null);
   const [now,setNow]=useState(Date.now);
+  // Only the chat shell adapts to an actually reduced visual viewport.
+  useEffect(()=>{
+    const inputEl=inputRef.current;
+    const shell=inputEl?.closest<HTMLElement>(".sf-shell.sf-chat");
+    const viewport=window.visualViewport;
+    if(!inputEl||!shell||!viewport)return;
+    let baseline=viewport.height;
+    const update=()=>{
+      const focused=document.activeElement===inputEl;
+      if(!focused)baseline=viewport.height;
+      const keyboard=focused&&window.matchMedia("(max-width:767px)").matches&&baseline-viewport.height>110;
+      if(keyboard){
+        shell.dataset.companionKeyboard="true";
+        shell.style.setProperty("--sf-companion-viewport",viewport.height+"px");
+      }else{
+        delete shell.dataset.companionKeyboard;
+        shell.style.removeProperty("--sf-companion-viewport");
+      }
+    };
+    const focus=()=>{baseline=Math.max(baseline,viewport.height);update();};
+    inputEl.addEventListener("focus",focus);inputEl.addEventListener("blur",update);
+    viewport.addEventListener("resize",update);
+    window.addEventListener("resize",update);
+    return ()=>{
+      inputEl.removeEventListener("focus",focus);inputEl.removeEventListener("blur",update);
+      viewport.removeEventListener("resize",update);window.removeEventListener("resize",update);
+      delete shell.dataset.companionKeyboard;shell.style.removeProperty("--sf-companion-viewport");
+    };
+  },[]);
   useEffect(()=>{const t=window.setInterval(()=>setNow(Date.now()),30000);return ()=>clearInterval(t);},[]);
   const ready=!sessions.isError&&!tasks.isError&&sessions.data!==undefined&&tasks.data!==undefined;
   const recap=ready?buildDashboardAnalytics(sessions.data??[],tasks.data??[],[],now):null;
@@ -413,7 +443,9 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
   useEffect(()=>{if(panel)panelRef.current?.scrollIntoView({block:"nearest"});},[panel]);
   const sendMessage=(userText:string,response:string,source:Message["source"])=>{
     setPanel(null);
-    setMessages(prev=>[...prev,{id:msgId++,type:"user",text:userText},{id:msgId++,type:"ai",text:response,source}]);
+    setToolsOpen(false);
+    const pair:Message[]=[{id:msgId++,type:"user",text:userText},{id:msgId++,type:"ai",text:response,source}];
+    setMessages(prev=>[...prev,...pair]);
   };
   const handleTopicClick=(topic:string)=>sendMessage(topic,getResponse(topic,style),"tip");
   const handleRecap=()=>{
@@ -430,7 +462,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
   };
   const handleStyleChange=(newStyle:Style)=>setStyle(newStyle);
   const actions=[
-    {name:active?"继续计时":"开始专注",desc:"进入专注计时",Icon:Timer,run:()=>onNavigate(active==="task"?"plan":"focus")},
+    {name:active?"继续计时":"开始专注",desc:active?"返回当前计时":"进入专注计时",Icon:Timer,run:()=>onNavigate(active==="task"?"plan":"focus")},
     {name:"选择待办",desc:tasks.isError?"读取失败":tasks.data?`${pending.length} 项待完成`:"读取任务中",Icon:ListChecks,run:()=>setPanel(p=>p==="tasks"?null:"tasks")},
     {name:"学习技巧",desc:"8 类实用话题",Icon:BookOpen,run:()=>setPanel(p=>p==="topics"?null:"topics")},
     {name:"今日复盘",desc:"查看真实学习小结",Icon:ChartNoAxesColumnIncreasing,run:handleRecap},
@@ -439,21 +471,21 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
   return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
     <div className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
-        <div><h1 className="page-title">学习搭子</h1><p>一起安排学习，记录每一点进步。</p></div>
+        <div className="sf-companion-heading-identity">{messages.length>0&&<CompanionAvatar className="w-10 h-10"/>}<div><h1 className="page-title">学习搭子</h1><p>{messages.length?"猫咪 · 本地预设互动":"一起安排学习，记录每一点进步。"}</p></div></div>
         <label className="sf-companion-style"><span>交流风格</span><select aria-label="搭子风格" data-ocid="study_tips.style.tab" value={style} onChange={e=>handleStyleChange(e.target.value as Style)}>{(Object.keys(styleConfig) as Style[]).map(s=><option key={s} value={s}>{styleConfig[s].label}</option>)}</select></label>
       </div>
     </div>
     <div ref={messageListRef} className="sf-chat-band sf-companion-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain">
       <div className="sf-page-container sf-chat-inner sf-companion-content" data-ocid="study_tips.chat">
-        <section className="sf-companion-welcome">
+        {messages.length===0&&<section className="sf-companion-welcome">
           <div className="sf-companion-portrait"><img src={companion.portrait} alt="现有猫咪学伴"/></div>
           <div className="sf-companion-intro"><div className="sf-companion-eyebrow"><Sparkles size={16}/> 你的学习搭子 <span>· 猫咪</span></div><h2>今天，一起学点什么？</h2><p>先选一个小目标，或看看今天已经完成了什么。</p>
             <div className="sf-companion-status"><span>{active?"计时进行中":"学习空间"}</span><span>{recap?`今日已学习 ${recap.todayMinutes} 分钟`:sessions.isError||tasks.isError?"学习数据暂不可用":"正在读取学习数据"}</span></div>
           </div>
-        </section>
-        <section className="sf-companion-help" aria-label="快捷学习帮助">
-          <div className="sf-companion-section-heading"><h2>今天想做什么</h2><span>快捷学习帮助</span></div>
-          <div className="sf-companion-actions">{actions.map(({name,desc,Icon,run},i)=><button type="button" key={i} onClick={run} aria-expanded={i===1?panel==="tasks":i===2?panel==="topics":undefined}><span className="sf-companion-action-icon"><Icon size={22}/></span><span className="sf-companion-action-copy"><strong>{name}</strong><small>{desc}</small></span><ChevronRight size={16} className="sf-companion-chevron"/></button>)}</div>
+        </section>}
+        <section className="sf-companion-help" aria-label="快捷学习帮助" data-compact={!toolsOpen}>
+          <div className="sf-companion-section-heading"><h2>今天想做什么</h2>{messages.length>0?<button type="button" aria-expanded={toolsOpen} onClick={()=>{setToolsOpen(v=>!v);setPanel(null);}}>{toolsOpen?"收起学习工具":"展开学习工具"} <ChevronRight size={15}/></button>:<span>快捷学习帮助</span>}</div>
+          {toolsOpen&&<div className="sf-companion-actions">{actions.map(({name,desc,Icon,run},i)=><button type="button" key={i} onClick={run} aria-expanded={i===1?panel==="tasks":i===2?panel==="topics":undefined}><span className="sf-companion-action-icon"><Icon size={22}/></span><span className="sf-companion-action-copy"><strong>{name}</strong><small>{desc}</small></span><ChevronRight size={16} className="sf-companion-chevron"/></button>)}</div>}
         </section>
         {panel&&<div ref={panelRef} className="sf-companion-panel">
           <div className="sf-companion-section-heading"><h2>{panel==="tasks"?"选择学习任务":"选择学习话题"}</h2><button type="button" onClick={()=>setPanel(null)}>收起</button></div>
@@ -476,7 +508,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
     </div>
     <div className="sf-chat-band sf-companion-composer shrink-0">
       <div className="sf-page-container sf-chat-inner">
-        <div className="sf-companion-topics" data-ocid="study_tips.topics">{topics.map(topic=><button key={topic} type="button" onClick={()=>handleTopicClick(topic)}>{topic}</button>)}</div>
+        <div className="sf-companion-topics" data-ocid="study_tips.topics">{topics.slice(0,3).map(topic=><button key={topic} type="button" onClick={()=>handleTopicClick(topic)}>{topic}</button>)}<button type="button" onClick={()=>{setToolsOpen(true);setPanel("topics");}}>全部话题</button></div>
         <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
           <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="输入学习关键词…" maxLength={600} data-ocid="study_tips.input"/>
           <Button type="submit" disabled={!input.trim()} data-ocid="study_tips.submit_button"><Send size={17}/> 发送</Button>

@@ -82,3 +82,16 @@
  .sf-companion-bubble{max-width:84%;}
 }
 @media(max-width:359px){.sf-companion-welcome{grid-template-columns:62px minmax(0,1fr);gap:8px;}.sf-companion-intro h2{font-size:1.1rem;}.sf-companion-actions button{padding-inline:6px;gap:5px;}.sf-companion-action-icon{width:28px;height:28px;}}
+
+.sf-companion-heading-identity {display:flex;align-items:center;gap:9px;min-width:0;}
+.sf-companion-heading-identity>div {min-width:0;}
+.sf-companion-help[data-compact=true] {padding-block:9px;}
+.sf-companion-help[data-compact=true] .sf-companion-section-heading {margin:0;}
+.sf-companion-section-heading button {display:inline-flex;align-items:center;gap:3px;}
+@media(max-width:767px){
+  .sf-shell.sf-chat[data-companion-keyboard=true] {height:var(--sf-companion-viewport);min-height:0;padding-bottom:0;}
+  .sf-shell.sf-chat[data-companion-keyboard=true] .sf-side nav {visibility:hidden;}
+  .sf-shell.sf-chat[data-companion-keyboard=true] .sf-companion-header {padding-top:7px;padding-bottom:6px;}
+  .sf-shell.sf-chat[data-companion-keyboard=true] .sf-companion-topics {display:none;}
+  .sf-shell.sf-chat[data-companion-keyboard=true] .sf-companion-composer {padding-bottom:6px;}
+}

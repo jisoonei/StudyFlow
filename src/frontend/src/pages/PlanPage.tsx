@@ -91,7 +91,7 @@ export default function PlanPage() {
   const [collectionSearch, setCollectionSearch] = useState("");
   const [collectionsExpanded, setCollectionsExpanded] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const pickerViewport = useCompactDialogViewport(pickerOpen);
+  const pickerViewport = useCompactDialogViewport(pickerOpen, 20);
   const [editingCollection, setEditingCollection] = useState<TaskCollection | null>(null);
   const [pendingDelete, setPendingDelete] = useState<
     { kind: "collection"; item: TaskCollection } | { kind: "task"; item: Task } | null

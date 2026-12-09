@@ -17,3 +17,5 @@
   .sf-compact-dialog .sf-profile-fields { gap:10px; }
   .sf-compact-dialog .sf-profile-fields input { font-size:16px; scroll-margin-block:8px; }
 }
+
+@media(max-width:767px) { .sf-compact-dialog.sf-collection-dialog[data-slot="dialog-content"] { width:calc(100% - 40px); } }

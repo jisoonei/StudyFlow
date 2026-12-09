@@ -8,7 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-05-1 | 列表整体视觉重构已提交 / GPT Chat；待验收 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
+| F2-05-1 | 用户已验收并授权下一批 / GPT Chat；技术补测待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
+| F2-05-2 | 进行中 / GPT Chat | ui/f2-05-2-reminders ← ui/f2-05-1-layout@09206fd | 提醒页、提醒存储扩展、触发操作、学习面板入口、任务/专注/考试联动及局部样式；前端本机兼容 | 不改API/计时核心/导航/A1；独立PR；REMINDER-PUSH保持未认领 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -65,6 +66,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-2 · 认领
+- 用户明确要求继续下一批，视为第一批视觉验收通过，不代表技术补测或正式发布授权。基于 #17@09206fd（#16@37897f4），独立分支 ui/f2-05-2-reminders，优先复用本地提醒调度、真实任务/考试、专注准备流程；四类提醒、首页入口及任务/专注创建入口。只新增可选本机关联字段，核心计时/后端/API/A1/导航不变；后端推送另行，不合并、不发生产。
 
 ### 2026-12-09 · F2-05-1 · 整体视觉重构提交待验收
 - b347742 → 09206fd，#17；仅 PlanPage.tsx/plan.css、HistoryPage.tsx/history.css、docs/F1-01.md。手机计划左标题/描述/集合，右时长/开始/菜单；历史全端取消左侧独立图标和胶囊、多重单行边框，改连续列表、左标题/描述/来源、右时钟/时长/时间。原计时、编辑删除、数据、公共容器及全站配色不变；局部标签外观调整为用户授权例外。

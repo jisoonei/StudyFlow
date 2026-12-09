@@ -212,12 +212,12 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   const append=(message:Omit<Message,"id"|"type">)=>{
     setMessages(prev=>[...prev,{id:msgId++,type:"ai",...message}]);
   };
-  async function ask(raw:string){
+  async function ask(raw:string, fromShortcut=false){
     const question=raw.trim();
     if(!question||locked.current)return;
     followLatest.current=true;
     setHint("");
-    setInput("");
+    if (!fromShortcut) setInput("");
     setMessages(prev=>[...prev,{id:msgId++,type:"user",text:question}]);
     const intent=getIntent(question);
     if(intent==="local"){append({text:getResponse(question)});return;}
@@ -248,6 +248,10 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
       if(request.current===id){locked.current=false;setBusy(false);}
     }
   }
+  // Keep the keyboard open so blur cannot move a button mid-tap.
+  const keepInputFocus = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (document.activeElement === inputRef.current) e.preventDefault();
+  };
   const handleSubmit=(e:React.FormEvent)=>{e.preventDefault();void ask(input);};
   const startTask=(id:number)=>{
     const active=getActiveTimer();
@@ -305,29 +309,25 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
               <div className="sf-companion-note">
                 <span>本地陪伴中</span>预设互动
               </div>
-              {/* Keep the keyboard open so blur cannot move the send button mid-tap. */}
               <button type="submit" disabled={!input.trim() || busy} aria-label="发送消息"
                 data-ocid="study_tips.submit_button"
-                onPointerDown={e => {
-                  if (document.activeElement === inputRef.current) e.preventDefault();
-                }}>
+                onPointerDown={keepInputFocus}>
                 <ArrowUp size={20}/>
               </button>
             </form>
-            {welcome && (
-              <div className="sf-companion-starters">
-                {starters.map(({ label, short, hint, Icon }) => (
-                  <button type="button" key={label} aria-label={label}
-                    onPointerEnter={e => { if (e.pointerType === "mouse") setHint(hint); }}
-                    onPointerLeave={() => setHint("")}
-                    onFocus={() => setHint(hint)} onBlur={() => setHint("")}
-                    onClick={() => void ask(label)}>
-                    <Icon size={18} aria-hidden="true"/>
-                    <span>{label}</span><span>{short}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="sf-companion-starters">
+              {starters.map(({ label, short, hint, Icon }) => (
+                <button type="button" key={label} aria-label={label} disabled={busy}
+                  onPointerDown={keepInputFocus}
+                  onPointerEnter={e => { if (welcome && e.pointerType === "mouse") setHint(hint); }}
+                  onPointerLeave={() => setHint("")}
+                  onFocus={() => { if (welcome) setHint(hint); }} onBlur={() => setHint("")}
+                  onClick={() => void ask(label, true)}>
+                  <Icon size={18} aria-hidden="true"/>
+                  <span>{label}</span><span>{short}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </section>
       </div>

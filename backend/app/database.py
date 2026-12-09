@@ -21,11 +21,18 @@ def _default_sqlite_url() -> str:
 SQLALCHEMY_DATABASE_URL = os.environ.get("DATABASE_URL") or _default_sqlite_url()
 
 _connect_args = {}
+_engine_kwargs = {}
 if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
     # SQLite 默认不允许跨线程共享连接；FastAPI 每请求一个会话，需关闭该校验
     _connect_args["check_same_thread"] = False
+else:
+    # 云数据库/连接代理常主动断开空闲连接（如 TiDB Cloud Starter 建议 ≤5 分钟），
+    # 取连接前预检 + 定期回收，避免拿到失效连接
+    _engine_kwargs.update(pool_pre_ping=True, pool_recycle=300)
 
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args=_connect_args)
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL, connect_args=_connect_args, **_engine_kwargs
+)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

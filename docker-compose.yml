@@ -1,0 +1,53 @@
+# StudyFlow 平台无关部署基线：MySQL 8 + FastAPI 后端
+# 用法：
+#   1. 复制仓库根 .env.example 为 .env，填入随机 STUDYFLOW_SECRET 与数据库口令
+#   2. docker compose up -d --build
+#   3. 健康检查：curl http://127.0.0.1:8000/api/v1/health
+# 说明：前端为静态站点（Cloudflare Pages 或任意静态托管），不在本编排内；
+#       其域名写入 CORS_ORIGINS 即可。
+services:
+  db:
+    image: mysql:8.0
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-studyflow_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-studyflow}
+      MYSQL_USER: ${MYSQL_USER:-studyflow}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-studyflow_pass}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-mysql+pymysql://studyflow:studyflow_pass@db:3306/studyflow?charset=utf8mb4}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:5173}
+      STUDYFLOW_SECRET: ${STUDYFLOW_SECRET:?请先在 .env 中设置随机 STUDYFLOW_SECRET}
+      PORT: ${PORT:-8000}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('PORT','8000'), timeout=3).read()\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+volumes:
+  mysql-data:

@@ -7,7 +7,8 @@ dist/
 build/
 *.tsbuildinfo
 
-# 本地环境变量（含密钥的不要提交；.env 仅含 VITE_USE_MOCK 开关，可提交）
+# 本地环境变量（含密钥的不要提交；src/frontend/.env 仅含 VITE_USE_MOCK 开关，可提交）
+/.env
 .env.local
 .env.*.local
 

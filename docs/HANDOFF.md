@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-05-1 | 进行中 / GPT Chat | ui/f2-05-1-layout ← ui/plan-collections@37897f4 | 公共页面几何/标题与普通卡片比例、专注设置布局；不改计时、A1、提醒/搭子功能或小窝场景 | 独立草稿 PR 指向 ui/plan-collections；仅本批，待用户验收 |
+| F2-05-1 | 已提交 / GPT Chat；待预览与验收 | ui/f2-05-1-layout@c5c249c ← ui/plan-collections@37897f4 | 公共页面几何、标题/普通卡片、专注设置比例；仅 CSS+规范；A1/业务/导航不变 | [#17](https://github.com/jisoonei/StudyFlow/pull/17) 草稿；Vercel success；隔离布局110/110；整站/真机待测，不合并 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -65,6 +65,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-1 · 提交待验收
+- 37897f4 → 1b73d7f → c5c249c；[独立草稿 #17](https://github.com/jisoonei/StudyFlow/pull/17)，目标 ui/plan-collections，main@3b829e8 不变。仅 home.css + docs/F1-01.md（88行新增、0删除）；原 CSS 前缀保留，新增无配色声明，业务/导航/小窝场景/动效不改。移动统一17/14px（≤359px 10px）和安全区、普通模块间距及标题；专注考试区缩留白、桌面1.18:1、计时盘上限280px。不新增统计。
+- 隔离 Chromium 代表性DOM 11宽度、10容器共110/110对齐，无横向溢出；非真实应用。GitHub 无法本地 clone；整站 typecheck/构建实测、实际计时/提醒/聊天及真机未验证。Vercel success；[Vercel部署状态](https://vercel.com/jisoonei/study-flow-frontend/B438et63PczxNkAQB7d1a8UPgQBq)。恢复点37897f4，先验收本批，#16既有未闭环事项保留；未合并、不发正式站、不开始第二批。
 
 ### 2026-12-09 · F2-05-1 · 认领
 - 用户明确授权第一批；核对 main@3b829e8、#16@37897f4、共享簿与 AGENTS.md、F1-01.md。基于含 A1 定稿及最新提醒的 #16 头提交建立独立分支；#16 内成就/提醒仍待验收，本批不替代其验收。仅公共页面几何和局部布局样式、规范与验证；保留业务/导航/配色，不合并、不发生产；本地无法解析 GitHub，独立整站验证受限。

@@ -62,15 +62,25 @@ interface RunningTimer {
   resumedAt: number | null; // null = 暂停中
 }
 const timerStores = new Map<string, RunningTimer>();
+// 同一账号只允许一个保存中的结束操作，避免重复提交与互相覆盖。
+const finishingTimers = new Set<string>();
+
+function timerFor(account: string | null): RunningTimer | null {
+  return timerStores.get(account ?? "") ?? null;
+}
 
 function currentTimer(): RunningTimer | null {
-  return timerStores.get(getActiveAccount() ?? "") ?? null;
+  return timerFor(getActiveAccount());
+}
+
+function saveTimerFor(account: string | null, timer: RunningTimer | null) {
+  const key = account ?? "";
+  if (timer) timerStores.set(key, timer);
+  else timerStores.delete(key);
 }
 
 function saveTimer(timer: RunningTimer | null) {
-  const key = getActiveAccount() ?? "";
-  if (timer) timerStores.set(key, timer);
-  else timerStores.delete(key);
+  saveTimerFor(getActiveAccount(), timer);
 }
 
 export function startTaskTimer(taskId: number) {
@@ -156,28 +166,46 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   };
 
   const finishTimer = async () => {
+    const owner = getActiveAccount();
+    const ownerKey = owner ?? "";
+    if (finishingTimers.has(ownerKey)) return;
     const t = currentTimer();
     if (!t) return;
+    finishingTimers.add(ownerKey);
     const seconds = Math.max(1, elapsedOf(t.accumulatedSec, t.resumedAt));
     saveTimer(null);
     releaseTimer("task");
     setTimer(null);
-    try {
-      const done = await completeTask.mutateAsync({
-        taskId: t.taskId,
-        actualSeconds: seconds,
-      });
-      toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
-    } catch {
-      toast.error("记录失败，已保留本次时长，可点「结束」重试");
-      // 恢复计时器，避免白学
-      saveTimer({
+    // 只恢复到发起账号；该账号已有新计时时不覆盖。
+    const restore = () => {
+      if (timerFor(owner)) return;
+      saveTimerFor(owner, {
         taskId: t.taskId,
         accumulatedSec: seconds,
         resumedAt: Date.now(),
       });
-      claimTimer("task");
-      setTimer(currentTimer());
+      claimTimer("task", owner);
+      if (getActiveAccount() === owner) setTimer(timerFor(owner));
+    };
+    try {
+      if (getActiveAccount() !== owner) {
+        restore();
+        return;
+      }
+      const done = await completeTask.mutateAsync({
+        taskId: t.taskId,
+        actualSeconds: seconds,
+      });
+      if (getActiveAccount() === owner) {
+        toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
+      }
+    } catch {
+      restore();
+      if (getActiveAccount() === owner) {
+        toast.error("记录失败，已保留本次时长，可点「结束」重试");
+      }
+    } finally {
+      finishingTimers.delete(ownerKey);
     }
   };
 

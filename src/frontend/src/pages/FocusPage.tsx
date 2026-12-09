@@ -91,14 +91,25 @@ interface FocusTimer {
 }
 const focusStores = new Map<string, FocusTimer>();
 
+// 同一账号只允许一个保存中的专注记录，避免重复提交与互相覆盖。
+const savingFocus = new Set<string>();
+
+function focusFor(account: string | null): FocusTimer | null {
+  return focusStores.get(account ?? "") ?? null;
+}
+
 function currentFocus(): FocusTimer | null {
-  return focusStores.get(getActiveAccount() ?? "") ?? null;
+  return focusFor(getActiveAccount());
+}
+
+function saveFocusFor(account: string | null, timer: FocusTimer | null) {
+  const key = account ?? "";
+  if (timer) focusStores.set(key, timer);
+  else focusStores.delete(key);
 }
 
 function saveFocus(timer: FocusTimer | null) {
-  const key = getActiveAccount() ?? "";
-  if (timer) focusStores.set(key, timer);
-  else focusStores.delete(key);
+  saveFocusFor(getActiveAccount(), timer);
 }
 
 function playChime() {
@@ -125,6 +136,7 @@ function playChime() {
 }
 
 interface AskRecord {
+  owner: string | null;
   mode: FocusMode;
   description: string;
   minutes: number;
@@ -228,27 +240,24 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   };
 
   const recordFocus = async (
+    owner: string | null,
     recMode: FocusMode,
     recDescription: string,
     minutes: number,
     seconds: number,
     clientId: string,
   ) => {
+    const ownerKey = owner ?? "";
+    if (savingFocus.has(ownerKey)) return;
+    savingFocus.add(ownerKey);
     const cfg = MODE_CONFIG[recMode];
     const notes = recDescription.trim()
       ? `${cfg.label}：${recDescription.trim()}`
       : cfg.label;
-    try {
-      await addSession.mutateAsync({
-        subjectId: null,
-        duration: minutes,
-        notes,
-        clientId,
-      });
-      toast.success(`已记录 ${minutes} 分钟专注`);
-    } catch {
-      // 保存失败不丢时长：恢复为暂停中的草稿，复用同一 clientId 重试
-      saveFocus({
+    // 只恢复到发起账号；该账号已有新计时时不覆盖。
+    const restore = () => {
+      if (focusFor(owner)) return;
+      saveFocusFor(owner, {
         mode: recMode,
         description: recDescription,
         targetSec: null,
@@ -256,13 +265,35 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         resumedAt: null,
         clientId,
       });
-      claimTimer("focus");
-      setTimer(currentFocus());
-      toast.error("记录失败，已保留本次时长，可点「结束」重试");
+      claimTimer("focus", owner);
+      if (getActiveAccount() === owner) setTimer(focusFor(owner));
+    };
+    try {
+      if (getActiveAccount() !== owner) {
+        restore();
+        return;
+      }
+      await addSession.mutateAsync({
+        subjectId: null,
+        duration: minutes,
+        notes,
+        clientId,
+      });
+      if (getActiveAccount() === owner) {
+        toast.success(`已记录 ${minutes} 分钟专注`);
+      }
+    } catch {
+      restore();
+      if (getActiveAccount() === owner) {
+        toast.error("记录失败，已保留本次时长，可点「结束」重试");
+      }
+    } finally {
+      savingFocus.delete(ownerKey);
     }
   };
 
   const finishFocus = (auto = false) => {
+    const owner = getActiveAccount();
     const f = currentFocus();
     if (!f) return;
     const seconds = Math.max(1, elapsedOf(f.accumulatedSec, f.resumedAt));
@@ -276,12 +307,13 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     setTimer(null);
     if (auto) playChime();
     if (seconds < 60) {
-      toast("时间过短，本次不予记录");
+      if (getActiveAccount() === owner) toast("时间过短，本次不予记录");
       return;
     }
     const minutes = Math.max(1, Math.round(seconds / 60));
     if (seconds < 300) {
       setAskRecord({
+        owner,
         mode: f.mode,
         description: f.description,
         minutes,
@@ -290,7 +322,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       });
       return;
     }
-    void recordFocus(f.mode, f.description, minutes, seconds, clientId);
+    void recordFocus(owner, f.mode, f.description, minutes, seconds, clientId);
   };
 
   const handleAddCountdown = (e: React.FormEvent) => {
@@ -546,6 +578,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
               onClick={async () => {
                 if (askRecord) {
                   await recordFocus(
+                    askRecord.owner,
                     askRecord.mode,
                     askRecord.description,
                     askRecord.minutes,

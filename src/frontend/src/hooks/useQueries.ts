@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { getActiveAccount } from "../lib/account";
 import type {
   Goal,
   Session,
@@ -13,10 +14,15 @@ import type {
   UserProfile,
 } from "../api/types";
 
+// 缓存键带账号作用域：旧账号的延迟响应只会落到旧键，不会喂给新账号。
+function scopeKey() {
+  return getActiveAccount() ?? "anonymous";
+}
+
 // ---- 学习计划：任务 ----
 export function useGetTasks(status?: TaskStatus) {
   return useQuery<Task[]>({
-    queryKey: ["tasks", status ?? "all"],
+    queryKey: [scopeKey(), "tasks", status ?? "all"],
     queryFn: () => api.getTasks(status),
   });
 }
@@ -25,7 +31,7 @@ export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: TaskInput) => api.createTask(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "tasks"] }),
   });
 }
 
@@ -34,7 +40,7 @@ export function useUpdateTask() {
   return useMutation({
     mutationFn: async ({ taskId, patch }: { taskId: number; patch: TaskPatch }) =>
       api.updateTask(taskId, patch),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "tasks"] }),
   });
 }
 
@@ -43,8 +49,8 @@ export function useDeleteTask() {
   return useMutation({
     mutationFn: async (taskId: number) => api.deleteTask(taskId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "tasks"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "stats"] });
     },
   });
 }
@@ -60,9 +66,9 @@ export function useCompleteTask() {
       actualSeconds: number;
     }) => api.completeTask(taskId, actualSeconds),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["sessions"] });
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "sessions"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "tasks"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "stats"] });
     },
   });
 }
@@ -70,7 +76,7 @@ export function useCompleteTask() {
 // ---- 学习计划：集合 ----
 export function useGetCollections() {
   return useQuery<TaskCollection[]>({
-    queryKey: ["collections"],
+    queryKey: [scopeKey(), "collections"],
     queryFn: () => api.listCollections(),
   });
 }
@@ -79,7 +85,7 @@ export function useCreateCollection() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (name: string) => api.createCollection(name),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["collections"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "collections"] }),
   });
 }
 
@@ -87,7 +93,7 @@ export function useRenameCollection() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ collectionId, name }: { collectionId: number; name: string }) => api.renameCollection(collectionId, name),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["collections"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "collections"] }),
   });
 }
 
@@ -97,8 +103,8 @@ export function useDeleteCollection() {
     mutationFn: async (collectionId: number) =>
       api.deleteCollection(collectionId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["collections"] });
-      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "collections"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "tasks"] });
     },
   });
 }
@@ -106,7 +112,7 @@ export function useDeleteCollection() {
 // ---- 学习记录 ----
 export function useGetSessions() {
   return useQuery<Session[]>({
-    queryKey: ["sessions"],
+    queryKey: [scopeKey(), "sessions"],
     queryFn: () => api.getSessions(),
   });
 }
@@ -126,8 +132,8 @@ export function useAddSession() {
       clientId?: string;
     }) => api.addSession(subjectId, duration, notes, clientId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["sessions"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "sessions"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "stats"] });
     },
   });
 }
@@ -137,8 +143,8 @@ export function useDeleteSession() {
   return useMutation({
     mutationFn: async (sessionId: number) => api.deleteSession(sessionId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["sessions"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "sessions"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "stats"] });
     },
   });
 }
@@ -154,9 +160,9 @@ export function useUpdateSessionDuration() {
       minutes: number;
     }) => api.updateSessionDuration(sessionId, minutes),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["sessions"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
-      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "sessions"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "stats"] });
+      qc.invalidateQueries({ queryKey: [scopeKey(), "tasks"] });
     },
   });
 }
@@ -164,7 +170,7 @@ export function useUpdateSessionDuration() {
 // ---- 旧科目（过渡期保留） ----
 export function useGetSubjects() {
   return useQuery<Subject[]>({
-    queryKey: ["subjects"],
+    queryKey: [scopeKey(), "subjects"],
     queryFn: () => api.getSubjects(),
   });
 }
@@ -181,7 +187,7 @@ export function useAddSubject() {
       color: string;
       dailyGoal: number | null;
     }) => api.addSubject(name, color, dailyGoal),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["subjects"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "subjects"] }),
   });
 }
 
@@ -189,14 +195,14 @@ export function useDeleteSubject() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (subjectId: number) => api.deleteSubject(subjectId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["subjects"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "subjects"] }),
   });
 }
 
 // ---- 目标（页面已移除，接口过渡期保留） ----
 export function useGetGoal() {
   return useQuery<Goal | null>({
-    queryKey: ["goal"],
+    queryKey: [scopeKey(), "goal"],
     queryFn: () => api.getGoal(),
   });
 }
@@ -205,21 +211,21 @@ export function useSetGoal() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (dailyMinutes: number) => api.setGoal(dailyMinutes),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["goal"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "goal"] }),
   });
 }
 
 // ---- 统计 / 资料 ----
 export function useGetCurrentStats() {
   return useQuery<Stats>({
-    queryKey: ["stats"],
+    queryKey: [scopeKey(), "stats"],
     queryFn: () => api.getStats(),
   });
 }
 
 export function useGetCallerUserProfile() {
   return useQuery<UserProfile | null>({
-    queryKey: ["currentUserProfile"],
+    queryKey: [scopeKey(), "currentUserProfile"],
     queryFn: () => api.getProfile(),
     retry: false,
   });
@@ -233,6 +239,6 @@ export function useSaveProfile() {
       signature: string | null;
       avatar: string | null;
     }) => api.saveProfile(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["currentUserProfile"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "currentUserProfile"] }),
   });
 }

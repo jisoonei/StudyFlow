@@ -3,3 +3,4 @@ export * from "../src/frontend/src/lib/account";
 export * from "../src/frontend/src/lib/timer";
 export * from "../src/frontend/src/lib/reminders";
 export * from "../src/frontend/src/lib/countdowns";
+export * from "../src/frontend/src/lib/authToken";

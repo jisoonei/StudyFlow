@@ -10,10 +10,16 @@ import {
 } from "react";
 import { api } from "../api/client";
 import {
+  ACTIVE_ACCOUNT_STORAGE_KEY,
   getActiveAccount,
   setActiveAccount,
 } from "../lib/account";
-import { getToken, onUnauthorized, setToken as persistToken } from "../lib/authToken";
+import {
+  AUTH_TOKEN_STORAGE_KEY,
+  getToken,
+  onUnauthorized,
+  setToken as persistToken,
+} from "../lib/authToken";
 
 interface AuthContextValue {
   token: string | null;
@@ -49,6 +55,18 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
   useEffect(() => {
     onUnauthorized(logout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 其它标签页登录/登出/切换账号：整页重载，避免本页 UI 与共享 token 身份不一致
+  useEffect(() => {
+    if (previewBooks !== null) return;
+    const sync = (e: StorageEvent) => {
+      if (e.key === AUTH_TOKEN_STORAGE_KEY || e.key === ACTIVE_ACCOUNT_STORAGE_KEY) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
   }, []);
 
   // 启动时校验 token 有效性

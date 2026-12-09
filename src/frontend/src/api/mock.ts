@@ -20,7 +20,6 @@ import { accountScopedKey, getActiveAccount } from "../lib/account";
 
 const MOCK_USERNAME = "studyflow:mock:username";
 const STORAGE_BASE_KEY = "studyflow:mock:v2";
-const LEGACY_KEY = "studyflow:mock:v1";
 
 /** Mock 数据按登录账号分区；预览模式沿用固定示例键。 */
 function storageKey(): string | null {
@@ -118,27 +117,6 @@ function normalize(parsed: Partial<MockState>): MockState {
   };
 }
 
-// v1 -> v2：把已完成任务迁移成学习事件，之后历史与统计只读事件表
-function migrateLegacy(parsed: Partial<MockState>): Partial<MockState> {
-  const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
-  const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
-  let nextId = sessions.length ? Math.max(...sessions.map((s) => s.id)) + 1 : 0;
-  const events = [...sessions];
-  for (const t of tasks) {
-    if (t.status === "done" && t.completedAt != null && t.actualMinutes != null) {
-      events.push({
-        id: nextId++,
-        taskId: t.id,
-        title: t.title,
-        duration: t.actualMinutes,
-        notes: t.description ?? undefined,
-        timestamp: t.completedAt,
-      });
-    }
-  }
-  return { ...parsed, sessions: events };
-}
-
 function homeSample(count: number): MockState {
   const sample = createSeedState();
   sample.profile = { name: "小满", avatar: "🦦" };
@@ -188,21 +166,8 @@ function loadStateFor(owner: string | null): MockState {
       saveState(sample);
       return sample;
     }
-    // 旧单键数据只有明确记录的最后登录账号与当前账号一致时才迁移；
-    // 无归属或归属不明的数据保留原键，不分配给当前账号。
-    const recorded = window.localStorage.getItem(MOCK_USERNAME);
-    if (recorded === owner) {
-      for (const legacyKey of [STORAGE_BASE_KEY, LEGACY_KEY]) {
-        const legacy = window.localStorage.getItem(legacyKey);
-        if (legacy) {
-          const migrated = legacyKey === LEGACY_KEY
-            ? normalize(migrateLegacy(JSON.parse(legacy)))
-            : normalize(JSON.parse(legacy));
-          saveState(migrated);
-          return migrated;
-        }
-      }
-    }
+    // 旧共享键 studyflow:mock:v2 / v1 无可验证归属，保留原键、不读取、不自动迁移；
+    // 需要找回时由用户显式确认后运行 scripts/migrate-legacy-local-data.js。
   } catch (err) {
     // 数据损坏或不可用时回退到种子数据
     console.warn("[mock] 读取本地数据失败，使用初始数据", err);
@@ -473,6 +438,6 @@ export const mockApi: Api = {
 
   async me() {
     if (previewBooks !== null) return { username: `f1-sample-${previewBooks}` };
-    return { username: localStorage.getItem(MOCK_USERNAME) ?? db().profile?.name ?? "学习喵" };
+    return { username: getActiveAccount() ?? localStorage.getItem(MOCK_USERNAME) ?? db().profile?.name ?? "学习喵" };
   },
 };

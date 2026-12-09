@@ -29,6 +29,9 @@ const {
   loadReminders, saveReminders, remindersStorageKey,
 } = require(process.argv[2]);
 const { loadCountdowns, saveCountdowns } = require(process.argv[2]);
+const {
+  getToken, setToken, shouldHandleUnauthorized,
+} = require(process.argv[2]);
 
 const reminder = (id) => ({
   id, title: "复习", time: "09:00", days: ["周一"], message: "", enabled: true,
@@ -82,7 +85,24 @@ assert.equal(loadCountdowns().length, 1);
 setActiveAccount("乙");
 assert.equal(loadCountdowns().length, 0);
 
-// 6. 退出登录后不读取任何账号数据
+// 6. 旧 401 不得登出新账号
+setToken("token-A");
+assert.equal(shouldHandleUnauthorized("token-A"), true);
+setToken("token-B");
+assert.equal(shouldHandleUnauthorized("token-A"), false);
+assert.equal(shouldHandleUnauthorized("token-B"), true);
+assert.equal(shouldHandleUnauthorized(null), false);
+assert.equal(getToken(), "token-B");
+
+// 7. 计时占用可按指定账号读写，不受当前账号影响
+setActiveAccount("甲");
+assert.equal(claimTimer("task", "乙"), true);
+assert.equal(getActiveTimer("乙"), "task");
+assert.equal(getActiveTimer("甲"), null);
+releaseTimer("task", "乙");
+assert.equal(getActiveTimer("乙"), null);
+
+// 8. 退出登录后不读取任何账号数据
 setActiveAccount(null);
 assert.deepEqual(loadReminders(), []);
 assert.equal(loadCountdowns().length, 0);

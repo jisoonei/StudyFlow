@@ -2,6 +2,7 @@
  * 未登录时 account 为 null，账号相关数据一律不读不写。 */
 
 const ACCOUNT_KEY = "studyflow:active-account:v1";
+export const ACTIVE_ACCOUNT_STORAGE_KEY = ACCOUNT_KEY;
 
 function readStoredAccount(): string | null {
   if (typeof window === "undefined") return null;

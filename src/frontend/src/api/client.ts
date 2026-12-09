@@ -1,5 +1,5 @@
 // API 客户端：按 VITE_USE_MOCK 在「内存 Mock」与「FastAPI 后端」之间切换。
-import { getToken, notifyUnauthorized } from "../lib/authToken";
+import { getToken, notifyUnauthorized, shouldHandleUnauthorized } from "../lib/authToken";
 import { mockApi } from "./mock";
 import type {
   Api,
@@ -28,8 +28,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (res.status === 401) {
-    notifyUnauthorized();
-    throw new Error("登录已过期，请重新登录");
+    // 旧请求的 401 不得登出新登录账号
+    if (shouldHandleUnauthorized(token)) notifyUnauthorized();
+    throw new Error(token && getToken() === token ? "登录已过期，请重新登录" : "请求已失效，请重试");
   }
   if (!res.ok) {
     let detail = `API ${init?.method ?? "GET"} ${path} -> ${res.status}`;

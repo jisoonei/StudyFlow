@@ -9,7 +9,7 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-05-QA | 隔离与编辑补齐，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@be80dba；后端@12ec0d2 | 账号隔离已修复；任务编辑已补齐；旧数据按 C 方案仅迁移可确认归属部分 | 真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
-| F2-06 | 登录页定稿前端已提交 / GPT Chat；待验收及后端同步 | ui/f2-06-login@31da5d5 ← dc20f8f ← qa/f2-05-a-regression@be80dba | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；注册规则24/24；后端/Mock规则同步、真实网页/真机及联合回归待做；不合并不发布 |
+| F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | 复审阻断已修复，待 Chat 复审 / Trae | qa/f2-05-a-regression@5755d79 ← be80dba ← da9bd37 | 异步保存账号绑定、旧 Mock 停止自动迁移、401/缓存/跨标签身份、迁移脚本容错；任务编辑保留 | 5755d79；真机统一后测；不合并、不发布；下一步 F2-06 后端注册规则 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
@@ -73,6 +73,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-06 · Trae 后端注册规则同步
+- feature/backend@12ec0d2 → feat/f2-06-registration-rules@467acd7（已推送，未合并、未建 PR）。仅 backend/app/main.py、backend/tests（conftest/test_auth 用户名长度适配、mysql_api_smoke 注册名适配）、docs/API_CONTRACT.md。注册规则：用户名 trim 后 1–10 个 Unicode 码点；密码 8–16 个 Unicode 码点，至少 1 个 ASCII 字母和 1 个数字，允许特殊符号、不 trim 不截断；登录保持旧校验、不套用新规则；无迁移、无已有账号改动。
+- 验证：pytest 42 passed（原 36 + 新增 6 项：用户名 1/10/11 码点、trim/空白/登录 trim、密码 7/8/16/17、缺字母/缺数字/特殊符号、emoji 按码点计数、旧账号 13 码点用户名+6 位密码仍可登录且同名新注册被拒）。
+- 未做：真实服务/MySQL 冒烟（脚本已适配未运行）、真机、前后端联合回归。Mock 注册规则尚未同步（qa 分支 mock 无长度校验），需 GPT Chat 在 ui/f2-06-login 协调；不合并不发布。
 
 ### 2026-12-09 · F2-05-QA · Trae 修复复审阻断
 - be80dba → 5755d79：计时保存绑定发起账号，失败仅恢复原账号、已有新计时不覆盖、重复结束幂等；移除按 MOCK_USERNAME 的 Mock 旧数据自动迁移（旧键不读不删，脚本需显式确认）；401 仅在 token 未变时登出；查询缓存键按账号作用域；跨标签 token/账号变化整页重载；迁移脚本增加损坏/账号不一致中止、去重与 Mock 显式开关。

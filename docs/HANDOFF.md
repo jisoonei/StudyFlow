@@ -15,11 +15,10 @@
 | F2-01 | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 新建任务/集合及集合入口浅紫默认、深一阶 hover | #16；Pages in_progress；Vercel success；不合并 |
 | F2-04-H | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 历史概览四色、分类/日期/记录边界、来源及时间标签；分析不变 | #16；真实浏览器及独立typecheck待测 |
 | F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
-| DEPLOY-BASE-01 | 待验收 / Trae | feature/deploy-baseline@2c64c6e ← feature/backend@fd6131d | Dockerfile、compose、env 模板、健康检查、连接池、DEPLOY §9 | [PR #12](https://github.com/jisoonei/StudyFlow/pull/12) CI 全绿（含容器+MySQL、pytest 36）；未合并、未部署 |
 | F1-01 | 待验收 / 原开发者；GPT Chat 已执行授权发布 | main@3ce90c9（PR #9 头 a03be90，PR #6 已合并） | 学习面板、独立小窝、头像直编、手机更多 | [PR #9](https://github.com/jisoonei/StudyFlow/pull/9) 已合并；Pages 检查成功，生产交互/真机未复验；回退点 d3a225d |
 
 - main@3b829e8：#15 单次整合发布，合并树与 727d594 完全相同；侧栏锁定原 3ce90c9。Pages 发布成功，Vercel success；生产仍为 Mock，未更改 .env.production。#11 自动关闭并合入，#13/#14 提交已纳入 #15，中间 PR 关闭但保留分支。回退点 3ce90c9（用 revert #15 合并提交，不强推）。
-- feature/backend@fd6131d：B1、B2-01 接口修复、Alembic 建表（#7）、MySQL 兼容（#8）均已合入；pytest 36 passed。合并后回归：空库 upgrade→downgrade→upgrade 至 c3d6e9f12a45，真实 HTTP 冒烟全通过（含 clientId 幂等、duration 25 同步 actualMinutes、legacy minutes 422、账户隔离）。未部署。
+- feature/backend@12ec0d2：#12 部署基线已合入（本地 no-ff 合并 2c64c6e 后推送）；B1、B2-01 接口修复、Alembic 建表（#7）、MySQL 兼容（#8）均已合入；pytest 36 passed。合并后回归：空库 upgrade→downgrade→upgrade 至 c3d6e9f12a45，真实 HTTP 冒烟全通过（含 clientId 幂等、duration 25 同步 actualMinutes、legacy minutes 422、账户隔离）。未部署。
 - 未登记不代表没有工作。首次接入还需核对相关未合并 PR、远端分支及本地未提交/未推送内容。完成/撤销后移出表并记结项，未闭环依赖留行。版本状态仅为最近核验快照。
 
 ## 1. 工作分配及风险等级
@@ -66,6 +65,11 @@
 
 ### 2026-12-09 · F2-04-A1 · 认领
 - 用户明确批准 A1 全站背景替换，非单页。核对 #16@8b519fd、main@3b829e8、开放PR、交接簿；只修改普通画布、内容卡、次级内容、普通弹窗底面，保留主题原变量与非背景属性，书本/家具/票据、导航、按钮状态、指标/热力图、图形颜色不动。成就仍待验收，不合并发布。
+
+### 2026-12-09 · DEPLOY-BASE-01 · 已合入 feature/backend（结项）
+- feature/backend@fd6131d → @12ec0d2（本地 `--no-ff` 合并 2c64c6e 后推送，用户明确授权）；[PR #12](https://github.com/jisoonei/StudyFlow/pull/12) 页面状态 Merged，7 文件 +175/−22。
+- 合并前核对 origin/main@3b829e8、origin/feature/backend@fd6131d、origin/feature/deploy-baseline@2c64c6e 与记录一致；base 未前进，合并树与 CI 已测组合一致。合并后 feature/backend 最新 Actions 运行 completed successfully；Workers Builds 仍 failure（既知非阻塞，位于 2c64c6e）。
+- 未部署、未改 main、未关闭 Mock、未开通免费层资源。恢复点 fd6131d（回退用 revert 合并提交，不强推）。下一步免费云端 Beta 仍需用户另行授权注册/绑卡/开实例。
 
 ### 2026-12-09 · F2-03 · 成长里程碑预览
 - 25e7f03 → 8b519fd，PR #16；新增四类18项实时推导成就、首页两项代表目标、全部成就分类筛选及本浏览器会话新达成提示。基于现有有效事件/现存完成任务，不重复累计时长；永久解锁、跨设备及小窝奖励未实现。仅6文件（含测试和现有规范），原面板其他统计/样式、API、导航、小窝不动。

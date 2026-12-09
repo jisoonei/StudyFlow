@@ -40,6 +40,8 @@ import "./plan.css";
 import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
 import { toast } from "sonner";
 import type { Task, TaskCollection } from "../api/types";
+import { useAuth } from "../hooks/useAuth";
+import type { ReminderDraftRequest, ReminderLink } from "../lib/reminders";
 import {
   useCompleteTask,
   useCreateCollection,
@@ -76,7 +78,8 @@ export function startTaskTimer(taskId: number) {
 const UNGROUPED = "__none";
 const ALL_TASKS = "__all";
 
-export default function PlanPage() {
+export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
+  const {username}=useAuth();
   const { data: tasks, isLoading, isError, refetch } = useGetTasks("todo");
   const collectionsQuery = useGetCollections();
   const collections = collectionsQuery.data ?? [];
@@ -255,6 +258,8 @@ export default function PlanPage() {
     }
     return map;
   }, [tasks]);
+  useEffect(()=>{if(reminderTask)setFilter(ALL_TASKS);},[reminderTask]);
+  useEffect(()=>{if(reminderTask&&tasks?.some(t=>t.id===reminderTask.taskId)&&filter===ALL_TASKS){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-task-"+reminderTask.taskId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderTask,tasks,filter]);
   const selected = collections.find((c) => String(c.id) === filter);
   const visibleTasks = (tasks ?? []).filter((t) => filter === ALL_TASKS || String(t.collectionId ?? UNGROUPED) === filter);
   const runningTask = (tasks ?? []).find((t) => t.id === timer?.taskId);
@@ -516,6 +521,8 @@ export default function PlanPage() {
                 {visibleTasks.map((task) => (
                   <TaskCard key={task.id} task={task} collections={collections}
                     timer={timer && timer.taskId === task.id ? timer : null}
+                    reminderTarget={reminderTask?.taskId===task.id}
+                    onSchedule={username?()=>onSchedule({title:task.title,link:{kind:"task",taskId:task.id,owner:username}}):undefined}
                     onStart={() => startTimer(task.id)} onPause={pauseTimer} onResume={resumeTimer} onFinish={finishTimer}
                     onDelete={() => setPendingDelete({ kind: "task", item: task })}
                     onMove={(v) => handleMoveTask(task, v)} />
@@ -542,6 +549,8 @@ function TaskCard({
   onFinish,
   onDelete,
   onMove,
+  onSchedule,
+  reminderTarget,
 }: {
   task: Task;
   collections: TaskCollection[];
@@ -552,6 +561,8 @@ function TaskCard({
   onFinish: () => void;
   onDelete: () => void;
   onMove: (value: string) => void;
+  onSchedule?:()=>void;
+  reminderTarget:boolean;
 }) {
   const elapsedSec = timer ? elapsedOf(timer.accumulatedSec, timer.resumedAt) : 0;
   const over = timer ? elapsedSec >= task.plannedMinutes * 60 : false;
@@ -562,7 +573,7 @@ function TaskCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 20 }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
-      className="sf-plan-task-row"
+      className="sf-plan-task-row" id={"sf-reminder-task-"+task.id} data-reminder-target={reminderTarget}
     >
       <div className="sf-plan-task-main">
         <div className="sf-plan-task-info min-w-0">
@@ -589,6 +600,7 @@ function TaskCard({
               <button type="button" className="sf-plan-more" aria-label={`管理任务 ${task.title}`}><Ellipsis size={18} /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-xl">
+              {onSchedule&&<DropdownMenuItem onSelect={onSchedule}><Clock3 size={16}/>设置学习提醒</DropdownMenuItem>}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger><Folder size={16} /> 移动到集合</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="max-h-[40dvh] max-w-[240px] overflow-y-auto rounded-xl">

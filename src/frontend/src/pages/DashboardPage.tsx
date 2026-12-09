@@ -11,6 +11,7 @@ import {
   Timer,
   ListChecks,
   Pencil,
+  BellRing,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -29,6 +30,8 @@ import {
 } from "../hooks/useQueries";
 import { getActiveTimer } from "../lib/timer";
 import { previewBooks } from "../lib/homePreview";
+import { loadReminders, nextReminder, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, dateKeyLocal } from "../lib/reminders";
+import "../pages/reminders.css";
 
 interface Props {
   onNavigate: (page: Page) => void;
@@ -62,10 +65,13 @@ export default function DashboardPage({
   useEffect(() => {
     const refresh = () => setTick((t) => t + 1);
     const timerId = window.setInterval(refresh, 60000);
+    const sync=(e:StorageEvent)=>{if(e.key===REMINDERS_STORAGE_KEY)refresh();};
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener(REMINDER_CHANGE,refresh);window.addEventListener("storage",sync);
     return () => {
       clearInterval(timerId);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener(REMINDER_CHANGE,refresh);window.removeEventListener("storage",sync);
     };
   }, []);
   const data = useMemo(
@@ -79,6 +85,9 @@ export default function DashboardPage({
     [sessions.data, plans.data, subjects.data, tick],
   );
   const timer = getActiveTimer();
+  const next=nextReminder(loadReminders(),Date.now());
+  const nextDate=next?new Date(next.at):null;
+  const nextTime=nextDate?`${dateKeyLocal(nextDate)===dateKeyLocal(new Date())?"今天":nextDate.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric"})} ${nextDate.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})}`:"";
   const queries = [sessions, subjects, plans];
   const tasks = new Map(plans.data?.map((t) => [t.id, t]));
   const list = [...data.plan.pendingIds, ...data.plan.doneIds].flatMap(
@@ -137,6 +146,7 @@ export default function DashboardPage({
           </button>
         </div>
       </header>
+      <button type="button" className="sf-reminder-home-entry" onClick={()=>onNavigate("reminders")}><span className="sf-reminder-home-icon"><BellRing size={20}/></span><span className="sf-reminder-home-copy"><strong>学习提醒</strong><span>{next?`${nextTime} · ${next.r.title}`:"安排下一次学习"}</span></span><span className="sf-reminder-home-end">{next?(next.r.pendingAt!=null?"待确认":"查看安排"):"去设置"}<ChevronRight size={17}/></span></button>
       {queries.some((q) => q.isError) ? (
         <div className="sf-card" role="alert">
           部分学习数据未能读取。

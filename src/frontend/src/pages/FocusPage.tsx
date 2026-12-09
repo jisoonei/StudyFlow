@@ -27,6 +27,7 @@ import {
 } from "../lib/countdowns";
 import {
   BookOpen,
+  Bell,
   Sprout,
   CalendarDays,
   FileCheck,
@@ -46,6 +47,8 @@ import "./focus.css";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "date-fns/locale";
 import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
+import type { ReminderDraftRequest, ReminderLink } from "../lib/reminders";
+import "./reminders.css";
 
 type FocusMode = "free" | "recite" | "problems" | "mock";
 
@@ -118,7 +121,7 @@ interface AskRecord {
   clientId: string;
 }
 
-export default function FocusPage() {
+export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderLaunch:Exclude<ReminderLink,{kind:"task"}>|null}) {
   const addSession = useAddSession();
 
   const [mode, setMode] = useState<FocusMode>("free");
@@ -145,6 +148,8 @@ export default function FocusPage() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [allExams, setAllExams] = useState(false);
   const examViewport = useCompactDialogViewport(cdOpen);
+  useEffect(()=>{if(!reminderLaunch||focusStore||askRecord)return;if(reminderLaunch.kind==="focus"){setMode(reminderLaunch.mode);setTargetMin(reminderLaunch.minutes);if(reminderLaunch.minutes!==null)setLastDuration(reminderLaunch.minutes);setDescription(reminderLaunch.description);}else setAllExams(true);},[reminderLaunch]);
+  useEffect(()=>{if(reminderLaunch?.kind==="exam"&&allExams){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-exam-"+reminderLaunch.examId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderLaunch,allExams]);
 
   const persistCountdowns = (list: ExamCountdown[]) => {
     setCountdowns(list);
@@ -382,7 +387,7 @@ export default function FocusPage() {
             {(allExams ? sortedCountdowns : sortedCountdowns.slice(0, 3)).map((cd) => {
               const d = daysLeft(cd.date);
               return (
-                <div key={cd.id} className="sf-focus-exam" data-past={d < 0}>
+                <div key={cd.id} className="sf-focus-exam" data-past={d < 0} id={"sf-reminder-exam-"+cd.id} data-reminder-target={reminderLaunch?.kind==="exam"&&reminderLaunch.examId===cd.id}>
                   <div className="sf-focus-exam-icon"><CalendarDays size={22} /></div>
                   <div className="sf-focus-exam-name">
                     <strong>{cd.name}</strong><span>{cd.date}</span>
@@ -391,6 +396,7 @@ export default function FocusPage() {
                     {d > 0 ? <><b>{d}</b><span>天</span></> : <strong>{d === 0 ? "今天" : "已结束"}</strong>}
                   </div>
                   <button type="button" onClick={() => removeCountdown(cd.id)} aria-label={`删除倒计时 ${cd.name}`} className="sf-focus-exam-remove"><X size={17} /></button>
+                  {d>=0&&<button type="button" className="sf-reminder-origin-action sf-reminder-exam-action" onClick={()=>onSchedule({title:cd.name,link:{kind:"exam",examId:cd.id}})}><Bell size={15}/>设置提醒</button>}
                 </div>
               );
             })}
@@ -506,6 +512,7 @@ export default function FocusPage() {
               <Input id="focus-description" placeholder="这次想完成什么？" value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl" data-ocid="focus.description.input" />
             </div>
             <Button onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
+            <button type="button" className="sf-reminder-origin-action" onClick={()=>onSchedule({title:description.trim()||MODE_CONFIG[mode].label,link:{kind:"focus",mode,minutes:targetMin,description}})}><Bell size={16}/>预约这次专注</button>
           </section>
         </div>
       )}

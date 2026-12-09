@@ -54,3 +54,62 @@
 .sf-reminders-page button:focus-visible,.sf-reminder-alert button:focus-visible { outline:2px solid #8b63cc;outline-offset:2px; }
 @media(max-width:767px) { .sf-reminders-page { padding:17px 14px;gap:14px; } .sf-reminder-next,.sf-reminder-panel { padding:16px; } .sf-reminder-next { gap:12px; } .sf-reminder-next-icon { width:44px;height:44px; } .sf-reminder-count { padding:8px; } .sf-reminder-row { gap:10px; } .sf-reminder-time { width:80px; } .sf-reminder-time strong { font-size:1.35rem; } .sf-reminder-actions { gap:3px; } .sf-reminder-alert { bottom:calc(80px + env(safe-area-inset-bottom,0px)); } }
 @media(max-width:359px) { .sf-reminder-next-icon { display:none; } .sf-reminder-time { width:69px; } .sf-reminder-row { gap:6px; } .sf-reminder-actions>button:not([role=switch]) { width:32px; } }
+
+/* F2-05-2: learning-first center, distinct mobile layout. */
+.sf-reminder-heading-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.sf-reminder-quiet {display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;min-height:44px;color:#734aae;border:1px solid #e2d6ed;border-radius:12px;background:var(--sf-a1-card);font-weight:650;font-size:.85rem;}
+.sf-reminder-hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,auto);align-items:center;gap:22px;}
+.sf-reminder-hero .sf-reminder-next-main {gap:9px;}
+.sf-reminder-hero .sf-reminder-next-main p {display:flex;align-items:center;gap:8px;color:#734aae;font-weight:650;}
+.sf-reminder-hero .sf-reminder-next-main h2 {font-size:clamp(1.15rem,2vw,1.55rem);line-height:1.4;color:#49345f;font-weight:750;}
+.sf-reminder-hero-side {display:grid;justify-items:end;align-content:center;gap:7px;min-width:0;}
+.sf-reminder-hero-side strong {font-size:clamp(2rem,4vw,3rem);line-height:1.05;color:#49345f;font-weight:750;font-variant-numeric:tabular-nums;}
+.sf-reminder-relative {font-size:.82rem;color:#734aae;}
+.sf-reminder-hero-side button {margin-top:6px;}
+.sf-reminder-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,125px) auto;align-items:center;gap:16px;}
+.sf-reminder-row .sf-reminder-time {width:auto;min-width:0;}
+.sf-reminder-text-action {justify-self:start;min-height:36px;color:#734aae;font-size:.85rem;font-weight:650;text-align:left;}
+.sf-reminder-field select {width:100%;min-height:44px;border:1px solid #e2d6ed;border-radius:10px;padding:8px;background:var(--sf-a1-inner);color:#49345f;}
+.sf-reminder-field p {font-size:.8rem;color:#756782;}
+.sf-reminder-settings-dialog {max-height:85dvh;overflow-y:auto;}
+.sf-reminder-home-entry {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;width:100%;border:1px solid #eae2ed;border-radius:20px;padding:14px 18px;background:var(--sf-a1-card);color:#49345f;min-width:0;}
+.sf-reminder-home-entry:hover {border-color:#cdb8f5;}
+.sf-reminder-home-entry:focus-visible {outline:2px solid #8b63cc;outline-offset:2px;}
+.sf-reminder-home-icon {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#f4eafd;color:#8b63cc;}
+.sf-reminder-home-copy {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;}
+.sf-reminder-home-copy strong {font-weight:750;font-size:1rem;}
+.sf-reminder-home-copy span {font-size:.8rem;color:#756782;}
+.sf-reminder-home-end {display:flex;align-items:center;gap:5px;white-space:nowrap;color:#734aae;font-size:.85rem;font-weight:650;}
+.sf-reminder-origin-action {min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#734aae;font-weight:650;font-size:.85rem;}
+.sf-reminder-exam-action {grid-area:remind;min-height:36px;}
+.sf-focus-exam:has(.sf-reminder-exam-action) {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"icon name days remove" ". remind remind remind";}
+.sf-focus-exam:has(.sf-reminder-exam-action) .sf-focus-exam-icon {grid-area:icon;}
+.sf-focus-exam:has(.sf-reminder-exam-action) .sf-focus-exam-name {grid-area:name;}
+.sf-focus-exam:has(.sf-reminder-exam-action) .sf-focus-exam-days {grid-area:days;}
+.sf-focus-exam:has(.sf-reminder-exam-action) .sf-focus-exam-remove {grid-area:remove;}
+.sf-focus-exam:has(.sf-reminder-exam-action) .sf-reminder-exam-action {justify-self:start;}
+[data-reminder-target="true"] {outline:2px solid #a78bdc;outline-offset:-2px;scroll-margin:20px;}
+.sf-reminder-alert-actions {flex-wrap:wrap;}
+.sf-reminder-alert-actions button {flex:1 1 95px;}
+@media(max-width:767px){
+  .sf-reminder-heading-actions {gap:6px;}
+  .sf-reminder-heading-actions button {padding-inline:10px;}
+  .sf-reminder-hero {grid-template-columns:minmax(0,1fr) minmax(100px,auto);gap:10px;}
+  .sf-reminder-hero-side button {padding-inline:9px;font-size:.82rem;}
+  .sf-reminder-hero .sf-reminder-next-main {gap:6px;}
+  .sf-reminder-row {grid-template-columns:minmax(0,1fr) minmax(90px,108px);gap:5px 10px;padding:14px 0;}
+  .sf-reminder-info {grid-column:1;grid-row:1 / 3;}
+  .sf-reminder-time {grid-column:2;grid-row:1;display:grid;justify-items:end;text-align:right;gap:2px;align-self:end;}
+  .sf-reminder-time strong {font-size:1.25rem;line-height:1.3;}
+  .sf-reminder-actions {grid-column:2;grid-row:2;justify-self:end;align-self:start;}
+  .sf-reminder-home-entry {padding:12px;gap:9px;border-radius:16px;}
+  .sf-reminder-home-icon {width:38px;height:38px;}
+  .sf-reminder-home-end {font-size:.8rem;}
+  .sf-focus-exam:has(.sf-reminder-exam-action) {grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"name days remove" "remind remind remind";}
+  .sf-focus-exam:has(.sf-reminder-exam-action) .sf-focus-exam-icon {display:none;}
+}
+@media(max-width:359px){.sf-reminder-hero {grid-template-columns:minmax(0,1fr) 100px;} .sf-reminder-home-icon {width:30px;height:30px;} .sf-reminder-home-entry {gap:7px;} .sf-reminder-home-end {gap:2px;}}
+.sf-reminder-empty-compact {padding:12px 0 8px;text-align:left;justify-items:start;}
+.sf-reminder-kind-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.sf-reminder-kind-choice button {min-height:44px;text-align:center;}
+.sf-reminder-home-end svg {flex:none;}

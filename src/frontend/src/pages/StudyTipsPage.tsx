@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
 import { api } from "../api/client";
 import { getActiveAccount } from "../lib/account";
@@ -140,7 +140,8 @@ function getResponse(input:string):string {
   if(/鼓励|加油|打气/.test(input))return pick(encouragement);
   const topic=topics.find(t=>lower.includes(t))??Object.entries(keywordMap).find(([word])=>lower.includes(word))?.[1];
   if(topic)return pick(tips[topic]);
-  return "目前是本地预设互动，可以试试问我今天学了多久、有哪些待办，或聊聊专注、记忆、拖延、备考、笔记、休息、数学和阅读。暂时还不能理解任意问题。";
+  if(/^(你好|您好|嗨|哈喽|hi|hello)[！!。 ]*$/i.test(input))return "你好！今天想从哪件学习小事开始？";
+  return "我目前只支持预设学习互动。可以问我今天学了多久、有哪些待办，或输入一个学习关键词。";
 }
 type Intent="recap"|"tasks"|"focus"|"local";
 function getIntent(input:string):Intent {
@@ -160,6 +161,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   const request=useRef(0);
   const locked=useRef(false);
   const messageListRef=useRef<HTMLDivElement>(null);
+  const followLatest=useRef(true);
   const inputRef=useRef<HTMLInputElement>(null);
   useEffect(()=>()=>{request.current++;locked.current=false;},[]);
   // Only the chat shell adapts to an actually reduced visual viewport.
@@ -192,16 +194,21 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
     };
   },[]);
 
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const list=messageListRef.current;
-    if(list&&(messages.length||busy))list.scrollTop=list.scrollHeight;
+    if(list&&followLatest.current)list.scrollTop=messages.length?list.scrollHeight:0;
   },[messages,busy]);
+  const trackScroll=()=>{
+    const list=messageListRef.current;
+    if(list)followLatest.current=list.scrollHeight-list.scrollTop-list.clientHeight<72;
+  };
   const append=(message:Omit<Message,"id"|"type">)=>{
     setMessages(prev=>[...prev,{id:msgId++,type:"ai",...message}]);
   };
   async function ask(raw:string){
     const question=raw.trim();
     if(!question||locked.current)return;
+    followLatest.current=true;
     setInput("");
     setMessages(prev=>[...prev,{id:msgId++,type:"user",text:question}]);
     const intent=getIntent(question);
@@ -243,13 +250,17 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
         <div className="sf-companion-heading-identity"><h1 className="page-title">学习搭子</h1><p>让每一次学习都有回应。</p></div>
-        {messages.length>0&&<button className="sf-companion-reset" type="button" title="新对话" aria-label="新对话" disabled={busy} onClick={()=>{setMessages([]);setInput("");}}><PencilLine size={19}/></button>}
       </div>
     </header>
     <div className="sf-chat-band sf-companion-body">
       <div className="sf-page-container sf-chat-inner sf-companion-workspace">
         <section className="sf-companion-chat" aria-label="搭子对话">
-          <div ref={messageListRef} className="sf-companion-scroll" data-ocid="study_tips.chat">
+          <div className="sf-companion-toolbar">
+            <CompanionAvatar className="sf-companion-toolbar-avatar"/>
+            <div className="sf-companion-toolbar-name"><strong>小水獭学伴</strong><span>学习陪伴</span></div>
+            {messages.length>0&&<button className="sf-companion-reset" type="button" title="新对话" aria-label="新对话" disabled={busy} onClick={()=>{followLatest.current=true;setMessages([]);setInput("");}}><PencilLine size={16}/><span>新对话</span></button>}
+          </div>
+          <div ref={messageListRef} onScroll={trackScroll} className="sf-companion-scroll" data-ocid="study_tips.chat" tabIndex={0} aria-label="对话消息，向上滚动查看历史">
             {messages.length===0?<div className="sf-companion-welcome">
               <div className="sf-companion-hero">
                 <div className="sf-companion-hero-copy">
@@ -272,7 +283,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
                 {messages.map(msg=><div key={msg.id} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
                   {msg.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
                   <div className="sf-companion-message-content">
-                    {msg.type==="ai"&&<div className="sf-companion-message-name">小水獭学伴</div>}
+                    <span className="sr-only">{msg.type==="ai"?"小水獭学伴":"我"}</span>
                     {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div>
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
                       <p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
@@ -285,7 +296,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
                     </div>}
                   </div>
                 </div>)}
-                {busy&&<div className="sf-companion-message is-companion"><CompanionAvatar className="sf-companion-message-avatar"/><div className="sf-companion-bubble" role="status">正在读取你的学习数据…</div></div>}
+                {busy&&<div className="sf-companion-message is-companion"><CompanionAvatar className="sf-companion-message-avatar"/><div className="sf-companion-message-content"><div className="sf-companion-bubble" role="status">正在读取你的学习数据…</div></div></div>}
               </div>
             </div>}
           </div>

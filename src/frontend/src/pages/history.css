@@ -41,9 +41,9 @@
 .sf-history-record-icon { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:#f4eafd; color:#8b63cc; }
 .sf-history-record-body { flex:1; min-width:0; display:grid; gap:4px; overflow-wrap:anywhere; }
 .sf-history-record-body strong { font-size:.98rem; font-weight:650; }
-.sf-history-record-body span,.sf-history-record-body p { font-size:.82rem; line-height:1.5; color:#756782; white-space:pre-wrap; }
+.sf-history-record-meta span,.sf-history-record-body p { font-size:.82rem; line-height:1.5; color:#756782; white-space:pre-wrap; }
 .sf-history-record-meta { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
-.sf-history-record-body .sf-history-source { border:1px solid #e6daf5; border-radius:6px; padding:1px 7px; color:#65468e; background:#f4eafd; font-size:.75rem; }
+.sf-history-record-meta .sf-history-source { border:1px solid #e6daf5; border-radius:6px; padding:1px 7px; color:#65468e; background:#f4eafd; font-size:.75rem; }
 .sf-history-record[data-source="task"] .sf-history-source { color:#93486a; background:#ffe8f1; border-color:#f4d8e5; }
 .sf-history-record-duration { display:flex; align-items:baseline; gap:4px; flex:none; color:#49345f; font-variant-numeric:tabular-nums; background:var(--sf-a1-inner); border:1px solid #eae2f3; border-radius:9px; padding:7px 10px; }
 .sf-history-record-duration b { font-size:1.18rem; }
@@ -105,3 +105,59 @@
 .sf-history-record-actions button { min-width:36px; min-height:36px; }
 @media(max-width:767px) { .sf-history-record { flex-wrap:nowrap; gap:8px; padding:10px 8px; } .sf-history-record-body { flex:1 1 0; min-width:0; } .sf-history-record-duration { padding:5px 6px; gap:3px; } .sf-history-record-duration b { font-size:1rem; } .sf-history-record-duration span { font-size:.7rem; } .sf-history-record-actions { margin-left:0; } .sf-history-record-actions button { min-width:40px; min-height:44px; } .sf-history-record-icon { width:30px; height:30px; } .sf-history-date-name,.sf-history-date-summary { gap:4px; } .sf-history-date > span { font-size:.78rem; } }
 @media(max-width:359px) { .sf-history-record-icon { display:none; } }
+
+/* F2-05-1: title-led records, plain metadata, one continuous day list. */
+.sf-history-day-list { gap:0; }
+.sf-history-record {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(90px,132px) auto;
+  align-items:center;
+  gap:12px;
+  padding:15px 4px;
+  border:0;
+  border-bottom:1px solid #ece6f2;
+  border-radius:0;
+  background:var(--sf-a1-card);
+}
+.sf-history-record:last-child { border-bottom:0; }
+.sf-history-record-body { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere; }
+.sf-history-record-body strong { font-size:1.125rem; line-height:1.4; font-weight:700; }
+.sf-history-record-body .sf-history-source,
+.sf-history-record[data-source="task"] .sf-history-source {
+  font-size:.75rem;
+  line-height:1.5;
+  color:#756782;
+  background:none;
+  border:0;
+  border-radius:0;
+  padding:0;
+}
+.sf-history-record-meta { display:grid; justify-items:end; align-content:center; gap:3px; min-width:0; }
+.sf-history-record-meta time { font-size:.75rem; color:#756782; font-variant-numeric:tabular-nums; }
+.sf-history-record-duration {
+  display:flex;
+  align-items:baseline;
+  justify-content:flex-end;
+  gap:4px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  max-width:100%;
+  min-width:0;
+}
+.sf-history-record-duration svg { flex:none; align-self:center; color:#8b63cc; }
+.sf-history-record-duration b { font-size:1.375rem; line-height:1.2; min-width:0; overflow-wrap:anywhere; }
+.sf-history-record-duration span { flex:none; }
+.sf-history-record-actions { justify-self:end; }
+@media (max-width:767px) {
+  .sf-history-record {
+    grid-template-columns:minmax(0,1fr) minmax(82px,108px) 44px;
+    gap:5px;
+    padding:13px 0;
+  }
+  .sf-history-record-body strong { font-size:1.0625rem; }
+  .sf-history-record-duration { gap:3px; }
+  .sf-history-record-duration b { font-size:1.25rem; }
+  .sf-history-record-actions button { min-width:44px; min-height:44px; }
+}

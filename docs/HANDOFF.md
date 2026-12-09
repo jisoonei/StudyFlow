@@ -8,8 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-05-QA | GPT Work 额度中断 / Trae 已接续（L3） | qa/f2-05-a-regression@da9bd37；后端@12ec0d2 | 已报告工程及后端测试通过；账号计时/提醒隔离阻断发布；任务编辑缺口待产品评估 | Trae 2026-12-09 接续修复本机账号隔离；不外推其他改动；不合并、不发布 |
-| F2-05-QA-T | 进行中 / Trae | qa/f2-05-a-regression@da9bd37 | 计时互斥与页面模块级计时状态、提醒/提醒设置、考试倒计时、Mock 数据分账号；旧无归属数据保留不读不删 | 补隔离与安全回归，提交测试报告与发布条件；任务编辑入口仅评估；不合并、不发布 |
+| F2-05-QA | 隔离阻断已修复，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@acea198；后端@12ec0d2 | 账号计时/提醒隔离已修复；任务编辑缺口待产品评估 | 真实后端多账号、真机、整站回归未做；旧数据迁移待评审；不合并、不发布 |
+| F2-05-QA-T | 待用户验收 / Trae | qa/f2-05-a-regression@acea198 ← da9bd37 | 账号作用域、计时互斥与页面计时、提醒/设置、倒计时、Mock 分账号；旧数据保留原键不读不删 | 已推送 acea198；任务编辑入口仅评估；不合并、不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
 | F2-05-3 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-3-companion@af17b5c ← 6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 双栏聊天/工具、统一输入区、真实复盘数据卡、窄屏工具折叠；原功能/A1/素材不变 | #19 草稿；Pages/Vercel success；[固定预览](https://12a46a22.studyflow-bpt.pages.dev)；隔离布局44/44；真实应用/整站typecheck/真机待测；不合并 |
@@ -71,6 +71,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-QA · Trae 隔离修复提交
+- da9bd37 → acea198（qa/f2-05-a-regression）。新增 lib/account.ts 账号作用域与切换 epoch；timer 互斥按账号失效；PlanPage/FocusPage 模块级计时按 epoch 丢弃旧账号状态；Mock 数据分账号键（旧 v2/v1 仅在记录账号与当前一致时迁移）；提醒、提醒设置、考试倒计时、历史分类偏好改账号级。旧键 studyneko_reminders、reminder-settings:v1、studyneko_exam_countdowns、mock:summary-preferences 保留不读不删。
+- 验证：tsc --noEmit 通过；vite build 通过；既有 reminders、reminderLinks（49+4332）、dashboardAnalytics、pageTransition 全通过；新增 accountIsolation 测试通过；本地 Mock 真实浏览器双账号 8/8（B 未见 A 的任务/计时/提醒，A 重登任务仍在）。
+- 未测：真实后端多账号浏览器回归（后端未改，复用 12ec0d2 的 36 项通过）、真机键盘、整站视觉/typecheck 之外回归。旧数据迁移方案待用户评审后实施；任务编辑入口只评估未改。不合并、不发布。
 
 ### 2026-12-09 · F2-05-QA · Trae 接续认领
 - 核对账簿@3a2e93d、qa/f2-05-a-regression@da9bd37 与远端一致，Work 无新增修复提交或回归 PR；本地仅 feature/backend 与账簿两个工作树，无其他 StudyFlow 检出或未提交 diff，原测试日志不可恢复，按受影响范围重做验证。

@@ -54,7 +54,7 @@ export default function RemindersPage() {
     if(draft.mode==="once"&&(!draft.date||new Date(draft.date+"T"+draft.time+":00").getTime()<minute)){toast.error("请选择当前或未来的日期和时间");return;}
     if(draft.mode!=="once"&&!days.length){toast.error("请至少选择一天");return;}
     const r:Reminder={id:editing??(typeof crypto.randomUUID==="function"?crypto.randomUUID():String(Date.now())),title:draft.title.trim(),time:draft.time,days,message:draft.message.trim(),enabled:true,createdAt:minute,date:draft.mode==="once"?draft.date:undefined};
-    if(persist(old=>editing?old.map(x=>x.id===editing?r:x):[...old,r])){setOpen(false);toast.success(editing?"提醒已更新":"提醒已设置");}
+    if(persist(old=>editing?old.map(x=>x.id===editing?{...r,enabled:x.completedAt!=null?true:x.enabled}:x):[...old,r])){setOpen(false);toast.success(editing?"提醒已更新":"提醒已设置");}
   }
   const upcoming=rows.map(r=>({r,at:nextOccurrence(r,now)})).filter((x):x is {r:Reminder;at:number}=>x.at!=null).sort((a,b)=>a.at-b.at);
   const next=upcoming[0];
@@ -89,7 +89,7 @@ export default function RemindersPage() {
       <div className="sf-reminder-setting"><div><strong>系统通知</strong><p>{permission==="granted"?"已授权（浏览器支持时生效）":permission==="denied"?"已拒绝，请在浏览器站点权限中开启":permission==="unsupported"?"此浏览器不支持当前网页通知方式":"尚未授权"}</p></div><button type="button" disabled={permission!=="default"} onClick={async()=>setPermission(await requestReminderPermission())}>{permission==="default"?"开启通知":permission==="granted"?"已授权":permission==="denied"?"已拒绝":"不可用"}</button></div>
       <div className="sf-reminder-setting"><div><strong>提醒音</strong><p>浏览器允许播放时响起；刷新后可能需要再次测试。</p></div><Switch aria-label="提醒音" checked={settings.sound} onCheckedChange={async v=>{try{saveReminderSettings({sound:v});setSettings({sound:v});if(v&&!(await playReminderSound(true)))toast.warning("当前浏览器未允许播放提示音");}catch{toast.error("设置保存失败");}}}/></div>
       <button className="sf-reminder-test" type="button" onClick={test}><BellRing size={17}/>发送测试提醒</button>
-      <p className="sf-reminder-note">当前为本机网页提醒，使用设备本地时间。网页关闭、系统休眠或浏览器冻结时不能保证准时通知；重新进入后可补发最近24小时内符合条件的提醒。真正离线推送与跨设备同步待后端接入。</p>
+      <p className="sf-reminder-note">当前为本机网页提醒，使用设备本地时间。网页关闭、系统休眠或浏览器冻结时不能保证准时通知；重新进入后可补发最近24小时内符合条件的新提醒（旧计划首次最多补发5分钟内）。真正离线推送与跨设备同步待后端接入。</p>
     </section>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sf-compact-dialog sf-reminder-editor" style={viewport} onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}><DialogHeader><DialogTitle>{editing?"编辑提醒":"新建提醒"}</DialogTitle><DialogDescription>设置时间和重复方式</DialogDescription></DialogHeader>
       <form className="sf-profile-form" onSubmit={submit}><div className="sf-profile-fields">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
+import { toast } from "sonner";
 import { acknowledgeReminder, advanceReminders, loadReminders, loadReminderSettings, REMINDERS_STORAGE_KEY, REMINDER_CHANGE, saveReminders, snoozeReminder, type Reminder } from "../lib/reminders";
 import { playReminderSound, showReminderNotification } from "../lib/reminderNotifications";
 import "../pages/reminders.css";
@@ -28,7 +29,8 @@ export default function ReminderWatcher() {
   },[]);
   function handle(r:Reminder,snooze:boolean) {
     const now=Date.now();
-    saveReminders(loadReminders().map(x=>x.id===r.id&&x.pendingAt===r.pendingAt?(snooze?snoozeReminder(x,now):acknowledgeReminder(x,now)):x));
+    try { saveReminders(loadReminders().map(x=>x.id===r.id&&x.pendingAt===r.pendingAt?(snooze?snoozeReminder(x,now):acknowledgeReminder(x,now)):x)); }
+    catch { toast.error("提醒状态保存失败，请检查浏览器存储权限。"); }
   }
   if(!pending.length)return null;
   const r=pending[0];

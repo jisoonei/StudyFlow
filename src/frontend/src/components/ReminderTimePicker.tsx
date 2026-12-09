@@ -32,6 +32,7 @@ export default function ReminderTimePicker({ value, onConfirm }: {
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => {
           e.preventDefault();
+          e.stopPropagation(); // Portal form events also bubble through React's parent form.
           if (!valid) return;
           onConfirm(hour.padStart(2, "0") + ":" + minute);
           setOpen(false);

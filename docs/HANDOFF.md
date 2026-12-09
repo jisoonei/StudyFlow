@@ -12,7 +12,7 @@
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
-| F2-INTERNAL-RELEASE | 用户授权内部测试域名发布 / GPT Chat 集成中 | release/f2-frontend-internal ← QA@90bd1b6 + #23@f0c6119 + #24@821dbd1；main@3b829e8 | 含#16–20、#22–24的前端成果，排除#21 B版；保留最新QA；后端不部署 | 独立候选/构建门槛；核对后快进main，内部Mock测试；不代表对外运营验收 |
+| F2-INTERNAL-RELEASE | 统一候选已集成 / GPT Chat；用户已授权内部部署 | release/f2-frontend-internal@2690b96 ← QA@90bd1b6 + #23@f0c6119 + #24@821dbd1；main@3b829e8 | 195 blob全树核对一致、共52文件相对main差异；A版保留、后端不变 | #25；Vercel构建成功；Pages success；正式域名发布需构建门槛，不代表正式运营 |
 | F2-06-MOCK | Mock 注册规则已同步 / GPT Chat；待联合回归 | ui/f2-06-mock-registration@821dbd1 ← qa/f2-05-a-regression@5755d79 | register 复用 #22 同一规则模块；拒绝非法注册后不写账号；旧 login 不变 | #24 草稿；隔离方法13/13；完整模块测试已提交尚未运行；不合并不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -75,6 +75,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-INTERNAL-RELEASE · 集成候选锁定
+- 以90bd1b6为第一父、f0c6119及821dbd1为附加父建立2690b96；全树195个blob逐项与预期匹配，QA追加10文件，main相对52文件均为前端/测试/迁移脚本/F1-01，未改后端或全局构建配置。#21 B不纳入。#25 [集成PR](https://github.com/jisoonei/StudyFlow/pull/25) Vercel构建成功，[集成预览](https://study-flow-frontend-git-release-f2-frontend-internal-jisoonei.vercel.app)；Pages success。本地网络不能拉取仓库，未独立整站typecheck/E2E；此前各专项结果保留但不能当整合回归。正式域名按用户授权仅内部Mock测试；当前main仍3b829e8，生产发布前核对目标分支及构建状态。
 
 ### 2026-12-09 · F2-INTERNAL-RELEASE · 用户授权集成与内部测试发布
 - 用户认可先统一前端成果、合并后构建检查、更新正式域名供内部体验；后端真实服务/真机后续统一。main@3b829e8是回退点；QA@90bd1b6包含#16–20依赖，另合#23@f0c6119（含#22@31da5d5）及#24@821dbd1。三方树差异核对无重叠冲突，公共注册规则与测试同blob；仅10个追加文件，保留QA所有修复，排除B版，不更改UI和后端。旧Mock/无归属本机数据不会自动迁移，仍保留旧键，内部测试用虚拟账号。

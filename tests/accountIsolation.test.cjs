@@ -22,7 +22,7 @@ global.window = {
 global.Event = class { constructor(type) { this.type = type; } };
 
 const {
-  setActiveAccount, getActiveAccount, getAccountEpoch, accountScopedKey,
+  setActiveAccount, getActiveAccount, accountScopedKey,
 } = require(process.argv[2]);
 const { claimTimer, releaseTimer, getActiveTimer } = require(process.argv[2]);
 const {
@@ -34,22 +34,24 @@ const reminder = (id) => ({
   id, title: "复习", time: "09:00", days: ["周一"], message: "", enabled: true,
 });
 
-// 1. 账号级键与 epoch
+// 1. 账号级键
 setActiveAccount("甲");
 assert.equal(getActiveAccount(), "甲");
 assert.equal(accountScopedKey("base"), `base:${encodeURIComponent("甲")}`);
-const epochA = getAccountEpoch();
 
-// 2. 计时互斥：同账号不可双开，切换账号后旧占用失效
+// 2. 计时互斥按账号独立，同账号重登保留占用
 assert.equal(getActiveTimer(), null);
 assert.equal(claimTimer("task"), true);
 assert.equal(getActiveTimer(), "task");
 assert.equal(claimTimer("focus"), false);
 setActiveAccount("乙");
-assert.notEqual(getAccountEpoch(), epochA);
 assert.equal(getActiveTimer(), null);
 assert.equal(claimTimer("focus"), true);
 releaseTimer("focus");
+assert.equal(getActiveTimer(), null);
+setActiveAccount("甲");
+assert.equal(getActiveTimer(), "task");
+releaseTimer("task");
 assert.equal(getActiveTimer(), null);
 
 // 3. 提醒按账号隔离，互不可见
@@ -86,4 +88,4 @@ assert.deepEqual(loadReminders(), []);
 assert.equal(loadCountdowns().length, 0);
 assert.equal(accountScopedKey("base"), null);
 
-console.log("PASS account isolation: key scoping, timer mutex reset, reminders/countdowns isolation, legacy key preserved");
+console.log("PASS account isolation: key scoping, per-account timer mutex/restore, reminders/countdowns isolation, legacy key preserved");

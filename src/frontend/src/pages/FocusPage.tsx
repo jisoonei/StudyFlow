@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
-import { getAccountEpoch } from "../lib/account";
+import { getActiveAccount } from "../lib/account";
 import {
   daysLeft,
   loadCountdowns,
@@ -89,21 +89,16 @@ interface FocusTimer {
   resumedAt: number | null; // null = 暂停中
   clientId?: string; // 幂等键：重试保存时复用，避免重复记录
 }
-let focusStore: FocusTimer | null = null;
-let focusStoreEpoch = -1;
+const focusStores = new Map<string, FocusTimer>();
 
 function currentFocus(): FocusTimer | null {
-  const epoch = getAccountEpoch();
-  if (focusStoreEpoch !== epoch) {
-    focusStoreEpoch = epoch;
-    focusStore = null;
-  }
-  return focusStore;
+  return focusStores.get(getActiveAccount() ?? "") ?? null;
 }
 
 function saveFocus(timer: FocusTimer | null) {
-  focusStore = timer;
-  focusStoreEpoch = getAccountEpoch();
+  const key = getActiveAccount() ?? "";
+  if (timer) focusStores.set(key, timer);
+  else focusStores.delete(key);
 }
 
 function playChime() {

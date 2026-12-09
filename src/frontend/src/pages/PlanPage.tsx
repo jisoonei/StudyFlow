@@ -26,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
-import { getAccountEpoch } from "../lib/account";
+import { getActiveAccount } from "../lib/account";
 import {
   ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
   Pause,
@@ -55,27 +55,22 @@ import {
   useUpdateTask,
 } from "../hooks/useQueries";
 
-// ---- 任务计时器（模块级：切页不丢失进行中的计时，账号切换即失效） ----
+// ---- 任务计时器（模块级：按账号保留，切页不丢失，账号间互不可见） ----
 interface RunningTimer {
   taskId: number;
   accumulatedSec: number;
   resumedAt: number | null; // null = 暂停中
 }
-let timerStore: RunningTimer | null = null;
-let timerStoreEpoch = -1;
+const timerStores = new Map<string, RunningTimer>();
 
 function currentTimer(): RunningTimer | null {
-  const epoch = getAccountEpoch();
-  if (timerStoreEpoch !== epoch) {
-    timerStoreEpoch = epoch;
-    timerStore = null;
-  }
-  return timerStore;
+  return timerStores.get(getActiveAccount() ?? "") ?? null;
 }
 
 function saveTimer(timer: RunningTimer | null) {
-  timerStore = timer;
-  timerStoreEpoch = getAccountEpoch();
+  const key = getActiveAccount() ?? "";
+  if (timer) timerStores.set(key, timer);
+  else timerStores.delete(key);
 }
 
 export function startTaskTimer(taskId: number) {
@@ -119,8 +114,9 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   const [timer, setTimer] = useState<RunningTimer | null>(() => currentTimer());
   const [, forceTick] = useState(0);
 
-  // 新建任务表单
+  // 新建/编辑任务表单
   const [taskOpen, setTaskOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [minutesStr, setMinutesStr] = useState("45");
@@ -192,23 +188,47 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
       toast.error("请填写任务名和时长");
       return;
     }
+    const input = {
+      title: title.trim(),
+      description: description.trim() || null,
+      plannedMinutes: Math.round(minutes),
+      collectionId: collectionId === UNGROUPED ? null : Number(collectionId),
+    };
     try {
-      await createTask.mutateAsync({
-        title: title.trim(),
-        description: description.trim() || null,
-        plannedMinutes: Math.round(minutes),
-        collectionId: collectionId === UNGROUPED ? null : Number(collectionId),
-      });
-      if (filter !== ALL_TASKS && filter !== collectionId) setFilter(collectionId);
-      toast.success(`已添加「${title.trim()}」`);
+      if (editingTask) {
+        await updateTask.mutateAsync({ taskId: editingTask.id, patch: input });
+        toast.success(`已更新「${input.title}」`);
+      } else {
+        await createTask.mutateAsync(input);
+        if (filter !== ALL_TASKS && filter !== collectionId) setFilter(collectionId);
+        toast.success(`已添加「${input.title}」`);
+      }
       setTitle("");
       setDescription("");
       setMinutesStr("45");
       setCollectionId(UNGROUPED);
+      setEditingTask(null);
       setTaskOpen(false);
     } catch {
-      toast.error("添加任务失败");
+      toast.error(editingTask ? "更新任务失败" : "添加任务失败");
     }
+  };
+
+  const openEditTask = (task: Task) => {
+    setEditingTask(task);
+    setTitle(task.title);
+    setDescription(task.description ?? "");
+    setMinutesStr(String(task.plannedMinutes));
+    setCollectionId(task.collectionId == null ? UNGROUPED : String(task.collectionId));
+    setTaskOpen(true);
+  };
+
+  const closeTaskDialog = () => {
+    setEditingTask(null);
+    setTitle("");
+    setDescription("");
+    setMinutesStr("45");
+    setCollectionId(UNGROUPED);
   };
 
   const handleAddCollection = async (e: React.FormEvent) => {
@@ -285,6 +305,10 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   const filterName = filter === ALL_TASKS ? "全部待办" : filter === UNGROUPED ? "未分组" : selected?.name ?? "集合";
   const chooseCollection = (id: string) => { setFilter(id); setPickerOpen(false); };
   const openTask = () => {
+    setEditingTask(null);
+    setTitle("");
+    setDescription("");
+    setMinutesStr("45");
     setCollectionId(filter === ALL_TASKS ? UNGROUPED : filter);
     setTaskOpen(true);
   };
@@ -402,10 +426,10 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
             </form>
           </DialogContent>
         </Dialog>
-        <Dialog open={taskOpen} onOpenChange={setTaskOpen}>
+        <Dialog open={taskOpen} onOpenChange={(open) => { setTaskOpen(open); if (!open) closeTaskDialog(); }}>
           <DialogContent className="rounded-3xl max-w-sm">
             <DialogHeader>
-              <DialogTitle className="font-extrabold">新建任务</DialogTitle>
+              <DialogTitle className="font-extrabold">{editingTask ? "编辑任务" : "新建任务"}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleAddTask} className="space-y-4 mt-2">
               <div className="space-y-1.5">
@@ -460,7 +484,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
                   type="button"
                   variant="outline"
                   className="flex-1 rounded-xl"
-                  onClick={() => setTaskOpen(false)}
+                  onClick={() => { setTaskOpen(false); closeTaskDialog(); }}
                 >
                   取消
                 </Button>
@@ -470,11 +494,12 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
                     !title.trim() ||
                     !minutesStr ||
                     Number(minutesStr) <= 0 ||
-                    createTask.isPending
+                    createTask.isPending ||
+                    updateTask.isPending
                   }
                   className="flex-1 rounded-xl bg-primary text-primary-foreground font-bold"
                 >
-                  添加
+                  {editingTask ? "保存" : "添加"}
                 </Button>
               </div>
             </form>
@@ -543,6 +568,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
                     onSchedule={username?()=>onSchedule({title:task.title,link:{kind:"task",taskId:task.id,owner:username}}):undefined}
                     onStart={() => startTimer(task.id)} onPause={pauseTimer} onResume={resumeTimer} onFinish={finishTimer}
                     onDelete={() => setPendingDelete({ kind: "task", item: task })}
+                    onEdit={() => openEditTask(task)}
                     onMove={(v) => handleMoveTask(task, v)} />
                 ))}
               </AnimatePresence>
@@ -566,6 +592,7 @@ function TaskCard({
   onResume,
   onFinish,
   onDelete,
+  onEdit,
   onMove,
   onSchedule,
   reminderTarget,
@@ -578,6 +605,7 @@ function TaskCard({
   onResume: () => void;
   onFinish: () => void;
   onDelete: () => void;
+  onEdit: () => void;
   onMove: (value: string) => void;
   onSchedule?:()=>void;
   reminderTarget:boolean;
@@ -618,6 +646,7 @@ function TaskCard({
               <button type="button" className="sf-plan-more" aria-label={`管理任务 ${task.title}`}><Ellipsis size={18} /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-xl">
+              <DropdownMenuItem onSelect={onEdit}><Pencil size={16} /> 编辑任务</DropdownMenuItem>
               {onSchedule&&<DropdownMenuItem onSelect={onSchedule}><Clock3 size={16}/>设置学习提醒</DropdownMenuItem>}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger><Folder size={16} /> 移动到集合</DropdownMenuSubTrigger>

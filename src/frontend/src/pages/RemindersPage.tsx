@@ -7,26 +7,30 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Bell, BellRing, CalendarDays, Clock3, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, BellRing, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useGetTasks } from "../hooks/useQueries";
+import { useGetTasks, useGetCollections } from "../hooks/useQueries";
 import { useAuth } from "../hooks/useAuth";
 import { daysLeft, loadCountdowns } from "../lib/countdowns";
 import { toast } from "sonner";
 import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
-import { DAYS, dateKeyLocal, getCurrentTime, loadReminders, loadReminderSettings, nextOccurrence, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, repeatLabel, saveReminders, saveReminderSettings, type Day, type Reminder, type ReminderLink, type ReminderDraftRequest, FOCUS_MODES, validReminderLink, reminderKind, reminderAction, reminderCountdown, nextReminder, acknowledgeReminder } from "../lib/reminders";
+import { DAYS, dateKeyLocal, loadReminders, loadReminderSettings, nextOccurrence, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, repeatLabel, saveReminders, saveReminderSettings, type Day, type Reminder, type ReminderLink, type ReminderDraftRequest, FOCUS_MODES, validReminderLink, reminderKind, reminderAction, reminderCountdown, nextReminder, acknowledgeReminder } from "../lib/reminders";
 import { notificationPermission, playReminderSound, requestReminderPermission, showReminderNotification } from "../lib/reminderNotifications";
 import "./reminders.css";
 
 type Mode="once"|"daily"|"weekdays"|"custom";
 const WORKDAYS= DAYS.slice(0,5);
-const defaultDraft=()=>({title:"",time:getCurrentTime(),date:dateKeyLocal(new Date()),days:[...WORKDAYS] as Day[],mode:"weekdays" as Mode,message:"",link:undefined as ReminderLink|undefined});
+const defaultDraft=()=>{
+  const next=new Date(Date.now()+30*60000);
+  return {title:"",time:`${String(next.getHours()).padStart(2,"0")}:${String(next.getMinutes()).padStart(2,"0")}`,date:dateKeyLocal(next),days:[...WORKDAYS] as Day[],mode:"once" as Mode,message:"",link:undefined as ReminderLink|undefined};
+};
 const modes=[["once","仅一次"],["daily","每天"],["weekdays","工作日"],["custom","自定义"]] as const;
 function displayDate(at:number){return new Date(at).toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"short"});}
 function displayTime(at:number){return new Date(at).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});}
 export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
   const {username}=useAuth();
   const tasks=useGetTasks("todo");
+  const collections=useGetCollections();
   const exams=loadCountdowns().filter(e=>daysLeft(e.date)>=0);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const busy=useRef(false);
@@ -67,7 +71,7 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     if(tasks.isError)return "暂时无法读取任务";
     if(!tasks.data)return "正在读取任务";
     const t=tasks.data.find(x=>x.id===link.taskId);
-    return t?t.title+" · "+t.plannedMinutes+" 分钟":"任务已完成或删除";
+    return t?[t.title,t.plannedMinutes+" 分钟",t.collectionId==null?"未分组":collections.data?.find(c=>c.id===t.collectionId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
   };
   const targetAvailable=(r:Reminder)=>{
     const l=r.link;
@@ -89,7 +93,9 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     if(draft.link && (!validReminderLink(draft.link) || !targetAvailable({id:"",title:draft.title,time:draft.time,days:[],message:"",enabled:true,link:draft.link}))){toast.error("请选择有效的关联对象和专注设置，或改为自定义提醒");return;}
     const days=draft.mode==="daily"?[...DAYS]:draft.mode==="weekdays"?[...WORKDAYS]:draft.mode==="custom"?draft.days:[];
     const minute=Math.floor(Date.now()/60000)*60000;
-    if(draft.mode==="once"&&(!draft.date||new Date(draft.date+"T"+draft.time+":00").getTime()<minute)){toast.error("请选择当前或未来的日期和时间");return;}
+    if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(draft.time)){toast.error("请选择有效的提醒时间");return;}
+    const scheduled=new Date(draft.date+"T"+draft.time+":00");
+    if(draft.mode==="once"&&(!draft.date||!Number.isFinite(scheduled.getTime())||dateKeyLocal(scheduled)!==draft.date||scheduled.getTime()<minute)){toast.error("请选择当前或未来的日期和时间");return;}
     if(draft.mode!=="once"&&!days.length){toast.error("请至少选择一天");return;}
     const r:Reminder={id:editing??(typeof crypto.randomUUID==="function"?crypto.randomUUID():String(Date.now())),title:draft.title.trim(),time:draft.time,days,message:draft.message.trim(),enabled:true,createdAt:minute,date:draft.mode==="once"?draft.date:undefined,link:draft.link};
     if(persist(old=>editing?old.map(x=>x.id===editing?{...r,enabled:x.completedAt!=null?true:x.enabled}:x):[...old,r])){setOpen(false);toast.success(editing?"提醒已更新":"提醒已设置");}
@@ -105,12 +111,12 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
   return <div className="sf-page-container sf-reminders-page" data-ocid="reminders.page">
     <header className="sf-reminder-heading"><div><h1 className="page-title">学习提醒</h1><p>把学习安排变成实际行动。</p></div><div className="sf-reminder-heading-actions"><button className="sf-reminder-quiet" type="button" onClick={()=>setSettingsOpen(true)}><Bell size={17}/>通知设置</button><button className="sf-reminder-primary" type="button" onClick={()=>start()}><Plus size={18}/>新建提醒</button></div></header>
     <section className="sf-reminder-next sf-reminder-hero">
-      <div className="sf-reminder-next-main"><p><BellRing size={17}/>{next?.r.pendingAt!=null?"待确认提醒":next?.r.snoozeAt!=null?"稍后提醒":"下一次学习安排"}</p><h2>{next?.r.title??"给下一次学习留个时间"}</h2>{next?<><span>{reminderKind(next.r)} · {targetText(next.r)}</span><span>{displayDate(next.at)} · {repeatLabel(next.r)}</span></>:<span>关联待办、专注或考试，到了时间就能前往学习。</span>}</div>
+      <div className="sf-reminder-next-main"><p><BellRing size={17}/>{next?.r.pendingAt!=null?"待确认提醒":next?.r.snoozeAt!=null?"稍后提醒":"下一次学习安排"}</p><h2>{next?.r.title??"给下一次学习留个时间"}</h2>{next?<><span>{reminderKind(next.r)} · {targetText(next.r)}</span><span>{displayDate(next.at)} · {next.r.date?"单次":repeatLabel(next.r)}</span></>:<span>关联待办、专注或考试，到了时间就能前往学习。</span>}</div>
       <div className="sf-reminder-hero-side">{next?<><span className="sf-reminder-relative">{next.r.pendingAt!=null?"等待确认":reminderCountdown(next.at,now)}</span><strong>{displayTime(next.at)}</strong>{next.r.link&&targetAvailable(next.r)?<button className="sf-reminder-primary" type="button" onClick={()=>void openTarget(next.r)}>{reminderAction(next.r)}</button>:<button className="sf-reminder-quiet" type="button" onClick={()=>start(next.r)}>查看安排</button>}</>:<button className="sf-reminder-primary" type="button" onClick={()=>start()}><Plus size={17}/>创建安排</button>}</div>
     </section>
     <section className="sf-reminder-panel">
       <div className="sf-reminder-panel-heading"><h2>我的提醒</h2><span>{rows.filter(r=>r.enabled).length} 项启用 · 共 {rows.length} 项</span></div>
-      {!rows.length&&<div className="sf-reminder-empty"><CalendarDays size={32}/><strong>还没有学习提醒</strong><p>添加一次性或重复提醒，按自己的节奏学习。</p><button type="button" onClick={()=>start()}>创建第一个提醒</button></div>}
+      {!rows.length&&<div className="sf-reminder-empty sf-reminder-empty-compact"><p>创建安排后，可在这里查看、调整或暂停提醒。</p></div>}
       {sorted.map(r=>{
         const at=nextOccurrence(r,now),status=r.completedAt!=null?"已完成":r.pendingAt!=null?"待确认":r.snoozeAt!=null?"稍后提醒":!r.enabled?"已暂停":at==null?"已过期":"已启用";
         return <div className="sf-reminder-row" key={r.id} data-enabled={r.enabled}>
@@ -126,9 +132,9 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
       <button className="sf-reminder-test" type="button" onClick={test}><BellRing size={17}/>发送测试提醒</button>
       <p className="sf-reminder-note">当前为本机网页提醒，使用设备本地时间。网页关闭、系统休眠或浏览器冻结时不能保证准时通知；重新进入后可补发最近24小时内符合条件的新提醒（旧计划首次最多补发5分钟内）。真正离线推送与跨设备同步待后端接入。</p>
     </section></DialogContent></Dialog>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sf-compact-dialog sf-reminder-editor" style={viewport} onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}><DialogHeader><DialogTitle>{editing?"编辑提醒":"新建提醒"}</DialogTitle><DialogDescription>设置时间和重复方式</DialogDescription></DialogHeader>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sf-compact-dialog sf-reminder-editor" style={viewport} onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}><DialogHeader><DialogTitle>{editing?"编辑提醒":"新建提醒"}</DialogTitle><DialogDescription>选择学习安排，再设定提醒时间和重复方式。</DialogDescription></DialogHeader>
       <form className="sf-profile-form" onSubmit={submit}><div className="sf-profile-fields">
-        <div className="sf-reminder-field"><Label>关联学习安排</Label><div className="sf-reminder-choice">{[["task","学习任务"],["focus","预约专注"],["exam","考试"],["custom","自定义"]].map(([id,label])=><button key={id} type="button" aria-pressed={(draft.link?.kind??"custom")===id} onClick={()=>chooseKind(id)}>{label}</button>)}</div></div>
+        <div className="sf-reminder-field"><Label>关联学习安排</Label><div className="sf-reminder-choice sf-reminder-kind-choice">{[["task","学习任务"],["focus","预约专注"],["exam","考试"],["custom","自定义"]].map(([id,label])=><button key={id} type="button" aria-pressed={(draft.link?.kind??"custom")===id} onClick={()=>chooseKind(id)}>{label}</button>)}</div></div>
         {draft.link?.kind==="task"&&<div className="sf-reminder-field"><Label htmlFor="reminder-task">选择待办任务</Label><select id="reminder-task" value={draft.link.taskId} onChange={e=>{const t=tasks.data?.find(x=>x.id===Number(e.target.value));if(t&&username)setDraft(d=>({...d,title:t.title,link:{kind:"task",taskId:t.id,owner:username}}));}}><option value={-1}>选择任务</option>{(tasks.data??[]).map(t=><option key={t.id} value={t.id}>{t.title}（{t.plannedMinutes} 分钟）</option>)}</select>{tasks.isError?<p>任务读取失败，请重试或改为自定义。</p>:tasks.isLoading?<p>正在读取任务…</p>:!tasks.data?.length?<p>暂无待办，请先到学习计划添加。</p>:null}{draft.link.owner!==username&&<p>原关联账号不同，请重新选择。</p>}</div>}
         {draft.link?.kind==="exam"&&<div className="sf-reminder-field"><Label htmlFor="reminder-exam">选择考试</Label><select id="reminder-exam" value={draft.link.examId} onChange={e=>{const exam=exams.find(x=>x.id===e.target.value);if(exam)setDraft(d=>({...d,title:exam.name,link:{kind:"exam",examId:exam.id}}));}}><option value="">选择考试</option>{exams.map(e=><option key={e.id} value={e.id}>{e.name}（{e.date}）</option>)}</select>{!exams.length&&<p>暂无未结束的考试，请在开始专注中添加考试。</p>}</div>}
         {draft.link?.kind==="focus"&&<div className="sf-reminder-field"><Label htmlFor="reminder-focus-mode">专注模式</Label><select id="reminder-focus-mode" value={draft.link.mode} onChange={e=>setDraft(d=>d.link?.kind==="focus"?{...d,link:{...d.link,mode:e.target.value as keyof typeof FOCUS_MODES}}:d)}>{Object.entries(FOCUS_MODES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><Label htmlFor="reminder-focus-duration">时长（不限时或 1–180 分钟）</Label><Input id="reminder-focus-duration" type="number" min={1} max={180} step={1} value={draft.link.minutes??""} placeholder="留空为不限时" onChange={e=>setDraft(d=>d.link?.kind==="focus"?{...d,link:{...d.link,minutes:e.target.value===""?null:Number(e.target.value)}}:d)}/><Label htmlFor="reminder-focus-description">专注内容</Label><Input id="reminder-focus-description" value={draft.link.description} onChange={e=>setDraft(d=>d.link?.kind==="focus"?{...d,link:{...d.link,description:e.target.value}}:d)} maxLength={300}/></div>}

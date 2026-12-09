@@ -10,7 +10,8 @@ const STORAGE_KEY = "studyneko_exam_countdowns";
 
 export function loadCountdowns(): ExamCountdown[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    const value:unknown=JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return Array.isArray(value)?value.filter((x):x is ExamCountdown=>!!x&&typeof x.id==="string"&&typeof x.name==="string"&&typeof x.date==="string"):[];
   } catch {
     return [];
   }

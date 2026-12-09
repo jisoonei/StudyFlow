@@ -133,7 +133,7 @@ export function reminderKind(r: Reminder): string {
 export function reminderAction(r: Reminder): string {
   return !r.link?"知道了":!validReminderLink(r.link)?"查看提醒":r.link.kind==="task"?"前往任务":r.link.kind==="exam"?"查看考试":"准备专注";
 }
-export function nextReminder(rows: readonly Reminder[],now:number) {
+export function nextReminder(rows: readonly Reminder[],now:number): {r:Reminder;at:number}|undefined {
   return rows.map(r=>({r,at:nextOccurrence(r,now)})).filter((x):x is {r:Reminder;at:number}=>x.at!==null)
     .sort((a,b)=>Number(b.r.pendingAt!=null)-Number(a.r.pendingAt!=null)||a.at-b.at)[0];
 }

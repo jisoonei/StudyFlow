@@ -109,3 +109,7 @@
   .sf-focus-exam:has(.sf-reminder-exam-action) .sf-focus-exam-icon {display:none;}
 }
 @media(max-width:359px){.sf-reminder-hero {grid-template-columns:minmax(0,1fr) 100px;} .sf-reminder-home-icon {width:30px;height:30px;} .sf-reminder-home-entry {gap:7px;} .sf-reminder-home-end {gap:2px;}}
+.sf-reminder-empty-compact {padding:12px 0 8px;text-align:left;justify-items:start;}
+.sf-reminder-kind-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.sf-reminder-kind-choice button {min-height:44px;text-align:center;}
+.sf-reminder-home-end svg {flex:none;}

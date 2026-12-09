@@ -5,16 +5,17 @@
   color:oklch(var(--foreground));box-sizing:border-box;
 }
 .sf-login-shell {
-  width:min(100%,1080px);min-height:580px;display:grid;grid-template-columns:1.08fr 1fr;
+  width:min(100%,1080px);min-height:580px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-areas:"form brand";
   background:var(--sf-a1-card);border:1px solid #e2d8ee;border-radius:30px;
   box-shadow:0 20px 68px -35px rgba(81,55,122,.29);overflow:hidden;
 }
 .sf-login-brand {
-  min-width:0;position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:15px;
+  grid-area:brand;min-width:0;position:relative;isolation:isolate;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:15px;
   padding:32px 38px 27px;overflow:hidden;background:linear-gradient(150deg,#FCFAFF 3%,#F5EFFC 43%,#E9E1F8 100%);
 }
-.sf-login-brand-top {display:flex;align-items:center;gap:10px;position:relative;z-index:1;}
-.sf-login-logo {width:168px;height:auto;object-fit:contain;display:block;mix-blend-mode:multiply;}
+/* Blend the entire logo row with the brand panel; the old z-index created an isolated stacking context that kept the image's opaque white pixels visible. */
+.sf-login-brand-top {display:flex;align-items:center;gap:10px;mix-blend-mode:multiply;}
+.sf-login-logo {width:168px;height:auto;object-fit:contain;display:block;background:transparent;}
 .sf-login-brand-top>span {font-size:.77rem;font-weight:700;color:#695283;white-space:nowrap;border-left:1px solid #d7cbe8;padding-left:10px;}
 .sf-login-story {min-width:0;margin-top:9px;}
 .sf-login-kicker {display:inline-flex;align-items:center;gap:7px;color:#725499;font-size:.82rem;font-weight:650;letter-spacing:.03em;}
@@ -36,7 +37,7 @@
 .sf-login-features {position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:0;}
 .sf-login-features>div {display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 5px;border-top:1px solid #dcd0ef;color:#695283;font-size:.81rem;font-weight:650;min-width:0;}
 .sf-login-features svg {flex:none;color:#8B63CC;}
-.sf-login-form-panel {position:relative;display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;padding:40px 44px 48px;}
+.sf-login-form-panel {grid-area:form;position:relative;display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;padding:40px 44px 48px;}
 .sf-login-form-content {width:min(100%,350px);}
 .sf-login-form-heading {margin-bottom:23px;}
 .sf-login-form-kicker {font-size:.68rem;letter-spacing:.14em;color:#8064a2;font-weight:750;margin-bottom:10px;}
@@ -73,7 +74,7 @@
 }
 @media(max-width:860px) {
   .sf-login {padding: max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));}
-  .sf-login-shell {max-width:460px;grid-template-columns:minmax(0,1fr);min-height:0;border-radius:24px;}
+  .sf-login-shell {max-width:460px;grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "form";min-height:0;border-radius:24px;}
   .sf-login-brand {padding:18px 22px 15px;min-height:140px;display:grid;grid-template-columns:minmax(0,1fr) 102px;grid-template-rows:auto auto;gap:10px 8px;align-items:center;}
   .sf-login-logo {width:135px;}
   .sf-login-brand-top {gap:8px;grid-column:1/-1;}

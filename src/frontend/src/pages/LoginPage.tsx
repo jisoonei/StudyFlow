@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
+import { registrationError } from "../lib/registrationRules";
 
 type Mode = "login" | "register";
 
@@ -24,7 +25,14 @@ export default function LoginPage() {
       toast.error("请输入用户名");
       return;
     }
-    if (password.length < 6) {
+    if (mode === "register") {
+      const error = registrationError(username, password);
+      if (error) {
+        toast.error(error);
+        return;
+      }
+    } else if (password.length < 6) {
+      // Existing accounts retain the pre-existing sign-in behavior.
       toast.error("密码至少 6 位");
       return;
     }
@@ -86,7 +94,7 @@ export default function LoginPage() {
                 <Label htmlFor="login-username">用户名</Label>
                 <div className="sf-login-input-wrap">
                   <UserRound size={18} aria-hidden="true"/>
-                  <Input id="login-username" name="username" placeholder="输入用户名（2~20 个字符）" autoComplete="username"
+                  <Input id="login-username" name="username" placeholder={mode === "register" ? "输入用户名（1–10 字符）" : "输入用户名"} autoComplete="username"
                     autoCapitalize="none" spellCheck={false} value={username}
                     onChange={(e) => setUsername(e.target.value)} className="sf-login-input"/>
                 </div>
@@ -95,7 +103,7 @@ export default function LoginPage() {
                 <Label htmlFor="login-password">密码</Label>
                 <div className="sf-login-input-wrap">
                   <LockKeyhole size={18} aria-hidden="true"/>
-                  <Input id="login-password" name="password" type={showPassword ? "text" : "password"} placeholder="输入密码（至少 6 位）"
+                  <Input id="login-password" name="password" type={showPassword ? "text" : "password"} placeholder={mode === "register" ? "输入密码（8–16 位）" : "输入密码"}
                     autoComplete={mode === "login" ? "current-password" : "new-password"} value={password}
                     onChange={(e) => setPassword(e.target.value)} className="sf-login-input"/>
                   <button className="sf-login-password-toggle" type="button" aria-label={showPassword ? "隐藏密码" : "显示密码"}

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-03 | 进行中 / GPT Chat | ui/plan-collections ← 25e7f03 | 成长里程碑动态规则/全量面板/轻量反馈；不改 API 与小窝 | #16；记录推导型成就，永久解锁待后端 |
+| F2-03 | 待用户验收 / GPT Chat | ui/plan-collections@8b519fd ← 25e7f03 | 四类18项实时成就、两项首页代表目标、完整成就弹窗及会话提示 | #16；Pages/Vercel success；Workers failure；纯统计测试通过；永久解锁待后端 |
 | F2-R | 用户已验收 / GPT Chat | ui/plan-collections@25e7f03 ← ace07d4 | 八项响应式与交互修订；原计时/记录操作/资料保存代码不变 | #16；Pages in_progress；Vercel success；真机键盘、整站浏览器、独立typecheck待测 |
 | F2-02 | 用户已验收 / GPT Chat | ui/plan-collections@ace07d4 ← 7e591c6 | 专注大计时盘/考试卡/个人信息纵排；核心计时及导航不变 | #16；Pages in_progress；Vercel success；真实浏览器与独立typecheck待测 |
 | F2-01 | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 新建任务/集合及集合入口浅紫默认、深一阶 hover | #16；Pages in_progress；Vercel success；不合并 |
@@ -62,6 +62,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-03 · 成长里程碑预览
+- 25e7f03 → 8b519fd，PR #16；新增四类18项实时推导成就、首页两项代表目标、全部成就分类筛选及本浏览器会话新达成提示。基于现有有效事件/现存完成任务，不重复累计时长；永久解锁、跨设备及小窝奖励未实现。仅6文件（含测试和现有规范），原面板其他统计/样式、API、导航、小窝不动。
+- 从远端取统计源与测试，Git blob 校验完全一致，tsc --strict 单模块编译及完整 dashboardAnalytics.test.cjs 通过（含原回归、18项规则、纠错、阈值、去重）。Pages/Vercel 成功；[固定预览](https://560b1dd5.studyflow-bpt.pages.dev)。Workers Builds failure，未查明具体原因；整站 typecheck、真实浏览器/移动端未执行。main@3b829e8 不变；待验收，不合并或正式发布。恢复点25e7f03。
 
 ### 2026-12-09 · F2-03 · 认领
 - 用户验收 F2-R 通过，接续已批准成就方案。main@3b829e8、#16@25e7f03、#12 无重叠。仅统计新增成就指标、里程碑组件/局部样式/测试与验收文档，保持原面板数据和其他模块。现有 API 无永久成就实体，实时根据有效学习记录及现存已完成任务推导，轻量反馈不冒充跨设备永久解锁；不合并、不生产发布。

@@ -1,8 +1,7 @@
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, ChevronRight, Heart, ListChecks, MessageCircle, Send, Sparkles, Timer, ChartNoAxesColumnIncreasing } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronRight, Heart, ListChecks, Send, Sparkles, Timer, ChartNoAxesColumnIncreasing, SlidersHorizontal, X } from "lucide-react";
 import { useGetSessions, useGetTasks } from "../hooks/useQueries";
 import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 import { getActiveTimer } from "../lib/timer";
@@ -366,6 +365,7 @@ interface Message {
   type: "user" | "ai";
   text: string;
   source?: "tip" | "encouragement" | "recap" | "system";
+  recap?: {minutes:number;done:number;pending:number};
 }
 let msgId = 0;
 const companion = {portrait: "/assets/generated/study-cat-mascot-transparent.dim_400x400.png"};
@@ -395,7 +395,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
   const [messages,setMessages]=useState<Message[]>([]);
   const [input,setInput]=useState("");
   const [panel,setPanel]=useState<"tasks"|"topics"|null>(null);
-  const [toolsOpen,setToolsOpen]=useState(true);
+  const [toolsOpen,setToolsOpen]=useState(false);
   const sessions=useGetSessions();
   const tasks=useGetTasks();
   const messageListRef=useRef<HTMLDivElement>(null);
@@ -441,17 +441,17 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
     if(list&&messages.length)list.scrollTop=list.scrollHeight;
   },[messages]);
   useEffect(()=>{if(panel)panelRef.current?.scrollIntoView({block:"nearest"});},[panel]);
-  const sendMessage=(userText:string,response:string,source:Message["source"])=>{
+  const sendMessage=(userText:string,response:string,source:Message["source"],summary?:Message["recap"])=>{
     setPanel(null);
     setToolsOpen(false);
-    const pair:Message[]=[{id:msgId++,type:"user",text:userText},{id:msgId++,type:"ai",text:response,source}];
+    const pair:Message[]=[{id:msgId++,type:"user",text:userText},{id:msgId++,type:"ai",text:response,source,recap:summary}];
     setMessages(prev=>[...prev,...pair]);
   };
   const handleTopicClick=(topic:string)=>sendMessage(topic,getResponse(topic,style),"tip");
   const handleRecap=()=>{
     if(!recap){sendMessage("今日复盘",sessions.isError||tasks.isError?"学习记录读取失败，请重试。":"学习记录正在加载，请稍后再查看。","system");return;}
     const text=`今日学习小结（北京时间）\n累计学习 ${recap.todayMinutes} 分钟\n今日完成 ${recap.plan.done} 项任务 · 当前待办 ${pending.length} 项\n${recap.todayMinutes===0?"暂无有效学习记录。":"学习时长来自已保存的有效学习记录。"}`;
-    sendMessage("今日复盘",text,"recap");
+    sendMessage("今日复盘",text,"recap",{minutes:recap.todayMinutes,done:recap.plan.done,pending:pending.length});
   };
   const handleSubmit=(e:React.FormEvent)=>{
     e.preventDefault();
@@ -463,57 +463,54 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props) {
   const handleStyleChange=(newStyle:Style)=>setStyle(newStyle);
   const actions=[
     {name:active?"继续计时":"开始专注",desc:active?"返回当前计时":"进入专注计时",Icon:Timer,run:()=>onNavigate(active==="task"?"plan":"focus")},
-    {name:"选择待办",desc:tasks.isError?"读取失败":tasks.data?`${pending.length} 项待完成`:"读取任务中",Icon:ListChecks,run:()=>setPanel(p=>p==="tasks"?null:"tasks")},
-    {name:"学习技巧",desc:"8 类实用话题",Icon:BookOpen,run:()=>setPanel(p=>p==="topics"?null:"topics")},
+    {name:"选择待办",desc:tasks.isError?"读取失败":tasks.data?`${pending.length} 项待完成`:"读取任务中",Icon:ListChecks,run:()=>{setToolsOpen(true);setPanel(p=>p==="tasks"?null:"tasks");}},
+    {name:"学习技巧",desc:"8 类实用话题",Icon:BookOpen,run:()=>{setToolsOpen(true);setPanel(p=>p==="topics"?null:"topics");}},
     {name:"今日复盘",desc:"查看真实学习小结",Icon:ChartNoAxesColumnIncreasing,run:handleRecap},
     {name:"学习鼓励",desc:"给自己一点动力",Icon:Heart,run:()=>sendMessage("给我一点鼓励",pick(encouragement[style]),"encouragement")},
   ];
+  const showTools=(next:"tasks"|"topics"|null=null)=>{setToolsOpen(true);setPanel(next);};
   return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
-    <div className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
+    <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
-        <div className="sf-companion-heading-identity">{messages.length>0&&<CompanionAvatar className="w-10 h-10"/>}<div><h1 className="page-title">学习搭子</h1><p>{messages.length?"猫咪 · 本地预设互动":"一起安排学习，记录每一点进步。"}</p></div></div>
-        <label className="sf-companion-style"><span>交流风格</span><select aria-label="搭子风格" data-ocid="study_tips.style.tab" value={style} onChange={e=>handleStyleChange(e.target.value as Style)}>{(Object.keys(styleConfig) as Style[]).map(s=><option key={s} value={s}>{styleConfig[s].label}</option>)}</select></label>
+        <div className="sf-companion-heading-identity"><div><h1 className="page-title">学习搭子</h1><p>让每一次学习都有回应。</p></div></div>
+        <div className="sf-companion-header-actions"><label className="sf-companion-style"><span>交流风格</span><select aria-label="搭子风格" data-ocid="study_tips.style.tab" value={style} onChange={e=>handleStyleChange(e.target.value as Style)}>{(Object.keys(styleConfig) as Style[]).map(s=><option key={s} value={s}>{styleConfig[s].label}</option>)}</select></label><button className="sf-companion-mobile-tools" type="button" aria-label="学习工具" aria-expanded={toolsOpen} aria-controls="companion-tools" onClick={()=>{setToolsOpen(v=>!v);setPanel(null);}}>{toolsOpen?<X size={19}/>:<SlidersHorizontal size={19}/>}</button></div>
       </div>
-    </div>
-    <div ref={messageListRef} className="sf-chat-band sf-companion-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain">
-      <div className="sf-page-container sf-chat-inner sf-companion-content" data-ocid="study_tips.chat">
-        {messages.length===0&&<section className="sf-companion-welcome">
-          <div className="sf-companion-portrait"><img src={companion.portrait} alt="现有猫咪学伴"/></div>
-          <div className="sf-companion-intro"><div className="sf-companion-eyebrow"><Sparkles size={16}/> 你的学习搭子 <span>· 猫咪</span></div><h2>今天，一起学点什么？</h2><p>先选一个小目标，或看看今天已经完成了什么。</p>
-            <div className="sf-companion-status"><span>{active?"计时进行中":"学习空间"}</span><span>{recap?`今日已学习 ${recap.todayMinutes} 分钟`:sessions.isError||tasks.isError?"学习数据暂不可用":"正在读取学习数据"}</span></div>
+    </header>
+    <div className="sf-chat-band sf-companion-body">
+      <div className="sf-page-container sf-chat-inner sf-companion-workspace">
+        <section className="sf-companion-chat" aria-label="搭子对话">
+          <div className="sf-companion-chat-head"><CompanionAvatar className="sf-companion-chat-avatar"/><div><strong>猫咪学伴</strong><span>本地陪伴 · 学习助手</span></div><button type="button" className="sf-companion-head-link" onClick={()=>showTools("topics")}><BookOpen size={16}/> 学习话题</button></div>
+          <div ref={messageListRef} className="sf-companion-scroll" data-ocid="study_tips.chat">
+            {messages.length===0?<div className="sf-companion-welcome">
+              <img src={companion.portrait} alt="猫咪学伴" className="sf-companion-welcome-art"/>
+              <div className="sf-companion-eyebrow"><Sparkles size={16}/> 今天的学习时光</div><h2>今天，一起学点什么？</h2><p>不妨从一件小事开始。<br/>我可以陪你整理思路，看看今天的进步。</p>
+              <div className="sf-companion-starters"><button type="button" onClick={handleRecap}><ChartNoAxesColumnIncreasing size={17}/> 看看今日进度 <ChevronRight size={15}/></button><button type="button" onClick={()=>showTools("tasks")}><ListChecks size={17}/> 选一项待办 <ChevronRight size={15}/></button><button type="button" onClick={()=>sendMessage("给我一点鼓励",pick(encouragement[style]),"encouragement")}><Heart size={17}/> 给我一点鼓励 <ChevronRight size={15}/></button></div>
+            </div>:<div className="sf-companion-conversation"><div className="sf-companion-day">本次对话</div><div role="log" aria-live="polite" className="sf-companion-messages">
+              <AnimatePresence initial={false}>{messages.map(msg=><motion.div key={msg.id} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.2}} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
+                {msg.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
+                <div className="sf-companion-message-content">{msg.type==="ai"&&<div className="sf-companion-message-name">猫咪学伴{msg.source==="system"&&<span> · 状态提示</span>}</div>}
+                {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div><div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div><p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button></div>:<div className="sf-companion-bubble"><p>{msg.text}</p></div>}
+                </div>
+              </motion.div>)}</AnimatePresence>
+            </div></div>}
           </div>
-        </section>}
-        <section className="sf-companion-help" aria-label="快捷学习帮助" data-compact={!toolsOpen}>
-          <div className="sf-companion-section-heading"><h2>今天想做什么</h2>{messages.length>0?<button type="button" aria-expanded={toolsOpen} onClick={()=>{setToolsOpen(v=>!v);setPanel(null);}}>{toolsOpen?"收起学习工具":"展开学习工具"} <ChevronRight size={15}/></button>:<span>快捷学习帮助</span>}</div>
-          {toolsOpen&&<div className="sf-companion-actions">{actions.map(({name,desc,Icon,run},i)=><button type="button" key={i} onClick={run} aria-expanded={i===1?panel==="tasks":i===2?panel==="topics":undefined}><span className="sf-companion-action-icon"><Icon size={22}/></span><span className="sf-companion-action-copy"><strong>{name}</strong><small>{desc}</small></span><ChevronRight size={16} className="sf-companion-chevron"/></button>)}</div>}
+          <div className="sf-companion-composer shrink-0">
+            <div className="sf-companion-topics" data-ocid="study_tips.topics">{topics.slice(0,3).map(topic=><button key={topic} type="button" onClick={()=>handleTopicClick(topic)}>{topic}</button>)}<button type="button" onClick={()=>showTools("topics")}>全部话题 <ChevronRight size={13}/></button></div>
+            <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel"><input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="输入学习关键词…" maxLength={600} data-ocid="study_tips.input"/><button type="submit" disabled={!input.trim()} aria-label="发送消息" data-ocid="study_tips.submit_button"><Send size={19}/><span>发送</span></button></form>
+            <p className="sf-companion-note">本地预设互动，尚未接入 AI 模型。</p>
+          </div>
         </section>
-        {panel&&<div ref={panelRef} className="sf-companion-panel">
-          <div className="sf-companion-section-heading"><h2>{panel==="tasks"?"选择学习任务":"选择学习话题"}</h2><button type="button" onClick={()=>setPanel(null)}>收起</button></div>
-          {panel==="tasks"?<>
-            {tasks.isError?<p role="alert">任务读取失败。<button type="button" onClick={()=>void tasks.refetch()}>重新加载</button></p>:!tasks.data?<p role="status">正在读取待办…</p>:pending.length===0?<p>暂无待办任务。<button type="button" onClick={()=>onNavigate("plan")}>去学习计划添加</button></p>:<div className="sf-companion-tasks">{pending.map(t=><div key={t.id}><span><strong>{t.title}</strong><small>{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>onStartTask(t.id)} disabled={!!active}>开始 <ArrowRight size={15}/></button></div>)}</div>}
+        <aside id="companion-tools" className="sf-companion-rail" data-open={toolsOpen} aria-label="学伴与学习工具">
+          <section className="sf-companion-profile">
+            <div className="sf-companion-portrait"><img src={companion.portrait} alt="猫咪学伴"/></div><div className="sf-companion-profile-copy"><strong>你的猫咪学伴</strong><p>{active?"正在陪你计时":"陪你保持自己的学习节奏"}</p></div>
+            <div className="sf-companion-progress"><span>今日学习</span>{recap?<strong>{recap.todayMinutes}<small> 分钟</small></strong>:<strong className="sf-companion-progress-unavailable">{sessions.isError||tasks.isError?"暂不可用":"读取中"}</strong>}<div>{tasks.isError?"任务暂不可用":tasks.data?`${pending.length} 项待办`:"读取任务中"}</div></div>
+          </section>
+          <section className="sf-companion-help" aria-label="快捷学习帮助"><div className="sf-companion-section-heading"><h2>学习工具</h2><button type="button" className="sf-companion-close-tools" onClick={()=>{setToolsOpen(false);setPanel(null);}} aria-label="关闭学习工具"><X size={18}/></button></div><div className="sf-companion-actions">{actions.map(({name,desc,Icon,run},i)=><button type="button" key={i} onClick={run} aria-expanded={i===1?panel==="tasks":i===2?panel==="topics":undefined}><span className="sf-companion-action-icon"><Icon size={19}/></span><span className="sf-companion-action-copy"><strong>{name}</strong><small>{desc}</small></span><ChevronRight size={15} className="sf-companion-chevron"/></button>)}</div></section>
+          {panel&&<section ref={panelRef} className="sf-companion-panel"><div className="sf-companion-section-heading"><h2>{panel==="tasks"?"选择学习任务":"选择学习话题"}</h2><button type="button" onClick={()=>setPanel(null)} aria-label="收起选择"><X size={17}/></button></div>{panel==="tasks"?<>
+            {tasks.isError?<p role="alert">任务读取失败。<button type="button" onClick={()=>void tasks.refetch()}>重新加载</button></p>:!tasks.data?<p role="status">正在读取待办…</p>:pending.length===0?<p>暂无待办任务。<button type="button" onClick={()=>onNavigate("plan")}>去学习计划添加</button></p>:<div className="sf-companion-tasks">{pending.map(t=><div key={t.id}><span><strong>{t.title}</strong><small>{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>onStartTask(t.id)} disabled={!!active}>开始 <ArrowRight size={14}/></button></div>)}</div>}
             {active&&<p>请先结束当前计时，再开始新任务。<button type="button" onClick={()=>onNavigate(active==="task"?"plan":"focus")}>返回计时</button></p>}
-          </>:<div className="sf-companion-topic-grid">{topics.map(topic=><button key={topic} type="button" onClick={()=>handleTopicClick(topic)}>{topic}<ChevronRight size={15}/></button>)}</div>}
-        </div>}
-        <section className="sf-companion-dialogue" aria-label="搭子对话">
-          <div className="sf-companion-section-heading"><h2><MessageCircle size={18}/> 搭子对话</h2><span>本地预设互动</span></div>
-          {!messages.length&&<div className="sf-companion-empty"><CompanionAvatar className="w-10 h-10"/><p>选个话题，或者输入学习关键词。今日复盘使用已保存的学习数据。</p></div>}
-          <div role="log" aria-live="polite" className="sf-companion-messages">
-            <AnimatePresence initial={false}>{messages.map(msg=><motion.div key={msg.id} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.2}} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
-              {msg.type==="ai"&&<CompanionAvatar className="w-9 h-9"/>}
-              <div className="sf-companion-bubble">{msg.type==="ai"&&<small>{msg.source==="recap"?"实际数据小结":msg.source==="system"?"状态提示":"预设互动"}</small>}<p>{msg.text}</p></div>
-            </motion.div>)}</AnimatePresence>
-          </div>
-        </section>
-      </div>
-    </div>
-    <div className="sf-chat-band sf-companion-composer shrink-0">
-      <div className="sf-page-container sf-chat-inner">
-        <div className="sf-companion-topics" data-ocid="study_tips.topics">{topics.slice(0,3).map(topic=><button key={topic} type="button" onClick={()=>handleTopicClick(topic)}>{topic}</button>)}<button type="button" onClick={()=>{setToolsOpen(true);setPanel("topics");}}>全部话题</button></div>
-        <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
-          <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="输入学习关键词…" maxLength={600} data-ocid="study_tips.input"/>
-          <Button type="submit" disabled={!input.trim()} data-ocid="study_tips.submit_button"><Send size={17}/> 发送</Button>
-        </form>
-        <p className="sf-companion-note">当前为本地预设互动，未接入 AI 模型。</p>
+          </>:<div className="sf-companion-topic-grid">{topics.map(topic=><button key={topic} type="button" onClick={()=>handleTopicClick(topic)}>{topic}<ChevronRight size={14}/></button>)}</div>}</section>}
+        </aside>
       </div>
     </div>
   </div>;

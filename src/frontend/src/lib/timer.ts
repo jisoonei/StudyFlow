@@ -30,6 +30,20 @@ export function getActiveTimer(account: string | null = getActiveAccount()): Act
   return claims.get(accountKey(account)) ?? null;
 }
 
+/** 保存失败后的恢复：先确认该账号仍空闲并重新占用互斥，成功后才允许写入。
+ * 返回 false 表示已开始新计时，调用方不得写入，避免覆盖新计时或双计时并存。 */
+export function restoreTimerIfIdle(
+  kind: ActiveTimerKind,
+  account: string | null,
+  hasTimer: () => boolean,
+  write: () => void,
+): boolean {
+  if (hasTimer()) return false;
+  if (!claimTimer(kind, account)) return false;
+  write();
+  return true;
+}
+
 /** 累计秒数 = 已落盘的累计 + 当前进行段（resumedAt 到现在）。resumedAt 为 null 表示暂停中。 */
 export function elapsedOf(
   accumulatedSec: number,

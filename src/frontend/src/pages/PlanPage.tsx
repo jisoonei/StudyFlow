@@ -25,7 +25,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer, restoreTimerIfIdle } from "../lib/timer";
 import { getActiveAccount } from "../lib/account";
 import {
   ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
@@ -176,17 +176,21 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
     saveTimer(null);
     releaseTimer("task");
     setTimer(null);
-    // 只恢复到发起账号；该账号已有新计时时不覆盖。
-    const restore = () => {
-      if (timerFor(owner)) return;
-      saveTimerFor(owner, {
-        taskId: t.taskId,
-        accumulatedSec: seconds,
-        resumedAt: Date.now(),
-      });
-      claimTimer("task", owner);
-      if (getActiveAccount() === owner) setTimer(timerFor(owner));
-    };
+    // 只恢复到发起账号；先重新占用全局互斥，已有新计时时不覆盖、不双计时。
+    const restore = () =>
+      restoreTimerIfIdle(
+        "task",
+        owner,
+        () => timerFor(owner) !== null,
+        () => {
+          saveTimerFor(owner, {
+            taskId: t.taskId,
+            accumulatedSec: seconds,
+            resumedAt: Date.now(),
+          });
+          if (getActiveAccount() === owner) setTimer(timerFor(owner));
+        },
+      );
     try {
       if (getActiveAccount() !== owner) {
         restore();
@@ -200,9 +204,13 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
         toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
       }
     } catch {
-      restore();
+      const restored = restore();
       if (getActiveAccount() === owner) {
-        toast.error("记录失败，已保留本次时长，可点「结束」重试");
+        toast.error(
+          restored
+            ? "记录失败，已保留本次时长，可点「结束」重试"
+            : "记录失败，已开始新的计时，本次时长未保留",
+        );
       }
     } finally {
       finishingTimers.delete(ownerKey);

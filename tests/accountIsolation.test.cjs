@@ -24,7 +24,9 @@ global.Event = class { constructor(type) { this.type = type; } };
 const {
   setActiveAccount, getActiveAccount, accountScopedKey,
 } = require(process.argv[2]);
-const { claimTimer, releaseTimer, getActiveTimer } = require(process.argv[2]);
+const {
+  claimTimer, releaseTimer, getActiveTimer, restoreTimerIfIdle,
+} = require(process.argv[2]);
 const {
   loadReminders, saveReminders, remindersStorageKey,
 } = require(process.argv[2]);
@@ -108,4 +110,53 @@ assert.deepEqual(loadReminders(), []);
 assert.equal(loadCountdowns().length, 0);
 assert.equal(accountScopedKey("base"), null);
 
-console.log("PASS account isolation: key scoping, per-account timer mutex/restore, reminders/countdowns isolation, legacy key preserved");
+// 9. 故障注入：保存失败后的计时恢复必须遵守全局互斥
+setActiveAccount("丙");
+assert.equal(claimTimer("focus"), true); // 保存进行中已开始新的专注
+let restoredWrites = 0;
+const writeOld = () => { restoredWrites += 1; };
+assert.equal(restoreTimerIfIdle("task", "丙", () => false, writeOld), false);
+assert.equal(restoredWrites, 0, "已有新计时时不得写入旧计时");
+assert.equal(getActiveTimer("丙"), "focus", "互斥仍应归新计时");
+// 同类新计时存在时同样不得覆盖
+assert.equal(restoreTimerIfIdle("task", "丙", () => true, writeOld), false);
+assert.equal(restoredWrites, 0);
+releaseTimer("focus");
+// 账号空闲时才允许恢复并重新占用互斥
+assert.equal(restoreTimerIfIdle("task", "丙", () => false, writeOld), true);
+assert.equal(restoredWrites, 1);
+assert.equal(getActiveTimer("丙"), "task");
+releaseTimer("task");
+assert.equal(getActiveTimer("丙"), null);
+// 其他账号的计时不受影响，也不与其互斥
+assert.equal(claimTimer("focus", "丁"), true);
+assert.equal(restoreTimerIfIdle("task", "丙", () => false, () => {}), true);
+assert.equal(getActiveTimer("丁"), "focus");
+assert.equal(getActiveTimer("丙"), "task");
+releaseTimer("focus", "丁");
+releaseTimer("task", "丙");
+
+// 10. 跨标签切号期间，旧页面请求仍绑定自己的会话 token
+setToken("token-A");
+memory.set("studyneko_token", "token-B"); // 其他标签页已登录新账号
+assert.equal(getToken(), "token-A", "旧页面不得借用新账号 token");
+assert.equal(shouldHandleUnauthorized("token-A"), true);
+// 旧页面登出不得清除新账号的共享 token
+setToken(null);
+assert.equal(getToken(), null);
+assert.equal(memory.get("studyneko_token"), "token-B");
+
+// 11. 旧页面登出不得删除新账号的共享账号键
+setActiveAccount("甲");
+memory.set("studyflow:active-account:v1", "乙");
+setActiveAccount(null);
+assert.equal(getActiveAccount(), null);
+assert.equal(memory.get("studyflow:active-account:v1"), "乙");
+
+// 12. 整页重载后重新绑定新标签页身份
+delete require.cache[require.resolve(process.argv[2])];
+const fresh = require(process.argv[2]);
+assert.equal(fresh.getToken(), "token-B");
+assert.equal(fresh.getActiveAccount(), "乙");
+
+console.log("PASS account isolation: key scoping, per-account timer mutex/restore, reminders/countdowns isolation, legacy key preserved, cross-tab token/account snapshot");

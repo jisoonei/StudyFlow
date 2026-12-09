@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer, restoreTimerIfIdle } from "../lib/timer";
 import { getActiveAccount } from "../lib/account";
 import {
   daysLeft,
@@ -254,20 +254,24 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     const notes = recDescription.trim()
       ? `${cfg.label}：${recDescription.trim()}`
       : cfg.label;
-    // 只恢复到发起账号；该账号已有新计时时不覆盖。
-    const restore = () => {
-      if (focusFor(owner)) return;
-      saveFocusFor(owner, {
-        mode: recMode,
-        description: recDescription,
-        targetSec: null,
-        accumulatedSec: seconds,
-        resumedAt: null,
-        clientId,
-      });
-      claimTimer("focus", owner);
-      if (getActiveAccount() === owner) setTimer(focusFor(owner));
-    };
+    // 只恢复到发起账号；先重新占用全局互斥，已有新计时时不覆盖、不双计时。
+    const restore = () =>
+      restoreTimerIfIdle(
+        "focus",
+        owner,
+        () => focusFor(owner) !== null,
+        () => {
+          saveFocusFor(owner, {
+            mode: recMode,
+            description: recDescription,
+            targetSec: null,
+            accumulatedSec: seconds,
+            resumedAt: null,
+            clientId,
+          });
+          if (getActiveAccount() === owner) setTimer(focusFor(owner));
+        },
+      );
     try {
       if (getActiveAccount() !== owner) {
         restore();
@@ -283,9 +287,13 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         toast.success(`已记录 ${minutes} 分钟专注`);
       }
     } catch {
-      restore();
+      const restored = restore();
       if (getActiveAccount() === owner) {
-        toast.error("记录失败，已保留本次时长，可点「结束」重试");
+        toast.error(
+          restored
+            ? "记录失败，已保留本次时长，可点「结束」重试"
+            : "记录失败，已开始新的计时，本次时长未保留",
+        );
       }
     } finally {
       savingFocus.delete(ownerKey);
@@ -294,6 +302,11 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
 
   const finishFocus = (auto = false) => {
     const owner = getActiveAccount();
+    if (savingFocus.has(owner ?? "")) {
+      // 上一条记录仍在保存：保留当前计时，避免清空后被失败恢复覆盖或丢失
+      if (!auto) toast("正在保存上一条记录，请稍后再结束");
+      return;
+    }
     const f = currentFocus();
     if (!f) return;
     const seconds = Math.max(1, elapsedOf(f.accumulatedSec, f.resumedAt));

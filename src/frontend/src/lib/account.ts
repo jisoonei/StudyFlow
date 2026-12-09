@@ -21,11 +21,16 @@ export function getActiveAccount(): string | null {
 
 export function setActiveAccount(next: string | null): void {
   if (next === account) return;
+  const previous = account;
   account = next;
   if (typeof window === "undefined") return;
   try {
-    if (next) window.localStorage.setItem(ACCOUNT_KEY, next);
-    else window.localStorage.removeItem(ACCOUNT_KEY);
+    if (next) {
+      window.localStorage.setItem(ACCOUNT_KEY, next);
+    } else if (previous !== null && window.localStorage.getItem(ACCOUNT_KEY) === previous) {
+      // 只清除本标签页自己的账号；其他标签页已切换到新账号时保留其记录
+      window.localStorage.removeItem(ACCOUNT_KEY);
+    }
   } catch {
     /* 存储不可用时仅保留内存隔离 */
   }

@@ -78,3 +78,23 @@
 .sf-collection-dialog .sf-plan-new-collection { position:sticky; bottom:0; }
 .sf-plan-filters button { transition:background-color 150ms ease,color 150ms ease; }
 @media (prefers-reduced-motion:reduce) { .sf-plan-filters button { transition:none; } }
+
+/* F2-05-1 follow-up: task information, metadata and actions. */
+.sf-plan-task-main {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,clamp(110px,22%,180px)) minmax(124px,max-content);
+  align-items:center;
+  gap:12px;
+}
+.sf-plan-task-info,.sf-plan-task-meta { min-width:0; overflow-wrap:anywhere; }
+.sf-plan-task-meta { display:grid; gap:3px; line-height:1.5; }
+.sf-plan-task-minutes { font-weight:650; font-variant-numeric:tabular-nums; }
+.sf-plan-task-main > .sf-plan-task-actions { justify-self:end; justify-content:flex-end; }
+@media (max-width:767px) {
+  .sf-plan-task-main { grid-template-columns:minmax(0,1fr) auto; gap:8px 10px; }
+  .sf-plan-task-info { grid-column:1 / -1; }
+  .sf-plan-task-meta { grid-column:1; }
+  .sf-plan-task-main > .sf-plan-task-actions { grid-column:2; }
+  .sf-plan-task-main > .sf-plan-task-actions > button { min-height:44px; }
+  .sf-plan-task-main > .sf-plan-task-actions > .sf-plan-more { min-width:44px; margin-right:0; }
+}

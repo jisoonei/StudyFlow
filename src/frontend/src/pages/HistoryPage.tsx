@@ -266,11 +266,11 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                       <div className="sf-history-record-icon">{rec.fromTask ? <ListChecks size={19} /> : <Clock size={19} />}</div>
                       <div className="sf-history-record-body">
                         <strong>{rec.title}</strong>
-                        <div className="sf-history-record-meta">
-                          <span>{new Date(rec.time).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
-                          <span className="sf-history-source">{rec.fromTask ? "计划计时" : "专注"}</span>
-                        </div>
                         {rec.description && <p>{rec.description}</p>}
+                      </div>
+                      <div className="sf-history-record-meta">
+                        <span>{new Date(rec.time).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+                        <span className="sf-history-source">{rec.fromTask ? "计划计时" : "专注"}</span>
                       </div>
                       <div className="sf-history-record-duration"><b>{rec.minutes}</b><span>分钟</span></div>
                       <div className="sf-history-record-actions">

@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F2-05-1 | 用户已验收并授权下一批 / GPT Chat；技术补测待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户授权继续 / GPT Chat；技术复验待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Vercel success；最新 Pages 尚未确认；[修复版预览](https://study-flow-frontend-git-ui-f2-05-2-reminders-jisoonei.vercel.app)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
-| F2-05-3 | 已提交 / GPT Chat；待验收 | ui/f2-05-3-companion@6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 学伴空间、五项真实快捷操作、复用统计、四风格八话题、对话和键盘布局；A1/原素材/API不变 | #19 草稿；Pages/Vercel success；[固定预览](https://f79fe5e6.studyflow-bpt.pages.dev)；隔离布局24/24；真实应用/整站typecheck/真机待测；不合并 |
+| F2-05-3 | 视觉整体重构中 / GPT Chat | ui/f2-05-3-companion@6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 学伴空间、五项真实快捷操作、复用统计、四风格八话题、对话和键盘布局；A1/原素材/API不变 | #19 草稿；Pages/Vercel success；[固定预览](https://f79fe5e6.studyflow-bpt.pages.dev)；隔离布局24/24；真实应用/整站typecheck/真机待测；不合并 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -67,6 +67,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-3 · 实机视觉反馈重构认领
+- 用户反馈 #19@6d79a05 对话页面宽度过大、整体缺乏美感。仅重构 StudyTipsPage.tsx、companion.css 与验收记录，桌面聊天主区+学伴工具右栏，移动聊天主区+可展开工具；复盘结构化展示，输入区与消息区统一。原素材、现有功能/数据、A1、其他页面、导航不改。不合并、不发布生产。
 
 ### 2026-12-09 · F2-05-3 · 学习搭子空间提交待验收
 - 7e4ec9d → 8df9aff → 6d79a05；[独立草稿 #19](https://github.com/jisoonei/StudyFlow/pull/19)，仅 StudyTipsPage.tsx、companion.css、App 路由传参、验收文档。原猫咪素材及四风格八话题保留，真实任务/专注入口、今日复盘复用 dashboardAnalytics、预设互动标注；对话后欢迎区收起、工具可折叠，手机视觉视口缩小时临时适配。无 AI/后端/API/生产配置变更。

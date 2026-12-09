@@ -58,11 +58,7 @@ export default function LoginPage() {
           </div>
           <div className="sf-login-illustration" aria-hidden="true">
             <div className="sf-login-halo"/>
-            <span className="sf-login-spark sf-login-spark-one">✧</span>
-            <span className="sf-login-spark sf-login-spark-two">✦</span>
-            <span className="sf-login-spark sf-login-spark-three">✧</span>
-            <img src={`${import.meta.env.BASE_URL}desk/offer.webp`} alt="" width="1024" height="1024"/>
-            <span className="sf-login-mascot-note">今天也一起学习吧！</span>
+            <img src={`${import.meta.env.BASE_URL}desk/idle.webp`} alt="" width="1024" height="1024"/>
           </div>
           <div className="sf-login-features" aria-label="产品功能">
             <div><ListChecks size={18}/><span>有序计划</span></div>

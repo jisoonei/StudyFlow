@@ -8,7 +8,8 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-04-R | 进行中 / GPT Chat | ui/plan-collections ← 0bc1917 | 提醒前端：管理页、单次/重复、到期确认/稍后、通知测试及触发可靠性 | #16；本地存储兼容；后台推送另立后端任务；不发布 |
+| F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
+| REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
 | F2-03 | 待用户验收 / GPT Chat | ui/plan-collections@8b519fd ← 25e7f03 | 四类18项实时成就、两项首页代表目标、完整成就弹窗及会话提示 | #16；Pages/Vercel success；Workers failure；纯统计测试通过；永久解锁待后端 |
 | F2-R | 用户已验收 / GPT Chat | ui/plan-collections@25e7f03 ← ace07d4 | 八项响应式与交互修订；原计时/记录操作/资料保存代码不变 | #16；Pages in_progress；Vercel success；真机键盘、整站浏览器、独立typecheck待测 |
@@ -63,6 +64,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-04-R · 提交待验收
+- 0bc1917 → 5f98f3d → 37897f4，#16。提醒管理优先、单次/重复、编辑/暂停/删除确认、下一次时间、持久待确认/5分钟稍后；旧提醒原存储键保留，10秒和聚焦/可见性恢复检查；单次确认保留已完成，重复次日可触发。授权系统通知及用户交互解锁提示音、测试按钮。网页关闭/冻结不能保证实时送达；本机存储非账号隔离/跨设备同步，多标签并发去重非原子。原 A1、导航、小窝与其他模块不变；书桌视觉延期 F3。后端推送另列 REMINDER-PUSH。
+- 远端统计源/测试 Git blob 校验一致，tsc --strict 单模块编译、Asia/Shanghai 和 America/Los_Angeles 下 reminders.test.cjs 均通过（触发边界、去重、次日、稍后、单次保留、暂停、星期、旧数据、补发窗口）。Pages success；Vercel success；Workers failure；固定预览 https://dd8a6d2f.studyflow-bpt.pages.dev；真实手机通知、声音、弹窗交互、整站typecheck尚未实测。未合并发布；恢复点0bc1917。待验收后全站回归。
 
 ### 2026-12-09 · F2-04-R · 认领
 - 用户批准提醒前端重构及后续小窝统一设计。#16@0bc1917、main@3b829e8；仅提醒模块、测试、对应规范。保留旧提醒数据，按日期区分触发，明确网页关闭后不能依赖前端定时；不改 A1、其他模块、API、部署或小窝。推送接入另行设计。

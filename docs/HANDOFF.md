@@ -9,7 +9,8 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-05-1 | 用户已验收并授权下一批 / GPT Chat；技术补测待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
-| F2-05-2 | 时间校验已修复 / GPT Chat；待复验 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Vercel success；最新 Pages 尚未确认；[修复版预览](https://study-flow-frontend-git-ui-f2-05-2-reminders-jisoonei.vercel.app)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
+| F2-05-2 | 用户授权继续 / GPT Chat；技术复验待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Vercel success；最新 Pages 尚未确认；[修复版预览](https://study-flow-frontend-git-ui-f2-05-2-reminders-jisoonei.vercel.app)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
+| F2-05-3 | 进行中 / GPT Chat | ui/f2-05-3-companion ← ui/f2-05-2-reminders@7e4ec9d | 搭子空间、五项真实快捷操作、现有本地话题对话、移动端输入与滚动；保留猫咪原素材 | 独立PR；不接AI/不改API/导航/A1；不合并 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -66,6 +67,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-3 · 认领
+- 用户要求继续，视为授权第三批，不代表第二批真实表单技术复验通过。继承 #18@7e4ec9d；重构 StudyTipsPage、局部 CSS、App 路由传参及验收文档；五项快捷操作使用真实数据/现有流程，明确本地预设话术，不接外部AI、不换素材、不发生产。
 
 ### 2026-12-09 · F2-05-2 · 时间校验修复
 - 4f24e39 → 7e4ec9d；根因 RemindersPage 正则双反斜杠导致合法 03:46 被拒。共享 isReminderTime/normalizeReminderTime，表单、选择器、调度复用；仅3个源码文件及测试。远端实际正则及长度规则检查1440合法/9非法全部符合预期，确认三个调用点；新增全分钟调度及规范化回归测试尚未完整执行，真实表单复验待做。

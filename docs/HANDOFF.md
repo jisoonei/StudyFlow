@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-05-1 | 补充修订已提交 / GPT Chat；待验收 | ui/f2-05-1-layout@b347742 ← c5c249c ← ui/plan-collections@37897f4 | 计划/历史列表信息重排；公共容器、A1、业务不变 | #17 草稿；Pages/Vercel success；[新版固定预览](https://f440e03a.studyflow-bpt.pages.dev)；隔离行布局80/80；真实应用/独立typecheck/真机待测；不合并 |
+| F2-05-1 | 列表整体视觉重构进行中 / GPT Chat | ui/f2-05-1-layout@b347742 ← c5c249c ← ui/plan-collections@37897f4 | 计划/历史列表桌面与移动端完整信息层级；仅四个展示文件及验收文档；A1、业务不变 | #17；提醒首页入口留第二批；不合并 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -65,6 +65,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-1 · 整体视觉重构认领
+- 用户反馈移动布局未解决重心失衡，历史不需要左侧独立图标及多重标签，并授权目标区域较大视觉调整。基于 #17@b347742、#16@37897f4；仅计划与历史明细四个展示文件及既有验收文档；锁定全站配色、公共容器、统计与业务。提醒入口随第二批实施，不提前启动。不合并、不发布。
 
 ### 2026-12-09 · F2-05-1 · 补充修订已提交待验收
 - c5c249c → b347742，[#17](https://github.com/jisoonei/StudyFlow/pull/17) 独立草稿；仅 PlanPage.tsx/plan.css、HistoryPage.tsx/history.css、docs/F1-01.md（63行新增、11行删除）。桌面主信息/辅助信息/操作分区，手机分两组排列，保留超时提示、原菜单、计时、数据、色值及极窄屏原图标规则。原公共容器、全局CSS、业务/API未改。

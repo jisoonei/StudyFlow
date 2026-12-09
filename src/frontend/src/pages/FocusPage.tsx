@@ -405,7 +405,7 @@ export default function FocusPage() {
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border bg-white shadow-cat px-5 py-8 flex flex-col items-center"
+          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border sf-a1-card shadow-cat px-5 py-8 flex flex-col items-center"
         >
           <div className="flex items-center gap-2 mb-3 text-base font-bold text-foreground">
             {MODE_CONFIG[timer.mode].icon}
@@ -420,7 +420,7 @@ export default function FocusPage() {
             style={{ background: timer.targetSec
               ? `conic-gradient(#bd77a2 ${Math.min(1, runningElapsed / timer.targetSec) * 360}deg, #eee4f1 0)`
               : "linear-gradient(135deg, #dec9e5, #f1d6cb)" }}>
-            <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white">
+            <div className="flex h-full w-full flex-col items-center justify-center rounded-full sf-a1-card">
               <span className="text-xs text-muted-foreground mb-1">
                 {timer.resumedAt === null ? "已暂停" : timer.targetSec ? "剩余时间" : "已专注"}
               </span>
@@ -479,7 +479,7 @@ export default function FocusPage() {
               <button type="button" onClick={() => { setCustomMinutes(String(targetMin)); setCustomOpen(true); }}>自定义</button>
             </div> : <p className="sf-focus-clock-note">正向计时，由你决定何时结束。</p>}
             <Dialog open={customOpen} onOpenChange={setCustomOpen}>
-              <DialogContent className="rounded-3xl max-w-sm bg-white">
+              <DialogContent className="rounded-3xl max-w-sm sf-a1-card">
                 <DialogHeader><DialogTitle>自定义专注时长</DialogTitle></DialogHeader>
                 <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const n = Number(customMinutes); if (!Number.isInteger(n) || n < 1 || n > MAX_DURATION) return; chooseDuration(n); setCustomOpen(false); }}>
                   <Label htmlFor="focus-custom-minutes">时长（1–180 分钟）</Label>

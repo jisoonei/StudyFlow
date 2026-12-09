@@ -443,7 +443,7 @@ export default function StudyTipsPage() {
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
       {/* Header：钉顶 */}
-      <div className="sf-chat-band sf-chat-header shrink-0 px-4 sm:px-6 py-3 border-b border-border bg-white/60">
+      <div className="sf-chat-band sf-chat-header shrink-0 px-4 sm:px-6 py-3 border-b border-border sf-a1-card-translucent">
         <div className="sf-page-container sf-chat-inner w-full max-md:max-w-[80rem] max-md:mx-auto flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3">
             <CompanionAvatar className="w-12 h-12 sm:w-14 sm:h-14" />
@@ -513,7 +513,7 @@ export default function StudyTipsPage() {
                     "break-words min-w-0 max-w-[82%] sm:max-w-[min(75%,36rem)] px-4 py-3 rounded-2xl text-sm leading-relaxed",
                     msg.type === "user"
                       ? "bg-secondary text-secondary-foreground rounded-br-sm"
-                      : "bg-white border border-border text-foreground rounded-bl-sm shadow-sm",
+                      : "sf-a1-card border border-border text-foreground rounded-bl-sm shadow-sm",
                   )}
                 >
                   {msg.text}
@@ -525,7 +525,7 @@ export default function StudyTipsPage() {
       </div>
 
       {/* Composer：钉底 */}
-      <div className="sf-chat-band shrink-0 border-t border-border bg-white px-4 sm:px-6 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+      <div className="sf-chat-band shrink-0 border-t border-border sf-a1-card px-4 sm:px-6 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
         <div className="sf-page-container sf-chat-inner w-full max-md:max-w-[80rem] max-md:mx-auto">
           <p className="text-xs text-muted-foreground mb-2 font-medium">
             快捷话题

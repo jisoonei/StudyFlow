@@ -8,6 +8,11 @@
   :root {
     --radius: 1rem;
 
+    /* A1: content surfaces only; do not alias the original component color tokens. */
+    --sf-a1-canvas: #F3EFFA;
+    --sf-a1-card: #FCFAFF;
+    --sf-a1-inner: #F5EFFC;
+
     /* Cream background */
     --background: 0.975 0.015 75;
     --foreground: 0.25 0.05 300;
@@ -64,7 +69,8 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background-color: var(--sf-a1-canvas);
     font-family: "Nunito", sans-serif;
   }
 }
@@ -115,3 +121,12 @@
   }
   @keyframes workspace-enter { from { opacity: .75; } to { opacity: 1; } }
 }
+
+/* A1 opt-in content surfaces; never override the generic bg-white/bg-card utilities. */
+.sf-a1-canvas { background-color: var(--sf-a1-canvas); }
+.sf-a1-card { background-color: var(--sf-a1-card); }
+.sf-a1-inner { background-color: var(--sf-a1-inner); }
+.sf-a1-card-translucent { background-color: color-mix(in srgb, var(--sf-a1-card) 60%, transparent); }
+/* Ordinary dialog surfaces only; the honor-room receipt retains its own paper treatment. */
+[data-slot="dialog-content"]:not(.desk-receipt),
+[data-slot="alert-dialog-content"] { background-color: var(--sf-a1-card); }

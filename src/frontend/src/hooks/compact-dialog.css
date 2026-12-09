@@ -2,13 +2,13 @@
 .sf-compact-dialog[data-slot="dialog-content"] {
   box-sizing:border-box; width:calc(100% - 40px); max-width:420px;
   max-height:min(75dvh,720px); padding:20px; gap:14px;
-  background:#fff; grid-template-rows:auto minmax(0,1fr);
+  background:var(--sf-a1-card); grid-template-rows:auto minmax(0,1fr);
   overflow:hidden; border-radius:22px;
 }
 .sf-compact-dialog [data-slot="dialog-header"] { padding-right:22px; }
 .sf-compact-dialog .sf-profile-form { min-height:0; display:flex; flex-direction:column; gap:14px; }
 .sf-compact-dialog .sf-profile-fields { min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:12px; padding:2px; }
-.sf-compact-dialog .sf-profile-fields input { background:#fff; min-height:42px; }
+.sf-compact-dialog .sf-profile-fields input { background:var(--sf-a1-inner); min-height:42px; }
 .sf-compact-dialog .sf-profile-form > button { flex:none; min-height:44px; }
 .sf-profile-avatar-options { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
 .sf-profile-avatar-choice { width:100%; max-width:42px; aspect-ratio:1; }

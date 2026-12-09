@@ -4,7 +4,7 @@
   --accent: #734aae;
   --line: #eae2ed;
   color: var(--ink);
-  background: #fbf8f4;
+  background: var(--sf-a1-canvas);
   display: flex;
   min-height: 100dvh;
 }
@@ -164,7 +164,7 @@
   filter: brightness(0.96);
 }
 .sf-card {
-  background: #fffefd;
+  background: var(--sf-a1-card);
   padding: 14px 20px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -390,7 +390,7 @@
   }
 }
 .sf-shell {
-  background: #faf8fd;
+  background: var(--sf-a1-canvas);
 }
 .sf-side img {
   mix-blend-mode: multiply;
@@ -498,7 +498,7 @@
 .sf-modules .sf-card {
   padding: 15px 21px 19px;
   box-shadow: 0 3px 14px #60448807;
-  background: white;
+  background: var(--sf-a1-card);
   border-color: #eee9f4;
   min-width: 0;
 }

@@ -62,7 +62,7 @@ export default function App() {
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center sf-a1-canvas">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4">
             <img

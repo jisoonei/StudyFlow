@@ -172,7 +172,7 @@ export default function App() {
       case "reminders":
         return <RemindersPage initialDraft={reminderDraft} onOpenTarget={openReminderTarget} />;
       case "study-tips":
-        return <StudyTipsPage />;
+        return <StudyTipsPage onNavigate={navigate} onStartTask={handleStartTask} />;
     }
   };
 

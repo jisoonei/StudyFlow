@@ -10,7 +10,6 @@
 |---|---|---|---|---|
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
-| F2-07-V | 用户授权正式部署，发布中 / GPT Work | ui/f2-07-otter-stage@f8078f0 → main@2690b96 | 仅学习搭子页面及样式，复用同树预览验证 | 合并 #26 并核验正式站 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
 | F2-INTERNAL-RELEASE | main已合并 / 内部测试；生产Pages in_progress | main@2690b96 ← 3b829e8；QA@90bd1b6 + #23@f0c6119 + #24@821dbd1 | #25已合并；195 blob核对、预览Pages/Vercel构建通过；A版保留、后端分支不变 | 生产Pages in_progress；生产Vercel success；Workers in_progress；正式域名实测、整站typecheck/E2E、真实后端/MySQL/真机待验 |
@@ -76,6 +75,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-07-V · GPT Work 正式部署完成
+- 用户明确授权。[#26](https://github.com/jisoonei/StudyFlow/pull/26) f8078f0 已合入 main@a3eb1ff，整树与预览一致。仅学习搭子页面和样式，原 Mock 配置不变，无后端或数据操作。回退可撤销该合并，基线 2690b96。
+- Vercel success。正式域名 https://studyflow.linnai.online/ 登录页正常，默认入口已由 C8UUc33R / C_zMIywi 切换至与 Pages 预览一致的 BhAmIzmc.js / oebqNOvI.css。未登录生产账号。复验可登录→学习搭子→查看「本地陪伴中」、快捷入口及窄屏发送。真机和真实后端仍未测。
 
 ### 2026-12-09 · F2-07-V · GPT Work
 - 核对 9ce231d，回退点 2690b96。仅 StudyTipsPage.tsx、companion.css，保留原水獭、数据与预设交互。修复窄屏输入失焦引起按钮移位漏发。

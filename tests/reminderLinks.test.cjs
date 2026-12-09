@@ -17,3 +17,17 @@ check(r.nextReminder([{...base,snoozeAt:now+300000,id:'snooze'},base],now).r.id,
 for(const [ms,label] of [[-1,'现在'],[0,'现在'],[1,'1 分钟后'],[60*60000,'1 小时后'],[75*60000,'1 小时 15 分钟后'],[1440*60000,'1 天后']])check(r.reminderCountdown(now+ms,now),label);
 for(const link of [task,focus,exam]){const due={...base,time:'10:00',link};const a=r.advanceReminders([due],now).rows[0];check(a.link,link);check(r.snoozeReminder(a,now).link,link);check(r.acknowledgeReminder(a,now).link,link);}
 console.log(`PASS ${count} link and next-reminder assertions`);
+
+let timeChecks=0;
+for(let h=0;h<24;h++)for(let m=0;m<60;m++){
+  const t=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+  assert.equal(r.isReminderTime(t),true);
+  assert.equal(r.normalizeReminderTime(t),t);
+  assert.equal(r.occurrenceOn({...base,time:t},new Date(now)),new Date(2026,11,9,h,m).getTime());
+  timeChecks+=3;
+}
+for(const t of ["24:00","23:60","03:6","3:46","","03:046","-1:00","03:46:00","03:46\n"]){assert.equal(r.isReminderTime(t),false);timeChecks++;}
+assert.equal(r.normalizeReminderTime("3:46"),"03:46");
+assert.equal(r.normalizeReminderTime(" 03：46 "),"03:46");
+assert.equal(r.normalizeReminderTime("24:00"),null);
+console.log("PASS "+(timeChecks+3)+" time validation assertions");

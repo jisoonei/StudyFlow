@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import { useState } from "react";
+import { normalizeReminderTime } from "../lib/reminders";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,9 +12,9 @@ export default function ReminderTimePicker({ value, onConfirm }: {
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  const normalized = draft.trim().replace("：", ":");
-  const valid = /^([01]?\d|2[0-3]):[0-5]\d$/.test(normalized);
-  const [hour, minute] = (valid ? normalized : value).split(":");
+  const normalized = normalizeReminderTime(draft);
+  const valid = normalized !== null;
+  const [hour, minute] = (normalized ?? value).split(":");
 
   return (
     <Dialog open={open} onOpenChange={(next) => {

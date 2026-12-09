@@ -14,7 +14,7 @@ import { useAuth } from "../hooks/useAuth";
 import { daysLeft, loadCountdowns } from "../lib/countdowns";
 import { toast } from "sonner";
 import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
-import { DAYS, dateKeyLocal, loadReminders, loadReminderSettings, nextOccurrence, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, repeatLabel, saveReminders, saveReminderSettings, type Day, type Reminder, type ReminderLink, type ReminderDraftRequest, FOCUS_MODES, validReminderLink, reminderKind, reminderAction, reminderCountdown, nextReminder, acknowledgeReminder } from "../lib/reminders";
+import { DAYS, dateKeyLocal, loadReminders, loadReminderSettings, nextOccurrence, REMINDER_CHANGE, REMINDERS_STORAGE_KEY, repeatLabel, saveReminders, saveReminderSettings, type Day, type Reminder, type ReminderLink, type ReminderDraftRequest, FOCUS_MODES, validReminderLink, reminderKind, reminderAction, reminderCountdown, nextReminder, acknowledgeReminder, isReminderTime } from "../lib/reminders";
 import { notificationPermission, playReminderSound, requestReminderPermission, showReminderNotification } from "../lib/reminderNotifications";
 import "./reminders.css";
 
@@ -93,7 +93,7 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     if(draft.link && (!validReminderLink(draft.link) || !targetAvailable({id:"",title:draft.title,time:draft.time,days:[],message:"",enabled:true,link:draft.link}))){toast.error("请选择有效的关联对象和专注设置，或改为自定义提醒");return;}
     const days=draft.mode==="daily"?[...DAYS]:draft.mode==="weekdays"?[...WORKDAYS]:draft.mode==="custom"?draft.days:[];
     const minute=Math.floor(Date.now()/60000)*60000;
-    if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(draft.time)){toast.error("请选择有效的提醒时间");return;}
+    if(!isReminderTime(draft.time)){toast.error("请选择有效的提醒时间");return;}
     const scheduled=new Date(draft.date+"T"+draft.time+":00");
     if(draft.mode==="once"&&(!draft.date||!Number.isFinite(scheduled.getTime())||dateKeyLocal(scheduled)!==draft.date||scheduled.getTime()<minute)){toast.error("请选择当前或未来的日期和时间");return;}
     if(draft.mode!=="once"&&!days.length){toast.error("请至少选择一天");return;}

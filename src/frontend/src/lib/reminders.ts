@@ -53,8 +53,17 @@ export function getCurrentTime(): string {
   const d = new Date();
   return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
 }
+/** Single canonical HH:mm validator shared by the editor, picker and scheduler. */
+export function isReminderTime(value: string): boolean {
+  return value.length === 5 && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
+}
+export function normalizeReminderTime(value: string): string | null {
+  const trimmed = value.trim().replace("：", ":");
+  const canonical = trimmed.length === 4 ? "0" + trimmed : trimmed;
+  return isReminderTime(canonical) ? canonical : null;
+}
 export function occurrenceOn(r: Reminder, day: Date): number | null {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) return null;
+  if (!isReminderTime(r.time)) return null;
   const key = dateKeyLocal(day);
   if (r.date ? r.date !== key : !r.days.includes(DAYS[(day.getDay()+6)%7])) return null;
   const [h,m] = r.time.split(":").map(Number);

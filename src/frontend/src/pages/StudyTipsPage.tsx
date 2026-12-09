@@ -131,7 +131,8 @@ interface Message {
   action?:{page:Page;label:string};
 }
 let msgId=0;
-const portrait="/assets/generated/study-cat-mascot-transparent.dim_400x400.png";
+const portrait=`${import.meta.env.BASE_URL}desk/idle.webp`;
+const welcomePortrait=`${import.meta.env.BASE_URL}desk/reach.webp`;
 const encouragement=["不用一下子完成所有事，先做一件小事就好。","认真学习，也记得给自己留一点休息时间。"];
 function pick(list:string[]){return list[Math.floor(Math.random()*list.length)];}
 function getResponse(input:string):string {
@@ -149,7 +150,7 @@ function getIntent(input:string):Intent {
   return "local";
 }
 function CompanionAvatar({className}:{className:string}){
-  return <span aria-hidden="true" className={cn("sf-companion-avatar",className)} style={{backgroundImage:`url(${portrait})`}}/>;
+  return <span aria-hidden="true" className={cn("sf-companion-avatar",className)}><img src={portrait} alt="" width={1024} height={1024}/></span>;
 }
 type Props={onNavigate:(page:Page)=>void;onStartTask:(id:number)=>void};
 export default function StudyTipsPage({onNavigate,onStartTask}:Props){
@@ -250,20 +251,28 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
         <section className="sf-companion-chat" aria-label="搭子对话">
           <div ref={messageListRef} className="sf-companion-scroll" data-ocid="study_tips.chat">
             {messages.length===0?<div className="sf-companion-welcome">
-              <CompanionAvatar className="sf-companion-welcome-art"/>
-              <h2>今天，想学点什么？</h2>
-              <p>从你的学习计划出发，找到自己的节奏。</p>
-              <div className="sf-companion-starters">
-                <button type="button" onClick={()=>void ask("帮我安排学习")}><ListChecks size={17}/>帮我安排学习</button>
-                <button type="button" onClick={()=>void ask("看看今日进度")}><ChartNoAxesColumnIncreasing size={17}/>看看今日进度</button>
-                <button type="button" onClick={()=>void ask("给我一点鼓励")}><Heart size={17}/>给我一点鼓励</button>
+              <div className="sf-companion-hero">
+                <div className="sf-companion-hero-copy">
+                  <span className="sf-companion-hello">你的小水獭学伴</span>
+                  <h2>今天，<br/>想学点什么？</h2>
+                  <p>安排学习、看看进度，或者聊聊学习中遇到的小难题。</p>
+                  <div className="sf-companion-starters">
+                    <button type="button" onClick={()=>void ask("帮我安排学习")}><ListChecks size={17}/>帮我安排学习<ArrowRight size={15}/></button>
+                    <button type="button" onClick={()=>void ask("看看今日进度")}><ChartNoAxesColumnIncreasing size={17}/>看看今日进度<ArrowRight size={15}/></button>
+                    <button type="button" onClick={()=>void ask("给我一点鼓励")}><Heart size={17}/>给我一点鼓励<ArrowRight size={15}/></button>
+                  </div>
+                </div>
+                <div className="sf-companion-hero-art">
+                  <span className="sf-companion-greeting">我们先从一件小事开始吧。</span>
+                  <div className="sf-companion-art-stage"><img src={welcomePortrait} alt="StudyFlow 小水獭学伴" width={640} height={640}/></div>
+                </div>
               </div>
             </div>:<div className="sf-companion-conversation">
               <div role="log" aria-live="polite" className="sf-companion-messages">
                 {messages.map(msg=><div key={msg.id} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
                   {msg.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
                   <div className="sf-companion-message-content">
-                    {msg.type==="ai"&&<div className="sf-companion-message-name">猫咪学伴</div>}
+                    {msg.type==="ai"&&<div className="sf-companion-message-name">小水獭学伴</div>}
                     {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div>
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
                       <p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
@@ -282,7 +291,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
           </div>
           <div className="sf-companion-composer shrink-0">
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
-              <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
+              <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
               <button type="submit" disabled={!input.trim()||busy} aria-label="发送消息" data-ocid="study_tips.submit_button"><ArrowUp size={20}/></button>
             </form>
             <p className="sf-companion-note">本地预设互动 · 尚未接入 AI 模型</p>

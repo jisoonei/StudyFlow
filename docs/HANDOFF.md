@@ -9,6 +9,7 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-05-QA | 隔离阻断已修复，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@acea198；后端@12ec0d2 | 账号计时/提醒隔离已修复；任务编辑缺口待产品评估 | 真实后端多账号、真机、整站回归未做；旧数据迁移待评审；不合并、不发布 |
+| F2-06 | 登录页视觉升级进行中 / GPT Chat | ui/f2-06-login ← qa/f2-05-a-regression@be80dba | 仅 LoginPage.tsx、login.css、验收文档；使用原 logo/水獭素材，认证逻辑不变 | 独立草稿预览；与 Trae 并行；不合并、不发布 |
 | F2-05-QA-T | 待用户验收 / Trae | qa/f2-05-a-regression@acea198 ← da9bd37 | 账号作用域、计时互斥与页面计时、提醒/设置、倒计时、Mock 分账号；旧数据保留原键不读不删 | 已推送 acea198；任务编辑入口仅评估；不合并、不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -71,6 +72,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-06 · 登录页认领
+- 用户批准登录页并行优化。远端 QA 已由 acea198 更新到 be80dba（计时/任务/迁移脚本等，不涉及 LoginPage）；从实际 QA 版本独立建分支，避免预览复用旧账号隔离缺陷。保留原认证、注册、校验、Token 与存储，使用已查验的 `/desk/logo.webp` 和 `/desk/offer.webp`，桌面双栏、移动单栏。仅登录页与局部 CSS/验收文档；不改全站色值、其他页面或 Trae 分支；不发布生产。
 
 ### 2026-12-09 · F2-05-QA · Trae 隔离修复提交
 - da9bd37 → acea198（qa/f2-05-a-regression）。新增 lib/account.ts 账号作用域与切换 epoch；timer 互斥按账号失效；PlanPage/FocusPage 模块级计时按 epoch 丢弃旧账号状态；Mock 数据分账号键（旧 v2/v1 仅在记录账号与当前一致时迁移）；提醒、提醒设置、考试倒计时、历史分类偏好改账号级。旧键 studyneko_reminders、reminder-settings:v1、studyneko_exam_countdowns、mock:summary-preferences 保留不读不删。

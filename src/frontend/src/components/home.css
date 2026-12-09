@@ -1048,3 +1048,84 @@
 @media(min-width:768px) { [data-ocid="dashboard.page"] > .sf-metrics { grid-row:2; } [data-ocid="dashboard.page"] > .sf-shortcuts { grid-row:3; } [data-ocid="dashboard.page"]:not(:has(> .sf-metrics)) > .sf-shortcuts { grid-row:auto; } }
 @media(max-width:767px) { .sf-dashboard-avatar { display:flex; } .sf-dashboard-identity { gap:10px; } [data-ocid="dashboard.page"] > header { flex-wrap:nowrap; align-items:center; } [data-ocid="dashboard.page"] > .sf-shortcuts[data-running="false"] { display:none; } [data-ocid="dashboard.page"] > .sf-shortcuts[data-running="true"] { grid-row:2; grid-template-columns:minmax(0,1fr); } [data-ocid="dashboard.page"] > .sf-shortcuts[data-running="true"] > button + button { display:none; } }
 @media(max-width:359px) { .sf-dashboard-avatar { width:44px; height:44px; font-size:24px; } .sf-dashboard-identity { gap:8px; } }
+
+/* F2-05-1: shared content geometry, derived from the approved dashboard.
+   Keep the desktop container above as the single desktop width/offset source.
+   Only page-level layout; no palette, navigation, animation or scene changes. */
+.sf-shell {
+  --sf-page-gap: 20px;
+  --sf-panel-inset: 20px;
+  --sf-panel-round: 20px;
+  --sf-heading-size: 1.75rem;
+}
+.sf-shell :is(.sf-plan-header, .sf-reminder-heading) {
+  min-width: 0;
+  gap: 12px;
+}
+.sf-shell :is(.sf-plan-header, .sf-reminder-heading, .sf-chat-header) .page-title {
+  font-size: var(--sf-heading-size);
+  line-height: 1.25;
+  font-weight: 800;
+}
+.sf-shell .sf-plan-header { margin-bottom: var(--sf-page-gap); }
+.sf-shell .sf-plan-header .sf-plan-summary-line,
+.sf-shell .sf-reminder-heading > div > p { font-size: .8rem; }
+.sf-shell .sf-reminders-page { gap: var(--sf-page-gap); }
+.sf-shell .sf-history-page > div:first-child { margin-bottom: var(--sf-page-gap); }
+.sf-shell :is(.sf-plan-task-panel, .sf-history-category, .sf-history-records,
+  .sf-analysis-v2 .sf-card, .sf-reminder-panel, .sf-reminder-next, .sf-focus-exams) {
+  padding: var(--sf-panel-inset);
+  border-radius: var(--sf-panel-round);
+}
+.sf-shell :is(.sf-history-category, .sf-history-records, .sf-focus-exams) {
+  margin-bottom: var(--sf-page-gap);
+}
+/* Give the clock more visual weight without changing its controls or timer. */
+.sf-shell .sf-focus-setup {
+  padding: var(--sf-panel-inset);
+  border-radius: var(--sf-panel-round);
+  gap: 24px;
+}
+.sf-shell .sf-focus-exams { padding-block: 14px; }
+.sf-shell .sf-focus-exam-list { margin-top: 10px; }
+.sf-shell .sf-focus-exam { padding-block: 9px; }
+.sf-shell .sf-focus-exam-empty { margin-top: 8px; }
+@media (min-width: 1061px) {
+  .sf-shell .sf-focus-setup {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+  .sf-shell .sf-focus-clock { width: min(100%, 280px); flex-basis: 280px; }
+  .sf-shell .sf-focus-clock-card { padding-right: 20px; }
+}
+@media (max-width: 767px) {
+  .sf-shell {
+    --sf-page-inline: 14px;
+    --sf-page-block: 17px;
+    --sf-page-gap: 13px;
+    --sf-panel-inset: 14px;
+    --sf-heading-size: 1.35rem;
+  }
+  .sf-shell .sf-page-container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1200px;
+    min-width: 0;
+    margin-inline: auto;
+    padding-block: var(--sf-page-block);
+    padding-left: max(var(--sf-page-inline), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--sf-page-inline), env(safe-area-inset-right, 0px));
+  }
+  /* The chat header, scroll region and composer retain their own vertical
+     spacing and safe-area handling; align only their inner content edges. */
+  .sf-shell .sf-chat-band { padding-inline: 0; }
+  .sf-shell .sf-chat-header { padding-top: var(--sf-page-block); }
+  .sf-shell .sf-page-container.sf-chat-inner { padding-block: 0; }
+  .sf-shell .sf-focus-exams { padding-block: 12px; }
+  .sf-shell .sf-focus-setup { gap: 20px; }
+  .sf-shell .sf-focus-clock { flex-basis: 232px; }
+}
+@media (max-width: 359px) {
+  .sf-shell { --sf-page-inline: 10px; }
+  .sf-shell .sf-focus-setup { padding: 12px; }
+}

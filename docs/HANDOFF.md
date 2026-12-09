@@ -11,7 +11,7 @@
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
-| F2-05-QA-T | 剩余两项已修复，待 Chat 复审 / Trae | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
+| F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
 | F2-06-MOCK | Mock 注册规则已同步 / GPT Chat；待联合回归 | ui/f2-06-mock-registration@821dbd1 ← qa/f2-05-a-regression@5755d79 | register 复用 #22 同一规则模块；拒绝非法注册后不写账号；旧 login 不变 | #24 草稿；隔离方法13/13；完整模块测试已提交尚未运行；不合并不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -74,6 +74,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-QA-T · 90bd1b6 定向复审通过
+- 核对远端90bd1b6，差异6文件。实际提取远端timer.ts的claim/restore逻辑（去TS类型）执行4个隔离场景通过：跨类新计时阻止旧恢复、同类不覆盖、空闲恢复、跨账号独立。Plan/Focus均改用统一恢复入口；Focus保存锁前置。实际提取account/authToken模块（去TS类型、模拟存储）执行旧标签身份快照、旧标签退出保留新凭据、重新加载绑定新token三个检查均通过。client仍通过getToken发请求。此前两个定向问题按源码和模块模拟复审通过；Trae tsc/build及专项测试为其报告，不等于完整浏览器/生产验收。
+- 已知限制：失败时若已开始新计时，旧时长不保留（有提示）；仅内部测试阶段接受，后续评估失败待保存队列等方案，不扩张本轮范围。真实双标签、完整Mock/真实后端联合回归、真机及MySQL仍待统一。仓库.env.production仍为VITE_USE_MOCK=true，发布时须核对实际构建配置；Mock非真实认证，仅测试数据。候选整合基线为QA@90bd1b6 + #22@31da5d5 + #23@f0c6119 + #24@821dbd1（保留QA最新认证修复），后端注册feat/f2-06-registration-rules@467acd7另行合入后端目标。先独立集成与检查，生产合并/部署须用户明确授权。此次只审查/记录，未修改业务代码、未合并发布。
 
 ### 2026-12-09 · F2-05-QA-T · Trae 修复剩余两项隔离风险
 - 5755d79 → qa/f2-05-a-regression@90bd1b6（已推送）。仅 account.ts、authToken.ts、timer.ts、PlanPage.tsx、FocusPage.tsx、tests/accountIsolation.test.cjs；UI 布局与任务编辑未动。

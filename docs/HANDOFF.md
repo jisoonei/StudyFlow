@@ -10,7 +10,8 @@
 |---|---|---|---|---|
 | F2-05-1 | 用户已验收并授权下一批 / GPT Chat；技术补测待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户授权继续 / GPT Chat；技术复验待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Vercel success；最新 Pages 尚未确认；[修复版预览](https://study-flow-frontend-git-ui-f2-05-2-reminders-jisoonei.vercel.app)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
-| F2-05-3 | 实机反馈视觉重构已提交 / GPT Chat；待验收 | ui/f2-05-3-companion@af17b5c ← 6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 双栏聊天/工具、统一输入区、真实复盘数据卡、窄屏工具折叠；原功能/A1/素材不变 | #19 草稿；Pages/Vercel success；[固定预览](https://12a46a22.studyflow-bpt.pages.dev)；隔离布局44/44；真实应用/整站typecheck/真机待测；不合并 |
+| F2-05-3 | 用户授权继续 / GPT Chat；技术复验待做 | ui/f2-05-3-companion@af17b5c ← 6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 双栏聊天/工具、统一输入区、真实复盘数据卡、窄屏工具折叠；原功能/A1/素材不变 | #19 草稿；Pages/Vercel success；[固定预览](https://12a46a22.studyflow-bpt.pages.dev)；隔离布局44/44；真实应用/整站typecheck/真机待测；不合并 |
+| F2-05-4 | 进行中 / GPT Chat | ui/f2-05-4-transition ← ui/f2-05-3-companion@af17b5c | 统一页面进场动效、移除重复全页进入、保留局部微交互；布局及业务不变 | 独立PR；不合并/生产；全站真实联合回归待做 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -67,6 +68,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-4 · 认领
+- 用户要求继续，授权第四批，不代表第三批整站技术复验完成。基于 #19@af17b5c；仅 Layout、专属动效模块、index.css 原进入规则、HistoryPage 重复页头进入、验收文档和专项测试。只动主内容，导航/Logo/头像/底栏/页脚、计时、路由、滚动、数据、品牌/A1不变，不引入依赖。
 
 ### 2026-12-09 · F2-05-3 · 实机反馈视觉重构交付
 - 6d79a05 → af17b5c；仅 StudyTipsPage.tsx、companion.css、docs/F1-01.md。桌面完整聊天工作区与学伴工具栏并列；对话限宽、统一底部输入区、真实今日复盘三项数据卡与历史入口；窄屏折叠工具且保持原键盘适配。保留五项功能、四风格八话题、原素材、数据口径和现有A1/全局布局。

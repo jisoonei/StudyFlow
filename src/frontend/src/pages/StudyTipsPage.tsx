@@ -133,6 +133,11 @@ interface Message {
 let msgId=0;
 const portrait=`${import.meta.env.BASE_URL}desk/idle.webp`;
 const welcomePortrait=`${import.meta.env.BASE_URL}desk/reach.webp`;
+const starters = [
+  { label: "帮我安排学习", short: "安排学习", hint: "一起挑一件待办吧。", Icon: ListChecks },
+  { label: "看看今日进度", short: "今日进度", hint: "来看看今天的收获吧。", Icon: ChartNoAxesColumnIncreasing },
+  { label: "给我一点鼓励", short: "鼓励一下", hint: "我在这里，给你加油！", Icon: Heart },
+];
 const encouragement=["不用一下子完成所有事，先做一件小事就好。","认真学习，也记得给自己留一点休息时间。"];
 function pick(list:string[]){return list[Math.floor(Math.random()*list.length)];}
 function getResponse(input:string):string {
@@ -158,6 +163,8 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   const [messages,setMessages]=useState<Message[]>([]);
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
+  const [hint, setHint] = useState("");
+  const welcome = messages.length === 0;
   const request=useRef(0);
   const locked=useRef(false);
   const messageListRef=useRef<HTMLDivElement>(null);
@@ -209,6 +216,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
     const question=raw.trim();
     if(!question||locked.current)return;
     followLatest.current=true;
+    setHint("");
     setInput("");
     setMessages(prev=>[...prev,{id:msgId++,type:"user",text:question}]);
     const intent=getIntent(question);
@@ -249,35 +257,26 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
-        <div className="sf-companion-heading-identity"><h1 className="page-title">学习搭子</h1><p>让每一次学习都有回应。</p></div>
+        <h1 className="page-title">学习搭子</h1>
+        {!welcome && (
+          <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
+            onClick={() => { followLatest.current = true; setMessages([]); setInput(""); }}>
+            <PencilLine size={16}/>新对话
+          </button>
+        )}
       </div>
     </header>
     <div className="sf-chat-band sf-companion-body">
       <div className="sf-page-container sf-chat-inner sf-companion-workspace">
-        <section className="sf-companion-chat" aria-label="搭子对话">
-          <div className="sf-companion-toolbar">
-            <CompanionAvatar className="sf-companion-toolbar-avatar"/>
-            <div className="sf-companion-toolbar-name"><strong>小水獭学伴</strong><span>学习陪伴</span></div>
-            {messages.length>0&&<button className="sf-companion-reset" type="button" title="新对话" aria-label="新对话" disabled={busy} onClick={()=>{followLatest.current=true;setMessages([]);setInput("");}}><PencilLine size={16}/><span>新对话</span></button>}
-          </div>
-          <div ref={messageListRef} onScroll={trackScroll} className="sf-companion-scroll" data-ocid="study_tips.chat" tabIndex={0} aria-label="对话消息，向上滚动查看历史">
-            {messages.length===0?<div className="sf-companion-welcome">
-              <div className="sf-companion-hero">
-                <div className="sf-companion-hero-copy">
-                  <span className="sf-companion-hello">你的小水獭学伴</span>
-                  <h2>今天，<br/>想学点什么？</h2>
-                  <p>安排学习、看看进度，或者聊聊学习中遇到的小难题。</p>
-                  <div className="sf-companion-starters">
-                    <button type="button" onClick={()=>void ask("帮我安排学习")}><ListChecks size={17}/>帮我安排学习<ArrowRight size={15}/></button>
-                    <button type="button" onClick={()=>void ask("看看今日进度")}><ChartNoAxesColumnIncreasing size={17}/>看看今日进度<ArrowRight size={15}/></button>
-                    <button type="button" onClick={()=>void ask("给我一点鼓励")}><Heart size={17}/>给我一点鼓励<ArrowRight size={15}/></button>
-                  </div>
-                </div>
-                <div className="sf-companion-hero-art">
-                  <span className="sf-companion-greeting">我们先从一件小事开始吧。</span>
-                  <div className="sf-companion-art-stage"><img src={welcomePortrait} alt="StudyFlow 小水獭学伴" width={640} height={640}/></div>
-                </div>
+        <section className="sf-companion-chat" data-welcome={welcome} aria-label="搭子对话">
+          <div ref={messageListRef} onScroll={trackScroll} className="sf-companion-scroll" data-ocid="study_tips.chat"
+            tabIndex={welcome ? -1 : 0} aria-label={welcome ? "学习搭子欢迎页" : "对话消息，向上滚动查看历史"}>
+            {welcome ? <div className="sf-companion-welcome">
+              <div className="sf-companion-art-stage">
+                <span className="sf-companion-greeting">{hint || "我们先从一件小事开始吧。"}</span>
+                <img src={welcomePortrait} alt="StudyFlow 小水獭学伴" width={640} height={640}/>
               </div>
+              <h2>今天，想学点什么？</h2>
             </div>:<div className="sf-companion-conversation">
               <div role="log" aria-live="polite" className="sf-companion-messages">
                 {messages.map(msg=><div key={msg.id} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
@@ -303,9 +302,32 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
           <div className="sf-companion-composer shrink-0">
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
               <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
-              <button type="submit" disabled={!input.trim()||busy} aria-label="发送消息" data-ocid="study_tips.submit_button"><ArrowUp size={20}/></button>
+              <div className="sf-companion-note">
+                <span>本地陪伴中</span>预设互动
+              </div>
+              {/* Keep the keyboard open so blur cannot move the send button mid-tap. */}
+              <button type="submit" disabled={!input.trim() || busy} aria-label="发送消息"
+                data-ocid="study_tips.submit_button"
+                onPointerDown={e => {
+                  if (document.activeElement === inputRef.current) e.preventDefault();
+                }}>
+                <ArrowUp size={20}/>
+              </button>
             </form>
-            <p className="sf-companion-note">本地预设互动 · 尚未接入 AI 模型</p>
+            {welcome && (
+              <div className="sf-companion-starters">
+                {starters.map(({ label, short, hint, Icon }) => (
+                  <button type="button" key={label} aria-label={label}
+                    onPointerEnter={e => { if (e.pointerType === "mouse") setHint(hint); }}
+                    onPointerLeave={() => setHint("")}
+                    onFocus={() => setHint(hint)} onBlur={() => setHint("")}
+                    onClick={() => void ask(label)}>
+                    <Icon size={18} aria-hidden="true"/>
+                    <span>{label}</span><span>{short}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </div>

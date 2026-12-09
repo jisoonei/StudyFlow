@@ -11,6 +11,8 @@ import {
   Timer,
 } from "lucide-react";
 import { MotionConfig } from "motion/react";
+import { useLayoutEffect, useRef } from "react";
+import { startPageEntry } from "../lib/pageTransition";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -84,6 +86,27 @@ export default function Layout({
   const { data: profile } = useGetCallerUserProfile();
 
   const chat = currentPage === "study-tips";
+  const mainRef = useRef<HTMLElement>(null);
+  const previousPage = useRef(currentPage);
+  useLayoutEffect(() => {
+    const changed = previousPage.current !== currentPage;
+    previousPage.current = currentPage;
+    const main = mainRef.current;
+    if (!changed || !main || document.visibilityState === "hidden") return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (preference.matches) return;
+    // Run on the already committed content, never delay navigation or key/remount the layout.
+    const cancel = startPageEntry(main, currentPage);
+    const onPreferenceChange = () => { if (preference.matches) cancel(); };
+    const onVisibilityChange = () => { if (document.visibilityState === "hidden") cancel(); };
+    preference.addEventListener("change", onPreferenceChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      cancel();
+      preference.removeEventListener("change", onPreferenceChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [currentPage]);
   const identity = (
     <button
       type="button"
@@ -146,7 +169,7 @@ export default function Layout({
         <div className="sf-aux">{more}</div>
         {exit}
       </aside>
-      <main className={currentPage === "dashboard" ? "" : "workspace-page"}>
+      <main ref={mainRef} className={currentPage === "dashboard" ? "" : "workspace-page"}>
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
         {!chat && (
           <footer className="py-5 text-center text-xs text-muted-foreground">

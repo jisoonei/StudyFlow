@@ -173,17 +173,13 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
 
   return (
     <div className="sf-page-container sf-history-page max-md:p-4 w-full max-md:max-w-5xl max-md:mx-auto" data-ocid="history.page">
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-6"
-      >
+      <div className="mb-6">
         <h1 className="sr-only">学习记录与分析</h1>
         <div className="sf-tabs sf-history-tabs" aria-label="历史与分析">
           <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>历史记录</button>
           <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>学习分析</button>
         </div>
-      </motion.div>
+      </div>
 
       {analysis ? <Analysis calendar={calendar} onChange={onChange}/> : <>
       <div className="sf-history-range">

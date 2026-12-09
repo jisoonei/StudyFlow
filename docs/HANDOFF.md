@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-04-A1 | 待预览验收 / GPT Chat | ui/plan-collections@0bc1917 ← 8b519fd | 全站现行路由三类普通底面 A1；按语义定向替换；非背景及保护项不动 | #16；Pages in_progress；Vercel success；真实整站视觉待验 |
+| F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
 | F2-03 | 待用户验收 / GPT Chat | ui/plan-collections@8b519fd ← 25e7f03 | 四类18项实时成就、两项首页代表目标、完整成就弹窗及会话提示 | #16；Pages/Vercel success；Workers failure；纯统计测试通过；永久解锁待后端 |
 | F2-R | 用户已验收 / GPT Chat | ui/plan-collections@25e7f03 ← ace07d4 | 八项响应式与交互修订；原计时/记录操作/资料保存代码不变 | #16；Pages in_progress；Vercel success；真机键盘、整站浏览器、独立typecheck待测 |
 | F2-02 | 用户已验收 / GPT Chat | ui/plan-collections@ace07d4 ← 7e591c6 | 专注大计时盘/考试卡/个人信息纵排；核心计时及导航不变 | #16；Pages in_progress；Vercel success；真实浏览器与独立typecheck待测 |
@@ -62,6 +62,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-04-A1 · 用户验收通过
+- 用户确认 0bc1917 预览 A1 配色通过，冻结画布 #F3EFFA、普通卡片 #FCFAFF、次级 #F5EFFC；未经明确授权不再改背景及其他保护项。Pages success；Vercel success；Workers failure。仅登记本轮用户视觉验收；F2-03 成就专项仍需独立确认，整站技术回归及 Workers 异常仍按实际状态追踪。PR #16 维持草稿，未合并、未发布正式站。
 
 ### 2026-12-09 · F2-04-A1 · 提交待验收
 - 8b519fd → 0bc1917，#16。新增三项独立底面变量 #F3EFFA/#FCFAFF/#F5EFFC，覆盖现行全站登录/初始化、面板、计划、专注设置与运行态、历史/分析、提醒、搭子、小窝外框和普通弹窗。13文件含既有验收文档；远端逐行差异核对仅背景声明、内容背景类及文档；不改原全局主题token、普通操作按钮/导航/头像/图表/热力图/指标/书本/场景/票据/素材/文字/边框/布局/逻辑。模式卡片仅普通未选中底面，交互状态不变。Pages in_progress；Vercel success；未执行整站真实浏览器视觉/类型检查，待用户验收。不合并、不发生产；恢复点8b519fd（保留成就）。

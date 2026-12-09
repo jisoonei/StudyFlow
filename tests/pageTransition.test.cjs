@@ -3,12 +3,12 @@ const {pageEntryFrames,startPageEntry,PAGE_ENTRY_DURATION,PAGE_ENTRY_EASING}=req
 const pages=["dashboard","plan","focus","history","room","reminders","study-tips"];
 for (const p of pages) {
   const frames=pageEntryFrames(p,true);
-  assert.equal(frames[0].opacity,.88);
+  assert.equal(frames[0].opacity,.65);
   assert.equal(frames[1].opacity,1);
-  assert.equal(frames[0].translate,p==="room"||p==="study-tips"?undefined:"0 5px");
-  assert.deepEqual(pageEntryFrames(p,false),[{opacity:.88},{opacity:1}]);
+  assert.equal(frames[0].translate,p==="room"||p==="study-tips"?undefined:"0 8px");
+  assert.deepEqual(pageEntryFrames(p,false),[{opacity:.65},{opacity:1}]);
 }
-assert.equal(PAGE_ENTRY_DURATION,200);
+assert.equal(PAGE_ENTRY_DURATION,260);
 assert.equal(PAGE_ENTRY_EASING,"cubic-bezier(0.22, 1, 0.36, 1)");
 const calls=[];let cancels=0;
 global.CSS={supports:()=>true};
@@ -19,7 +19,7 @@ const main={children:[root,footer,bad,{tagName:"DIV"}]};
 const a=startPageEntry(main,"dashboard");
 assert.equal(calls.length,1);
 assert.equal(calls[0].options.fill,"none");
-assert.equal(calls[0].options.duration,200);
+assert.equal(calls[0].options.duration,260);
 a();a();assert.equal(cancels,1);
 const b=startPageEntry(main,"plan");b();
 assert.equal(cancels,2);

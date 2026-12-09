@@ -566,7 +566,7 @@ function TaskCard({
     >
       <div className="sf-plan-task-main">
         <div className="sf-plan-task-info min-w-0">
-          <p className="font-bold text-foreground break-words">{task.title}</p>
+          <p className="sf-plan-task-title font-bold text-foreground break-words">{task.title}</p>
           {task.description && (
             <p className="text-sm text-muted-foreground mt-0.5 break-words">
               {task.description}
@@ -575,9 +575,9 @@ function TaskCard({
         </div>
         <div className="sf-plan-task-meta text-xs text-muted-foreground">
           <p>计划 <span className="sf-plan-task-minutes">{task.plannedMinutes}</span> 分钟</p>
-          <p>{collections.find((c) => c.id === task.collectionId)?.name ?? "未分组"}</p>
           {over && <p>已超过计划时长</p>}
         </div>
+        <p className="sf-plan-task-collection text-xs text-muted-foreground">{collections.find((c) => c.id === task.collectionId)?.name ?? "未分组"}</p>
         <div className="sf-plan-task-actions">
           {!timer && (
             <Button size="sm" className="sf-plan-start rounded-xl bg-primary text-primary-foreground font-bold" onClick={onStart}>

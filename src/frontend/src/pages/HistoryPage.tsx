@@ -263,16 +263,15 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                       className="sf-history-record"
                       data-source={rec.fromTask ? "task" : "focus"}
                       data-ocid={`history.item.${idx + 1}`}>
-                      <div className="sf-history-record-icon">{rec.fromTask ? <ListChecks size={19} /> : <Clock size={19} />}</div>
                       <div className="sf-history-record-body">
                         <strong>{rec.title}</strong>
                         {rec.description && <p>{rec.description}</p>}
-                      </div>
-                      <div className="sf-history-record-meta">
-                        <span>{new Date(rec.time).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
                         <span className="sf-history-source">{rec.fromTask ? "计划计时" : "专注"}</span>
                       </div>
-                      <div className="sf-history-record-duration"><b>{rec.minutes}</b><span>分钟</span></div>
+                      <div className="sf-history-record-meta">
+                        <div className="sf-history-record-duration"><Clock size={15} aria-hidden="true" /><b>{rec.minutes}</b><span>分钟</span></div>
+                        <time>{new Date(rec.time).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false })}</time>
+                      </div>
                       <div className="sf-history-record-actions">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

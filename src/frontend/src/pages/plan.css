@@ -79,22 +79,33 @@
 .sf-plan-filters button { transition:background-color 150ms ease,color 150ms ease; }
 @media (prefers-reduced-motion:reduce) { .sf-plan-filters button { transition:none; } }
 
-/* F2-05-1 follow-up: task information, metadata and actions. */
+/* F2-05-1: task-led layout; desktop and mobile retain distinct right action rails. */
 .sf-plan-task-main {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,clamp(110px,22%,180px)) minmax(124px,max-content);
+  grid-template-columns:minmax(0,1fr) minmax(0,clamp(120px,22%,190px)) minmax(116px,max-content);
+  grid-template-areas:"info meta actions" "info collection actions";
   align-items:center;
-  gap:12px;
+  column-gap:16px;
+  row-gap:3px;
 }
-.sf-plan-task-info,.sf-plan-task-meta { min-width:0; overflow-wrap:anywhere; }
-.sf-plan-task-meta { display:grid; gap:3px; line-height:1.5; }
-.sf-plan-task-minutes { font-weight:650; font-variant-numeric:tabular-nums; }
-.sf-plan-task-main > .sf-plan-task-actions { justify-self:end; justify-content:flex-end; }
+.sf-plan-task-info { grid-area:info; min-width:0; overflow-wrap:anywhere; }
+.sf-plan-task-title { font-size:1.0625rem; line-height:1.4; }
+.sf-plan-task-meta { grid-area:meta; min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+.sf-plan-task-minutes { font-size:1.0625rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.sf-plan-task-collection { grid-area:collection; min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+.sf-plan-task-main > .sf-plan-task-actions { grid-area:actions; justify-self:end; justify-content:flex-end; }
 @media (max-width:767px) {
-  .sf-plan-task-main { grid-template-columns:minmax(0,1fr) auto; gap:8px 10px; }
-  .sf-plan-task-info { grid-column:1 / -1; }
-  .sf-plan-task-meta { grid-column:1; }
-  .sf-plan-task-main > .sf-plan-task-actions { grid-column:2; }
+  .sf-plan-task-main {
+    grid-template-columns:minmax(0,1fr) minmax(108px,max-content);
+    grid-template-areas:"info meta" "collection actions";
+    column-gap:10px;
+    row-gap:4px;
+    align-items:start;
+  }
+  .sf-plan-task-meta { text-align:right; max-width:124px; justify-self:end; }
+  .sf-plan-task-collection { align-self:center; }
+  .sf-plan-task-main > .sf-plan-task-actions { align-self:center; gap:2px; }
   .sf-plan-task-main > .sf-plan-task-actions > button { min-height:44px; }
   .sf-plan-task-main > .sf-plan-task-actions > .sf-plan-more { min-width:44px; margin-right:0; }
+  .sf-plan-task-main .sf-plan-start { padding-inline:9px; }
 }

@@ -8,8 +8,9 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-R | 待预览验收 / GPT Chat | ui/plan-collections@25e7f03 ← ace07d4 | 八项响应式与交互修订；原计时/记录操作/资料保存代码不变 | #16；Pages in_progress；Vercel success；真机键盘、整站浏览器、独立typecheck待测 |
-| F2-02 | 待用户预览验收 / GPT Chat | ui/plan-collections@ace07d4 ← 7e591c6 | 专注大计时盘/考试卡/个人信息纵排；核心计时及导航不变 | #16；Pages in_progress；Vercel success；真实浏览器与独立typecheck待测 |
+| F2-03 | 进行中 / GPT Chat | ui/plan-collections ← 25e7f03 | 成长里程碑动态规则/全量面板/轻量反馈；不改 API 与小窝 | #16；记录推导型成就，永久解锁待后端 |
+| F2-R | 用户已验收 / GPT Chat | ui/plan-collections@25e7f03 ← ace07d4 | 八项响应式与交互修订；原计时/记录操作/资料保存代码不变 | #16；Pages in_progress；Vercel success；真机键盘、整站浏览器、独立typecheck待测 |
+| F2-02 | 用户已验收 / GPT Chat | ui/plan-collections@ace07d4 ← 7e591c6 | 专注大计时盘/考试卡/个人信息纵排；核心计时及导航不变 | #16；Pages in_progress；Vercel success；真实浏览器与独立typecheck待测 |
 | F2-01 | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 新建任务/集合及集合入口浅紫默认、深一阶 hover | #16；Pages in_progress；Vercel success；不合并 |
 | F2-04-H | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 历史概览四色、分类/日期/记录边界、来源及时间标签；分析不变 | #16；真实浏览器及独立typecheck待测 |
 | F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
@@ -61,6 +62,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-03 · 认领
+- 用户验收 F2-R 通过，接续已批准成就方案。main@3b829e8、#16@25e7f03、#12 无重叠。仅统计新增成就指标、里程碑组件/局部样式/测试与验收文档，保持原面板数据和其他模块。现有 API 无永久成就实体，实时根据有效学习记录及现存已完成任务推导，轻量反馈不冒充跨设备永久解锁；不合并、不生产发布。
 
 ### 2026-12-09 · F2-R · 提交待验收
 - ace07d4 → 55b18ba → 25e7f03，#16。移动空闲快捷入口隐藏、计时返回保留，桌面入口移至概览后；头像与问候整合、签名展示。集合弹窗左右20px、资料/考试16px，VisualViewport键盘定位及内部滚动；计划筛选按范围隔离离场动画；历史默认最近一天展开、7个日期分批、记录更多菜单及本月筛选；分析仅科目/集合，非计划专注单列；考试内嵌中文年月日历、最近3场及全部入口。

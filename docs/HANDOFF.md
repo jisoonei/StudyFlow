@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-02 | 进行中 / GPT Chat | ui/plan-collections ← 7e591c6 | 专注设置大计时盘、考试倒计时、个人信息纵排；仅相关组件及局部样式 | #16；不改计时持久化、导航样式、其他页面；不合并 |
+| F2-02 | 待用户预览验收 / GPT Chat | ui/plan-collections@ace07d4 ← 7e591c6 | 专注大计时盘/考试卡/个人信息纵排；核心计时及导航不变 | #16；Pages in_progress；Vercel success；真实浏览器与独立typecheck待测 |
 | F2-01 | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 新建任务/集合及集合入口浅紫默认、深一阶 hover | #16；Pages in_progress；Vercel success；不合并 |
 | F2-04-H | 用户已验收 / GPT Chat | ui/plan-collections@7e591c6 | 历史概览四色、分类/日期/记录边界、来源及时间标签；分析不变 | #16；真实浏览器及独立typecheck待测 |
 | F1-02-RELEASE | 已发布，待生产实测 / GPT Chat | main@3b829e8 ← PR #15@727d594 | 已保留原侧栏与其余修改；[PR #15](https://github.com/jisoonei/StudyFlow/pull/15) | Pages 发布成功；[部署检查](https://dash.cloudflare.com/?to=/2159e5682d1b64573581f6d56d2f4fb1/pages/view/studyflow/25b54a8a-aad2-4bda-8cf3-ce942d259e8d)；完整整站/独立 typecheck 未测 |
@@ -60,6 +60,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-08 · F2-02 · 提交待验收
+- 7e591c6 → 49add7b → ace07d4，#16。专注大计时盘、正/倒计时、25/45/60预设、1–180自定义、±5分钟、考试卡片/浅紫添加按钮，桌面头像54px在上、昵称居中在下，短屏收缩。保留原默认不限时，倒计时首次25分钟；核心计时/运行态和个人信息之外的 Layout/home.css 逐段一致；时长边界样例10/10。仅5个文件（含局部CSS/验收文档）；未进行独立typecheck或真实整站交互/视觉回归。Pages in_progress；Vercel success。未合并、未授权正式发布；恢复点7e591c6，待用户验收后推进 F2-03。
 
 ### 2026-12-08 · F2-02 · 认领
 - 用户验收通过 7e591c6 并授权继续已批准方案：专注设置以计时为核心，默认展示25/45/60分钟、自定义与正计时，考试倒计时卡片；桌面头像在上昵称在下，仅解锁个人信息区域。保留计时/记录/考试存储及原导航、Logo、其他页面。沿用 #16 草稿，main@3b829e8，#12 无重叠。未授权正式发布。

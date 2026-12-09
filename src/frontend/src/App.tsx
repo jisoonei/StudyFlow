@@ -16,9 +16,14 @@ import LoginPage from "./pages/LoginPage";
 import PlanPage, { startTaskTimer } from "./pages/PlanPage";
 import RemindersPage from "./pages/RemindersPage";
 import StudyTipsPage from "./pages/StudyTipsPage";
+import { toast } from "sonner";
+import { api } from "./api/client";
+import { getActiveTimer } from "./lib/timer";
+import { loadCountdowns, daysLeft } from "./lib/countdowns";
+import { validReminderLink, type Reminder, type ReminderLink, type ReminderDraftRequest } from "./lib/reminders";
 
 export default function App() {
-  const { token, isInitializing } = useAuth();
+  const { token, username, isInitializing } = useAuth();
   const isAuthenticated = !!token;
 
   const {
@@ -33,7 +38,11 @@ export default function App() {
   const [editing, setEditing] = useState(false);
   const [analysis, setAnalysis] = useState(false);
 
+  const [reminderDraft,setReminderDraft]=useState<ReminderDraftRequest|null>(null);
+  const [reminderLaunch,setReminderLaunch]=useState<ReminderLink|null>(null);
   function navigate(page: Page, detail?: CalendarState) {
+    setReminderDraft(null);
+    setReminderLaunch(null);
     history.replaceState(
       { page: currentPage, calendar, analysis, scroll: window.scrollY },
       "",
@@ -49,6 +58,7 @@ export default function App() {
   }
   useLayoutEffect(() => {
     const restore = (e: PopStateEvent) => {
+      setReminderDraft(null);setReminderLaunch(null);
       setCurrentPage(
         e.state?.page === "me" ? "dashboard" : (e.state?.page ?? "dashboard"),
       );
@@ -93,6 +103,22 @@ export default function App() {
     if (startTaskTimer(id)) navigate("plan");
   };
 
+  const scheduleReminder=(request:ReminderDraftRequest)=>{navigate("reminders");setReminderDraft(request);};
+  async function openReminderTarget(r:Reminder):Promise<boolean>{
+    const l=r.link;
+    if(!validReminderLink(l)){toast.error("关联已失效，请编辑提醒。");navigate("reminders");return false;}
+    if(l.kind==="task"){
+      if(l.owner!==username){toast.error("关联任务不属于当前账号，请编辑提醒。");return false;}
+      try{
+        const tasks=await api.getTasks("todo");
+        if(!tasks.some(t=>t.id===l.taskId&&t.status==="todo")){toast.error("该任务已完成或删除，请编辑提醒。");return false;}
+      }catch{toast.error("无法核对任务，请稍后重试。");return false;}
+      navigate("plan");setReminderLaunch(l);return true;
+    }
+    if(getActiveTimer()){toast.warning("请先结束当前计时，再查看安排。");return false;}
+    if(l.kind==="exam"&&!loadCountdowns().some(e=>e.id===l.examId&&daysLeft(e.date)>=0)){toast.error("考试已结束或删除，请编辑提醒。");return false;}
+    navigate("focus");setReminderLaunch(l);return true;
+  }
   const renderPage = () => {
     switch (currentPage) {
       case "dashboard":
@@ -122,7 +148,7 @@ export default function App() {
           </div>
         );
       case "plan":
-        return <PlanPage />;
+        return <PlanPage onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
       case "history":
         return (
           <HistoryPage
@@ -133,9 +159,9 @@ export default function App() {
           />
         );
       case "focus":
-        return <FocusPage />;
+        return <FocusPage onSchedule={scheduleReminder} reminderLaunch={reminderLaunch?.kind==="task"?null:reminderLaunch} />;
       case "reminders":
-        return <RemindersPage />;
+        return <RemindersPage initialDraft={reminderDraft} onOpenTarget={openReminderTarget} />;
       case "study-tips":
         return <StudyTipsPage />;
     }
@@ -154,7 +180,7 @@ export default function App() {
         open={showProfileSetup || editing}
         onOpenChange={showProfileSetup ? undefined : setEditing}
       />
-      <ReminderWatcher />
+      <ReminderWatcher onOpenTarget={openReminderTarget} />
       <Toaster />
     </>
   );

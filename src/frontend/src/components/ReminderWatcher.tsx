@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { toast } from "sonner";
-import { acknowledgeReminder, advanceReminders, loadReminders, loadReminderSettings, REMINDERS_STORAGE_KEY, REMINDER_CHANGE, saveReminders, snoozeReminder, type Reminder } from "../lib/reminders";
+import { acknowledgeReminder, advanceReminders, loadReminders, loadReminderSettings, REMINDERS_STORAGE_KEY, REMINDER_CHANGE, saveReminders, snoozeReminder, reminderAction, type Reminder } from "../lib/reminders";
 import { playReminderSound, showReminderNotification } from "../lib/reminderNotifications";
 import "../pages/reminders.css";
-export default function ReminderWatcher() {
+export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
+  const busy=useRef(false);
   const [pending,setPending]=useState<Reminder[]>([]);
   useEffect(()=>{
     const check=()=>{
@@ -32,11 +33,18 @@ export default function ReminderWatcher() {
     try { saveReminders(loadReminders().map(x=>x.id===r.id&&x.pendingAt===r.pendingAt?(snooze?snoozeReminder(x,now):acknowledgeReminder(x,now)):x)); }
     catch { toast.error("提醒状态保存失败，请检查浏览器存储权限。"); }
   }
+  async function openTarget(r:Reminder) {
+    if(busy.current)return;
+    const current=loadReminders().find(x=>x.id===r.id&&x.enabled&&x.pendingAt===r.pendingAt);
+    if(!current)return;
+    busy.current=true;
+    try{if(await onOpenTarget(current))handle(current,false);}finally{busy.current=false;}
+  }
   if(!pending.length)return null;
   const r=pending[0];
   return <aside className="sf-reminder-alert" role="alert" aria-live="assertive">
     <div className="sf-reminder-alert-head"><BellRing size={20}/><strong>学习提醒</strong>{pending.length>1&&<span>还有 {pending.length-1} 项</span>}</div>
     <h2>{r.title}</h2><p>{r.message || "你安排的学习时间到了。"}</p>
-    <div className="sf-reminder-alert-actions"><button type="button" onClick={()=>handle(r,true)}>5分钟后提醒</button><button type="button" onClick={()=>handle(r,false)}>知道了</button></div>
+    <div className="sf-reminder-alert-actions"><button type="button" onClick={()=>handle(r,true)}>5分钟后提醒</button><button type="button" onClick={()=>handle(r,false)}>知道了</button>{r.link&&<button type="button" onClick={()=>void openTarget(r)}>{reminderAction(r)}</button>}</div>
   </aside>;
 }

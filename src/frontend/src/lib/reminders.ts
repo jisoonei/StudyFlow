@@ -1,5 +1,12 @@
 export const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
 export type Day = (typeof DAYS)[number];
+export const FOCUS_MODES = {free:"自由专注",recite:"背诵",problems:"刷题",mock:"真题模拟"} as const;
+export type ReminderFocusMode = keyof typeof FOCUS_MODES;
+export type ReminderLink =
+  | {kind:"task"; taskId:number; owner:string}
+  | {kind:"focus"; mode:ReminderFocusMode; minutes:number|null; description:string}
+  | {kind:"exam"; examId:string};
+export type ReminderDraftRequest = {link:ReminderLink; title:string};
 export interface Reminder {
   id: string;
   title: string;
@@ -13,6 +20,7 @@ export interface Reminder {
   pendingAt?: number;
   snoozeAt?: number;
   completedAt?: number;
+  link?: ReminderLink; // local-only; old reminders remain custom
 }
 export const REMINDERS_STORAGE_KEY = "studyneko_reminders";
 export const REMINDER_CHANGE = "studyflow:reminders";
@@ -107,4 +115,32 @@ export function repeatLabel(r: Reminder) {
   if(DAYS.every(d=>r.days.includes(d))) return "每天";
   if(r.days.length===5 && DAYS.slice(0,5).every(d=>r.days.includes(d))) return "工作日";
   return DAYS.filter(d=>r.days.includes(d)).join("、");
+}
+
+export function validReminderLink(link: unknown): link is ReminderLink {
+  if(!link || typeof link!=="object")return false;
+  const x=link as Record<string,unknown>;
+  if(x.kind==="task")return typeof x.taskId==="number" && Number.isSafeInteger(x.taskId) && typeof x.owner==="string" && !!x.owner;
+  if(x.kind==="exam")return typeof x.examId==="string" && !!x.examId;
+  return x.kind==="focus" && typeof x.mode==="string" && Object.prototype.hasOwnProperty.call(FOCUS_MODES,x.mode) &&
+    (x.minutes===null || (typeof x.minutes==="number" && Number.isInteger(x.minutes) && x.minutes>=1 && x.minutes<=180)) && typeof x.description==="string";
+}
+export function reminderKind(r: Reminder): string {
+  if(!r.link)return "自定义";
+  if(!validReminderLink(r.link))return "关联异常";
+  return r.link.kind==="task"?"任务":r.link.kind==="exam"?"考试":"专注";
+}
+export function reminderAction(r: Reminder): string {
+  return !r.link?"知道了":!validReminderLink(r.link)?"查看提醒":r.link.kind==="task"?"前往任务":r.link.kind==="exam"?"查看考试":"准备专注";
+}
+export function nextReminder(rows: readonly Reminder[],now:number) {
+  return rows.map(r=>({r,at:nextOccurrence(r,now)})).filter((x):x is {r:Reminder;at:number}=>x.at!==null)
+    .sort((a,b)=>Number(b.r.pendingAt!=null)-Number(a.r.pendingAt!=null)||a.at-b.at)[0];
+}
+export function reminderCountdown(at:number,now:number):string {
+  const m=Math.max(0,Math.ceil((at-now)/60000));
+  if(!m)return "现在";
+  if(m<60)return `${m} 分钟后`;
+  if(m<1440)return `${Math.floor(m/60)} 小时${m%60?` ${m%60} 分钟`:""}后`;
+  return `${Math.floor(m/1440)} 天${Math.floor(m%1440/60)?` ${Math.floor(m%1440/60)} 小时`:""}后`;
 }

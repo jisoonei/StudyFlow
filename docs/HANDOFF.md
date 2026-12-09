@@ -13,7 +13,8 @@
 | F2-07-Q | #27 已合并，等待正式域名核验 / GPT Work | main@f89f82e ← a3eb1ff，候选 c91f1d8 | 仅 StudyTipsPage.tsx，六宽度回归通过 | 核对线上 JS 与 CSS |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
-| F2-INTERNAL-RELEASE | main已合并 / 内部测试；生产Pages in_progress | main@2690b96 ← 3b829e8；QA@90bd1b6 + #23@f0c6119 + #24@821dbd1 | #25已合并；195 blob核对、预览Pages/Vercel构建通过；A版保留、后端分支不变 | 生产Pages in_progress；生产Vercel success；Workers in_progress；正式域名实测、整站typecheck/E2E、真实后端/MySQL/真机待验 |
+| F2-INTERNAL-RELEASE | main已合并 / 内部测试；生产Pages in_progress | main@2690b96 ← 3b829e8；QA@90bd1b6 + #23@f0c6119 + #24@821dbd1 | #25已合并；195 blob核对、预览Pages/Vercel构建通过；A版保留、后端分支不变 | 生产Pages in_progress；生产Vercel success；Workers in_progress；整站typecheck/E2E已由 F2-FINAL-JOINT 覆盖；MySQL/真机待验 |
+| F2-FINAL-JOINT | 联合技术验收通过（有未测项）/ Trae | 前端 latest main@f89f82e（初测2690b96）；后端 test/f2-final-joint@467acd7 ← feature/backend@12ec0d2 | typecheck/build、8组前端测试、pytest 42、Mock/真实FastAPI核心流程、集合任务API、账号隔离与持久化 | MySQL真实冒烟、390/320视口、真机、正式域名待；资料弹窗关闭待人工复核；后端候选未部署；不合并 |
 | F2-06-MOCK | Mock 注册规则已同步 / GPT Chat；待联合回归 | ui/f2-06-mock-registration@821dbd1 ← qa/f2-05-a-regression@5755d79 | register 复用 #22 同一规则模块；拒绝非法注册后不写账号；旧 login 不变 | #24 草稿；隔离方法13/13；完整模块测试已提交尚未运行；不合并不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -76,6 +77,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-FINAL-JOINT · Trae 最终联合技术验收
+- 基线：前端 latest main@f89f82e（初测 2690b96；期间 #26/#27 仅改 StudyTipsPage.tsx、companion.css，已切换最新 main 重跑）；后端候选 test/f2-final-joint@467acd7（= feature/backend@12ec0d2 + 注册规则，已推送，未合并）。未改业务代码、未合并、未部署后端、未操作真实数据。
+- 通过：前端 tsc --noEmit、vite build；8 组自动化测试（accountIsolation、Mock注册13、注册规则24、dashboardAnalytics、pageTransition、reminders、reminderLinks 49+4332、迁移脚本）；后端 pytest 42 passed；临时 SQLite Alembic upgrade head；真实 FastAPI 双账号浏览器（1码点注册、任务创建、计时结束1分钟、统计一致、退出重登持久化、B 账号0数据、A 恢复）；Mock 浏览器（任务增改、计时暂停恢复结束、统计175→176、刷新持久化、A/B 存储隔离）；真实服务 API 集合建/列/改名/删、任务建/改/完成、事件1分钟、删集合后任务回未分组；latest main 搭子快捷操作保留草稿与焦点、605px 窄屏无横向溢出。
+- 未测/阻塞：MySQL 真实冒烟（本机无 mysql、docker、MYSQL_URL，未开通付费服务；仅 test_mysql_compat.py 在 SQLite 通过）；390/320 视口模拟（浏览器工具无视口控制，只验证605px窄屏）；正式域名与真机未测。观察项：真实后端新账号首次完善资料保存后弹窗未立即关闭，刷新后正常；自动化中出现一次，未判定为产品缺陷，待人工复核。任务创建重复一次系自动化弹窗关闭时序，非复现缺陷。
+- 配置/部署：.env.production 仍 VITE_USE_MOCK=true；后端部署需将前端 /api 反代到 FastAPI，当前静态托管未配置；后端候选未部署。建议先 CI 临时 MySQL 复测，再授权部署后端与切换真实 API；前端最新 main 已可作内部测试基线。
 
 ### 2026-12-09 · F2-07-V · GPT Work 正式部署完成
 - 用户明确授权。[#26](https://github.com/jisoonei/StudyFlow/pull/26) f8078f0 已合入 main@a3eb1ff，整树与预览一致。仅学习搭子页面和样式，原 Mock 配置不变，无后端或数据操作。回退可撤销该合并，基线 2690b96。

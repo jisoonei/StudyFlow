@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| F2-04-R | 进行中 / GPT Chat | ui/plan-collections ← 0bc1917 | 提醒前端：管理页、单次/重复、到期确认/稍后、通知测试及触发可靠性 | #16；本地存储兼容；后台推送另立后端任务；不发布 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
 | F2-03 | 待用户验收 / GPT Chat | ui/plan-collections@8b519fd ← 25e7f03 | 四类18项实时成就、两项首页代表目标、完整成就弹窗及会话提示 | #16；Pages/Vercel success；Workers failure；纯统计测试通过；永久解锁待后端 |
 | F2-R | 用户已验收 / GPT Chat | ui/plan-collections@25e7f03 ← ace07d4 | 八项响应式与交互修订；原计时/记录操作/资料保存代码不变 | #16；Pages in_progress；Vercel success；真机键盘、整站浏览器、独立typecheck待测 |
@@ -62,6 +63,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-04-R · 认领
+- 用户批准提醒前端重构及后续小窝统一设计。#16@0bc1917、main@3b829e8；仅提醒模块、测试、对应规范。保留旧提醒数据，按日期区分触发，明确网页关闭后不能依赖前端定时；不改 A1、其他模块、API、部署或小窝。推送接入另行设计。
 
 ### 2026-12-09 · F2-04-A1 · 用户验收通过
 - 用户确认 0bc1917 预览 A1 配色通过，冻结画布 #F3EFFA、普通卡片 #FCFAFF、次级 #F5EFFC；未经明确授权不再改背景及其他保护项。Pages success；Vercel success；Workers failure。仅登记本轮用户视觉验收；F2-03 成就专项仍需独立确认，整站技术回归及 Workers 异常仍按实际状态追踪。PR #16 维持草稿，未合并、未发布正式站。

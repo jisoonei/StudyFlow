@@ -40,7 +40,8 @@ def expect(name, cond, detail=""):
 
 
 def register(prefix):
-    username = f"{prefix}_{uuid.uuid4().hex[:8]}"
+    # 注册规则：用户名 trim 后最多 10 个码点
+    username = f"{prefix[:6]}_{uuid.uuid4().hex[:3]}"
     status, body = call("POST", "/auth/register", body={"username": username, "password": "pass123456"})
     expect(f"register {prefix}", status == 201, f"{status} {body}")
     return username, body["token"]

@@ -39,9 +39,10 @@
 
 公开。实现状态：✅ 已实现（当前路径 `/api/auth/register`）。
 
-请求：`{ "username": str(2–20 字符), "password": str(≥6 字符) }`
+请求：`{ "username": str(trim 后 1–10 个 Unicode 码点), "password": str(8–16 个 Unicode 码点，至少 1 个 ASCII 字母和 1 个数字，允许特殊符号) }`
 响应 201：`{ "token": str, "username": str }`
 错误：400 凭据不合规；409 用户名已占用
+说明：仅注册套用上述规则；密码不 trim、不截断。登录不套用新规则，已有账号（旧用户名/旧密码）仍可正常登录。
 
 ### `POST /api/v1/auth/login`
 
@@ -50,6 +51,7 @@
 请求：`{ "username": str, "password": str }`
 响应 200：`{ "token": str, "username": str }`
 错误：401 用户名或密码错误
+说明：保持旧校验行为，不应用注册新规则。
 
 ### `GET /api/v1/auth/me`
 

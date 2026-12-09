@@ -10,7 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Award, Moon, Sun, Sunrise, Sunset, Trophy } from "lucide-react";
+import { Moon, Sun, Sunrise, Sunset } from "lucide-react";
+import AchievementPanel from "./AchievementPanel";
 import { useState } from "react";
 import type { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 
@@ -193,32 +194,5 @@ export function Periods({ data }: { data: Data }) {
   );
 }
 export function Milestones({ data }: { data: Data }) {
-  return (
-    <section className="sf-card sf-awards">
-      <div className="sf-heading">
-        <h2>成长里程碑</h2>
-        <span>全部记录</span>
-      </div>
-      {data.milestones.map((m, i) => {
-        const Icon = i ? Award : Trophy;
-        return (
-          <div key={m.id}>
-            <Icon size={42} />
-            <div>
-              <b>{m.name}</b>
-              <p>
-                {i ? "累计学习" : "最长连续学习"} {m.target} 天
-              </p>
-              <div className="sf-track">
-                <i style={{ width: `${(m.current / m.target) * 100}%` }} />
-              </div>
-            </div>
-            <strong>
-              {m.current === m.target ? "已达成" : `${m.current} / ${m.target}`}
-            </strong>
-          </div>
-        );
-      })}
-    </section>
-  );
+  return <AchievementPanel stats={data.achievementStats} />;
 }

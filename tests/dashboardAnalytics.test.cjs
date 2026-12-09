@@ -142,3 +142,36 @@ assert.equal(
 	0,
 );
 console.log("PASS: period counts, occurrence priority and invalid duration");
+
+const { buildAchievements, selectAchievementHighlights, achievementProgressLabel, advanceAchievementFeedback } = require(process.argv[2]);
+assert.deepEqual(a.achievementStats, { longestStreak: 2, studyDays: 3, minutes: 190, completedTasks: 2 });
+const zeroAchievements = buildAchievements(empty.achievementStats);
+assert.equal(zeroAchievements.length, 18);
+assert.equal(new Set(zeroAchievements.map(x => x.id)).size, 18);
+assert(zeroAchievements.every(x => x.current === 0 && !x.achieved));
+assert.equal(selectAchievementHighlights(zeroAchievements).length, 2);
+const reached = buildAchievements({ longestStreak: 7, studyDays: 10, minutes: 599, completedTasks: 1 });
+assert.equal(reached.find(x => x.id === "streak-7").achieved, true);
+assert.equal(reached.find(x => x.id === "streak-14").achieved, false);
+assert.equal(reached.find(x => x.id === "days-10").achieved, true);
+assert.equal(reached.find(x => x.id === "minutes-10").achieved, false);
+assert.equal(achievementProgressLabel(reached.find(x => x.id === "minutes-10")), "9.9 / 10 小时");
+assert.equal(reached.find(x => x.id === "tasks-1").achieved, true);
+const all = buildAchievements({ longestStreak: 100, studyDays: 365, minutes: 30000, completedTasks: 100 });
+assert(all.every(x => x.achieved && x.progress === 1));
+assert.equal(selectAchievementHighlights(all).length, 2);
+const corrected = buildAchievements({ longestStreak: 6, studyDays: 9, minutes: 59, completedTasks: 0 });
+assert.equal(corrected.find(x => x.id === "streak-7").achieved, false);
+assert.equal(corrected.find(x => x.id === "minutes-1").achieved, false);
+assert.deepEqual(advanceAchievementFeedback(["a"], null), { newlyAchieved: [], seen: ["a"] });
+assert.deepEqual(advanceAchievementFeedback(["a","b"], ["a"]), { newlyAchieved: ["b"], seen: ["a","b"] });
+assert.deepEqual(advanceAchievementFeedback(["b"], ["a","b"]), { newlyAchieved: [], seen: ["a","b"] });
+assert.deepEqual(advanceAchievementFeedback(["a","b"], ["a","b"]), { newlyAchieved: [], seen: ["a","b"] });
+const distinctTasks = buildDashboardAnalytics([], [
+  {id: 1, status: "done", createdAt: now-1000, completedAt: now-1},
+  {id: 1, status: "done", createdAt: now-1000, completedAt: now-1},
+  {id: 2, status: "done", createdAt: now-1000, completedAt: now+1},
+  {id: 3, status: "todo", createdAt: now-1000},
+], [], now);
+assert.equal(distinctTasks.achievementStats.completedTasks, 1);
+console.log("PASS: 18 achievement rules, valid event source, exact thresholds, correction, highlights, feedback deduplication and distinct completed tasks.");

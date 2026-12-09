@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F2-05-1 | 用户已验收并授权下一批 / GPT Chat；技术补测待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户授权继续 / GPT Chat；技术复验待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Vercel success；最新 Pages 尚未确认；[修复版预览](https://study-flow-frontend-git-ui-f2-05-2-reminders-jisoonei.vercel.app)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
-| F2-05-3 | 视觉整体重构中 / GPT Chat | ui/f2-05-3-companion@6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 学伴空间、五项真实快捷操作、复用统计、四风格八话题、对话和键盘布局；A1/原素材/API不变 | #19 草稿；Pages/Vercel success；[固定预览](https://f79fe5e6.studyflow-bpt.pages.dev)；隔离布局24/24；真实应用/整站typecheck/真机待测；不合并 |
+| F2-05-3 | 实机反馈视觉重构已提交 / GPT Chat；待验收 | ui/f2-05-3-companion@af17b5c ← 6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 双栏聊天/工具、统一输入区、真实复盘数据卡、窄屏工具折叠；原功能/A1/素材不变 | #19 草稿；Pages/Vercel success；[固定预览](https://12a46a22.studyflow-bpt.pages.dev)；隔离布局44/44；真实应用/整站typecheck/真机待测；不合并 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -67,6 +67,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-3 · 实机反馈视觉重构交付
+- 6d79a05 → af17b5c；仅 StudyTipsPage.tsx、companion.css、docs/F1-01.md。桌面完整聊天工作区与学伴工具栏并列；对话限宽、统一底部输入区、真实今日复盘三项数据卡与历史入口；窄屏折叠工具且保持原键盘适配。保留五项功能、四风格八话题、原素材、数据口径和现有A1/全局布局。
+- 实际运行 Chromium 代表性 HTML/CSS（手工重建而非真实React，学伴使用占位）：10种宽度×欢迎/对话/长消息/工具展开，以及4种模拟键盘缩小，44/44通过页面横向溢出、输入区、聊天滚动及侧栏边界检查；审视1440和390对话截图。仍未完成真实应用视觉、真实操作、独立整站typecheck和真机键盘。
+- Pages/Vercel 对 af17b5c 均成功；[新版预览](https://12a46a22.studyflow-bpt.pages.dev)。恢复点6d79a05；未合并、未发布生产，不进入第四批。
 
 ### 2026-12-09 · F2-05-3 · 实机视觉反馈重构认领
 - 用户反馈 #19@6d79a05 对话页面宽度过大、整体缺乏美感。仅重构 StudyTipsPage.tsx、companion.css 与验收记录，桌面聊天主区+学伴工具右栏，移动聊天主区+可展开工具；复盘结构化展示，输入区与消息区统一。原素材、现有功能/数据、A1、其他页面、导航不改。不合并、不发布生产。

@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F2-05-QA | 隔离与编辑补齐，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@be80dba；后端@12ec0d2 | 账号隔离已修复；任务编辑已补齐；旧数据按 C 方案仅迁移可确认归属部分 | 真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 登录页定稿前端已提交 / GPT Chat；待验收及后端同步 | ui/f2-06-login@31da5d5 ← dc20f8f ← qa/f2-05-a-regression@be80dba | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；注册规则24/24；后端/Mock规则同步、真实网页/真机及联合回归待做；不合并不发布 |
-| F2-07 | 水獭品牌视觉修订已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@a803d59 ← 9c55765 ← ui/f2-06-login@31da5d5 | 欢迎图文双区、原reach/idle水獭、极简三入口及输入框；原业务/A1不变 | #23 草稿；Pages尚未确认；Vercel成功；[预览](https://study-flow-frontend-git-ui-f2-07-companion-lite-jisoonei.vercel.app)；真实UI/联动/真机待测；QA阻断未闭环，不合并不发布 |
+| F2-07 | 实际对话状态重构中 / GPT Chat | ui/f2-07-companion-lite@a803d59 ← 9c55765 ← ui/f2-06-login@31da5d5 | 欢迎图文双区、原reach/idle水獭、极简三入口及输入框；原业务/A1不变 | #23 草稿；Pages尚未确认；Vercel成功；[预览](https://study-flow-frontend-git-ui-f2-07-companion-lite-jisoonei.vercel.app)；真实UI/联动/真机待测；QA阻断未闭环，不合并不发布 |
 | F2-05-QA-T | Chat 审查阻断修复中 / Trae | qa/f2-05-a-regression@be80dba | 修复异步保存账号绑定、旧 Mock 归属、跨标签/401 隔离、迁移脚本容错；保留任务编辑 | 补定向测试；不合并、不发布；完成后转 F2-06 后端注册规则 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -73,6 +73,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-07 · 实机对话状态反馈修订认领
+- 用户截图反馈对话状态布局不协调。仅 StudyTipsPage.tsx、companion.css、验收文档：限制同一工作台宽度、独立固定身份栏/消息滚动/输入区、助手正文与用户气泡分层、紧凑回合、合理自动滚动，精简重复兜底文案。原欢迎能力、水獭、A1、业务调用、其他页面不改；不接AI、不加依赖。QA远端已到5755d79，与本次文件无交叉；不动Trae分支，不合并/生产。
 
 ### 2026-12-09 · F2-07 · 水獭视觉修订交付
 - 9c55765 → a803d59；仅 StudyTipsPage.tsx、companion.css、docs/F1-01.md。原 reach.webp 用于欢迎主视觉，idle.webp 用于对话头像；图文正常流双区，移动堆叠；保留三建议、输入、消息、新对话与原A1。源码差异检查确认意图/请求/键盘/计时联动函数逐字不变，无常驻轮询。未新增素材或依赖。Pages尚未确认；Vercel成功；[预览](https://study-flow-frontend-git-ui-f2-07-companion-lite-jisoonei.vercel.app)。未做实际浏览器/整站typecheck/真机，不宣称视觉验收通过。QA远端核对 be80dba，未改Trae分支；仅隔离测试账号，禁止生产发布。未来主题构想见上次认领记录，未实施。

@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | F2-05-QA | 隔离与编辑补齐，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@be80dba；后端@12ec0d2 | 账号隔离已修复；任务编辑已补齐；旧数据按 C 方案仅迁移可确认归属部分 | 真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 登录页定稿前端已提交 / GPT Chat；待验收及后端同步 | ui/f2-06-login@31da5d5 ← dc20f8f ← qa/f2-05-a-regression@be80dba | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；注册规则24/24；后端/Mock规则同步、真实网页/真机及联合回归待做；不合并不发布 |
-| F2-07 | 水獭品牌视觉修订已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@a803d59 ← 9c55765 ← ui/f2-06-login@31da5d5 | 欢迎图文双区、原reach/idle水獭、极简三入口及输入框；原业务/A1不变 | #23 草稿；Pages尚未确认；Vercel成功；[预览](https://study-flow-frontend-git-ui-f2-07-companion-lite-jisoonei.vercel.app)；真实UI/联动/真机待测；QA阻断未闭环，不合并不发布 |
+| F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | 复审阻断已修复，待 Chat 复审 / Trae | qa/f2-05-a-regression@5755d79 ← be80dba ← da9bd37 | 异步保存账号绑定、旧 Mock 停止自动迁移、401/缓存/跨标签身份、迁移脚本容错；任务编辑保留 | 5755d79；真机统一后测；不合并、不发布；下一步 F2-06 后端注册规则 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -78,6 +78,13 @@
 - be80dba → 5755d79：计时保存绑定发起账号，失败仅恢复原账号、已有新计时不覆盖、重复结束幂等；移除按 MOCK_USERNAME 的 Mock 旧数据自动迁移（旧键不读不删，脚本需显式确认）；401 仅在 token 未变时登出；查询缓存键按账号作用域；跨标签 token/账号变化整页重载；迁移脚本增加损坏/账号不一致中止、去重与 Mock 显式开关。
 - 验证：tsc、build 通过；accountIsolation 增补 token 守卫与指定账号计时；migrationScript 新增损坏目标、账号不一致、预览、归属过滤/去重、Mock 未确认不迁移。Mock 双标签：切号后标签1不再持有 A 数据，手动刷新后确认归属 B（能看到 B 任务、无 A 任务）。
 - 未做：异步保存失败的真实故障注入（无注入手段），以代码路径与单元约束覆盖；真机统一后测。任务编辑与已验收 UI 未动；不合并、不发布。
+
+### 2026-12-09 · F2-07 · 实机对话状态修订交付
+- a803d59 → f0c6119；仅 StudyTipsPage.tsx、companion.css、docs/F1-01.md。单工作台最大960px，阅读列780px，固定身份栏/输入区，消息独立滚动；用户短气泡、助手正文，任务/复盘数据卡保留；回合间距缩小、减少重复身份和兜底文案，简单问候本地预设。用户上滚时不强制拉到底，新发送跟随最新。原欢迎主视觉、原水獭、A1、请求逻辑逐字核对不变，无新增依赖/接口。
+- 实际 Chromium 代表性 HTML/CSS（复刻关键布局规则、占位头像与字体，不是完整React应用）9屏幕尺寸×4场景（短对话、长对话、任务/复盘卡、超长文字）36/36通过无横向溢出、固定区边界、滚动到底和消息边界检查；查看1440/390截图。真实网页、美感、键盘、滚动状态联动与整站typecheck未验证；当前环境curl无法解析Vercel域名。Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)。QA远端5755d79，未修改Trae工作；仍须独立审查安全修复及合入联合回归。未合并或发布。
+
+### 2026-12-09 · F2-07 · 实机对话状态反馈修订认领
+- 用户截图反馈对话状态布局不协调。仅 StudyTipsPage.tsx、companion.css、验收文档：限制同一工作台宽度、独立固定身份栏/消息滚动/输入区、助手正文与用户气泡分层、紧凑回合、合理自动滚动，精简重复兜底文案。原欢迎能力、水獭、A1、业务调用、其他页面不改；不接AI、不加依赖。QA远端已到5755d79，与本次文件无交叉；不动Trae分支，不合并/生产。
 
 ### 2026-12-09 · F2-07 · 水獭视觉修订交付
 - 9c55765 → a803d59；仅 StudyTipsPage.tsx、companion.css、docs/F1-01.md。原 reach.webp 用于欢迎主视觉，idle.webp 用于对话头像；图文正常流双区，移动堆叠；保留三建议、输入、消息、新对话与原A1。源码差异检查确认意图/请求/键盘/计时联动函数逐字不变，无常驻轮询。未新增素材或依赖。Pages尚未确认；Vercel成功；[预览](https://study-flow-frontend-git-ui-f2-07-companion-lite-jisoonei.vercel.app)。未做实际浏览器/整站typecheck/真机，不宣称视觉验收通过。QA远端核对 be80dba，未改Trae分支；仅隔离测试账号，禁止生产发布。未来主题构想见上次认领记录，未实施。

@@ -66,12 +66,12 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     if(!link)return "自由安排";
     if(!validReminderLink(link))return "关联异常，请编辑";
     if(link.kind==="focus")return FOCUS_MODES[link.mode]+" · "+(link.minutes===null?"不限时":link.minutes+" 分钟");
-    if(link.kind==="exam"){const e=exams.find(x=>x.id===link.examId);return e?e.name+" · "+e.date+" · "+daysLeft(e.date)+" 天":"考试已删除或结束";}
+    if(link.kind==="exam"){const e=exams.find(x=>x.id===link.examId);return e?[r.title===e.name?null:e.name,e.date,daysLeft(e.date)+" 天"].filter(Boolean).join(" · "):"考试已删除或结束";}
     if(link.owner!==username)return "关联任务不属于当前账号";
     if(tasks.isError)return "暂时无法读取任务";
     if(!tasks.data)return "正在读取任务";
     const t=tasks.data.find(x=>x.id===link.taskId);
-    return t?[t.title,t.plannedMinutes+" 分钟",t.collectionId==null?"未分组":collections.data?.find(c=>c.id===t.collectionId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
+    return t?[r.title===t.title?null:t.title,t.plannedMinutes+" 分钟",t.collectionId==null?"未分组":collections.data?.find(c=>c.id===t.collectionId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
   };
   const targetAvailable=(r:Reminder)=>{
     const l=r.link;
@@ -120,8 +120,8 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
       {sorted.map(r=>{
         const at=nextOccurrence(r,now),status=r.completedAt!=null?"已完成":r.pendingAt!=null?"待确认":r.snoozeAt!=null?"稍后提醒":!r.enabled?"已暂停":at==null?"已过期":"已启用";
         return <div className="sf-reminder-row" key={r.id} data-enabled={r.enabled}>
+          <div className="sf-reminder-info"><strong>{r.title}</strong><span className="sf-reminder-status">{reminderKind(r)} · {status}{at!=null&&r.pendingAt==null&&!r.date?` · ${displayDate(at)}`:""}</span>{r.link&&<p>{targetText(r)}</p>}{r.message&&<p>{r.message}</p>}{r.link&&targetAvailable(r)&&<button type="button" className="sf-reminder-text-action" onClick={()=>void openTarget(r)}>{reminderAction(r)} ›</button>}</div>
           <div className="sf-reminder-time"><strong>{r.time}</strong><span>{repeatLabel(r)}</span></div>
-          <div className="sf-reminder-info"><strong>{r.title}</strong><span className="sf-reminder-status">{reminderKind(r)} · {status}{at!=null&&r.pendingAt==null?` · ${displayDate(at)}`:""}</span>{r.link&&<p>{targetText(r)}</p>}{r.message&&<p>{r.message}</p>}{r.link&&targetAvailable(r)&&<button type="button" className="sf-reminder-text-action" onClick={()=>void openTarget(r)}>{reminderAction(r)} ›</button>}</div>
           <div className="sf-reminder-actions"><Switch aria-label={`启用提醒：${r.title}`} checked={r.enabled} disabled={r.completedAt!=null} onCheckedChange={v=>toggle(r,v)}/><DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label={`管理提醒：${r.title}`}><Ellipsis size={20}/></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>start(r)}><Pencil size={16}/>编辑</DropdownMenuItem><DropdownMenuItem className="text-destructive" onSelect={()=>setRemove(r)}><Trash2 size={16}/>删除</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
         </div>;
       })}

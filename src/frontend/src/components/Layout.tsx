@@ -92,7 +92,7 @@ export default function Layout({
       aria-label="编辑资料"
     >
       <span className="sf-user-avatar" aria-hidden="true">{profile?.avatar ?? "🦦"}</span>
-      <span className="sf-user-name"><strong className="truncate" title={profile?.name ?? username}>{profile?.name ?? username}</strong><Pencil size={16} aria-hidden="true" /></span>
+      <span className="sf-user-name"><strong className="truncate" title={profile?.name ?? username ?? undefined}>{profile?.name ?? username}</strong><Pencil size={16} aria-hidden="true" /></span>
     </button>
   );
   const exit = (

@@ -459,7 +459,7 @@ export default function FocusPage() {
                 <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const n = Number(customMinutes); if (!Number.isInteger(n) || n < 1 || n > MAX_DURATION) return; chooseDuration(n); setCustomOpen(false); }}>
                   <Label htmlFor="focus-custom-minutes">时长（1–180 分钟）</Label>
                   <Input id="focus-custom-minutes" type="number" min={1} max={MAX_DURATION} step={1} required value={customMinutes} onChange={(e) => setCustomMinutes(e.target.value)} />
-                  <Button type="submit" className="w-full sf-focus-start" disabled={!Number.isInteger(Number(customMinutes)) || Number(customMinutes) < 1 || Number(customMinutes) > MAX_DURATION}>确认时长</Button>
+                  <Button type="submit" className="w-full rounded-xl bg-primary text-foreground font-bold" disabled={!Number.isInteger(Number(customMinutes)) || Number(customMinutes) < 1 || Number(customMinutes) > MAX_DURATION}>确认时长</Button>
                 </form>
               </DialogContent>
             </Dialog>

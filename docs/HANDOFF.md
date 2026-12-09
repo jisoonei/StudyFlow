@@ -9,7 +9,7 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-05-1 | 用户已验收并授权下一批 / GPT Chat；技术补测待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
-| F2-05-2 | 已提交 / GPT Chat；待验收 | ui/f2-05-2-reminders@4f24e39 ← ui/f2-05-1-layout@09206fd | 四类本机提醒、首页入口、任务/专注/考试联动、独立设置；A1/计时/API不变 | #18 草稿；Pages/Vercel success；[新版预览](https://e53948aa.studyflow-bpt.pages.dev)；双时区模块测试、隔离布局30/30；真实应用/独立整站typecheck/真机待测；不合并 |
+| F2-05-2 | 表单时间校验修复中 / GPT Chat | ui/f2-05-2-reminders@4f24e39 ← ui/f2-05-1-layout@09206fd | 四类本机提醒、首页入口、任务/专注/考试联动、独立设置；A1/计时/API不变 | #18 草稿；Pages/Vercel success；[新版预览](https://e53948aa.studyflow-bpt.pages.dev)；双时区模块测试、隔离布局30/30；真实应用/独立整站typecheck/真机待测；不合并 |
 | F2-04-R | 待用户验收 / GPT Chat | ui/plan-collections@37897f4 ← 0bc1917 | 提醒管理页、单次/重复、持久待确认/稍后、通知音测试；本机存储兼容 | #16；Pages success；Vercel success；Workers failure；纯逻辑测试通过；真机通知/全站typecheck待测 |
 | REMINDER-PUSH | 待后端方案 / 未认领 | feature/backend | 账号级提醒持久化、调度、Web Push/小程序订阅授权与跨设备幂等 | 不在#16实现；待契约、权限、费用及部署评审 |
 | F2-04-A1 | 用户已验收 / GPT Chat | ui/plan-collections@0bc1917 | A1 全站普通底面定稿；锁定三项色值及原保护项 | #16；Pages success；Vercel success；Workers failure；待最终技术验收/发布授权 |
@@ -66,6 +66,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-2 · 创建提醒校验缺陷认领
+- 用户实测 03:46 每天提醒被拒绝。核对 #18@4f24e39：RemindersPage 提交正则实际含两个反斜杠，合法时间被拒；与选择器及调度校验不一致。仅修正共享时间校验、表单/选择器调用和回归测试，不改视觉、其他业务或生产。
 
 ### 2026-12-09 · F2-05-2 · 提交待验收
 - 09206fd → 4f8dfd0 → 768eaba → 4f24e39；[独立草稿 #18](https://github.com/jisoonei/StudyFlow/pull/18)，目标 #17 分支。仅11文件（App、ReminderWatcher、reminders/countdowns、四页面及局部CSS、验收文档、新测试）。本机可选关联 task/focus/exam，旧自定义兼容；首页可见真实日期/时间，任务菜单/专注预约/考试行创建，用户确认定位待办或考试、预填专注；不自动开始或记账；跨入口重复点击和活动计时守卫，实时核验当前账号待办。旧本地提醒库非账号隔离；离线推送/同步 REMINDER-PUSH 不变。

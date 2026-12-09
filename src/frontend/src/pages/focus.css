@@ -1,0 +1,54 @@
+/* Focus settings only. Running timer and shell remain unchanged. */
+.sf-focus-page { min-width:0; }
+.sf-focus-exams { background:#fff; border:1px solid #eee9f4; border-radius:20px; padding:20px 24px; margin-bottom:24px; min-width:0; }
+.sf-focus-exam-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.sf-focus-exam-header h2 { display:flex; align-items:center; gap:8px; font-size:1.05rem; font-weight:750; }
+.sf-focus-exam-header h2 svg { color:#8b63cc; }
+.sf-focus-page button.sf-focus-secondary { background:#f4eafd; color:#734aae; border:1px solid #e2d6ed; border-radius:12px; min-height:40px; box-shadow:none; font-weight:650; }
+.sf-focus-page button.sf-focus-secondary:hover { background:#e9dcff; border-color:#cdb8f5; }
+.sf-focus-exam-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:10px; max-height:260px; overflow-y:auto; margin-top:16px; }
+.sf-focus-exam { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid #e6daf5; border-radius:14px; background:#faf8fd; min-width:0; }
+.sf-focus-exam[data-past=true] { opacity:.65; }
+.sf-focus-exam-icon { flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:10px; background:#f4eafd; color:#8b63cc; }
+.sf-focus-exam-name { flex:1; min-width:0; display:grid; gap:4px; overflow-wrap:anywhere; }
+.sf-focus-exam-name strong { font-size:.95rem; font-weight:650; }
+.sf-focus-exam-name span,.sf-focus-exam-empty { font-size:.82rem; color:#756782; }
+.sf-focus-exam-empty { margin-top:14px; }
+.sf-focus-exam-days { flex:none; display:flex; align-items:baseline; gap:3px; color:#734aae; }
+.sf-focus-exam-days b { font-size:1.85rem; font-variant-numeric:tabular-nums; line-height:1; }
+.sf-focus-exam-days span,.sf-focus-exam-days strong { font-size:.8rem; }
+.sf-focus-exam-remove { flex:none; display:grid; place-items:center; width:32px; height:36px; border-radius:8px; color:#756782; }
+.sf-focus-exam-remove:hover { background:#f4eafd; color:#49345f; }
+.sf-focus-setup { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:24px; padding:28px; background:#fff; border:1px solid #eee9f4; border-radius:24px; }
+.sf-focus-clock-card { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; }
+.sf-focus-clock-tabs button { min-height:42px; padding-inline:20px; }
+.sf-focus-clock-row { display:flex; align-items:center; justify-content:center; gap:clamp(8px,1.5vw,18px); width:100%; min-width:0; }
+.sf-focus-clock { width:min(100%,252px); min-width:0; flex:0 1 252px; aspect-ratio:1; position:relative; }
+.sf-focus-clock svg { display:block; width:100%; height:100%; }
+.sf-focus-clock-value { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.sf-focus-clock-value strong { font-size:clamp(2.35rem,4vw,3.2rem); line-height:1; color:#49345f; font-weight:800; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.sf-focus-clock-value span,.sf-focus-clock-note { color:#756782; font-size:.88rem; text-align:center; }
+.sf-focus-adjust { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:50%; border:1px solid #e6daf5; background:#f4eafd; color:#734aae; }
+.sf-focus-adjust:hover:enabled { background:#e9dcff; }
+.sf-focus-adjust:disabled { opacity:.38; }
+.sf-focus-presets { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+.sf-focus-presets button { padding:9px 14px; min-height:40px; border:1px solid #e6daf5; background:#fff; border-radius:12px; color:#65468e; font-size:.88rem; font-weight:600; }
+.sf-focus-presets button[aria-pressed=true],.sf-focus-presets button:hover { background:#f4eafd; border-color:#cdb8f5; }
+.sf-focus-options { display:flex; flex-direction:column; justify-content:center; gap:18px; min-width:0; }
+.sf-focus-options h2 { font-size:1.15rem; font-weight:750; color:#49345f; }
+.sf-focus-mode-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sf-focus-mode { min-width:0; display:flex; flex-direction:column; gap:7px; text-align:left; padding:16px; min-height:114px; border:1px solid #e6daf5; border-radius:16px; background:#fff; color:#49345f; }
+.sf-focus-mode[aria-pressed=true] { background:#fff0f5; border-color:#f58fa6; box-shadow:inset 0 0 0 1px #f58fa633; }
+.sf-focus-mode:hover:not([aria-pressed=true]) { background:#faf8fd; border-color:#cdb8f5; }
+.sf-focus-mode-icon { color:#c77b9d; }
+.sf-focus-mode-icon svg { width:25px; height:25px; }
+.sf-focus-mode strong { font-size:1rem; font-weight:700; }
+.sf-focus-mode span { font-size:.8rem; color:#756782; overflow-wrap:anywhere; line-height:1.5; }
+.sf-focus-description { display:grid; gap:9px; min-width:0; }
+.sf-focus-description label { color:#49345f; font-weight:650; font-size:.92rem; }
+.sf-focus-description input { min-height:44px; background:#fff; }
+.sf-focus-page button.sf-focus-start { width:100%; min-height:48px; border-radius:14px; background:#f58fa6; color:#49345f; font-size:1rem; font-weight:750; box-shadow:none; }
+.sf-focus-page button.sf-focus-start:hover { background:#ee819e; }
+@media (min-width:1061px) { .sf-focus-setup { grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:32px; } .sf-focus-clock-card { border-right:1px solid #eee9f4; padding-right:24px; } }
+@media (max-width:767px) { .sf-focus-exams { padding:15px; margin-bottom:16px; } .sf-focus-setup { padding:16px; gap:24px; } .sf-focus-clock-card { gap:20px; } .sf-focus-clock { flex-basis:220px; } .sf-focus-clock-value strong { font-size:clamp(1.75rem,7vw,2.6rem); } .sf-focus-adjust { width:38px; height:38px; } .sf-focus-mode { min-height:100px; padding:12px; } .sf-focus-mode-grid { gap:9px; } }
+@media (max-width:359px) { .sf-focus-clock-row { gap:6px; } .sf-focus-adjust { width:32px; height:32px; } .sf-focus-mode { padding:10px; } }

@@ -12,7 +12,7 @@
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 源码复审：原三项主要修复认可，两个边界待补测 / Trae | qa/f2-05-a-regression@5755d79 ← be80dba ← da9bd37 | 异步保存账号绑定、旧 Mock 停止自动迁移、401/缓存/跨标签身份、迁移脚本容错；任务编辑保留 | 5755d79；真机统一后测；不合并、不发布；下一步 F2-06 后端注册规则 |
-| F2-06-MOCK | Mock 注册规则同步进行中 / GPT Chat | ui/f2-06-mock-registration ← qa/f2-05-a-regression@5755d79 | 复用 #22 同一 registrationRules.ts 与测试，Mock register 调用；不改 login、身份/缓存/迁移、UI或后端 | 独立PR；与 #22 合入时同一规则文件字节一致；不合并不发布 |
+| F2-06-MOCK | Mock 注册规则已同步 / GPT Chat；待联合回归 | ui/f2-06-mock-registration@821dbd1 ← qa/f2-05-a-regression@5755d79 | register 复用 #22 同一规则模块；拒绝非法注册后不写账号；旧 login 不变 | #24 草稿；隔离方法13/13；完整模块测试已提交尚未运行；不合并不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
 | F2-05-3 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-3-companion@af17b5c ← 6d79a05 ← ui/f2-05-2-reminders@7e4ec9d | 双栏聊天/工具、统一输入区、真实复盘数据卡、窄屏工具折叠；原功能/A1/素材不变 | #19 草稿；Pages/Vercel success；[固定预览](https://12a46a22.studyflow-bpt.pages.dev)；隔离布局44/44；真实应用/整站typecheck/真机待测；不合并 |
@@ -74,6 +74,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-06-MOCK · 注册规则同步交付及定向复审证据
+- #24@821dbd1 基于 QA@5755d79；仅 mock.ts 的 register、与 #22 完全相同的 registrationRules.ts 及原规则测试、Mock专项测试/入口5文件。规则模块 Git blob SHA 与 #22 一致。实际提取远端 register/login 方法与校验函数（去 TS 类型标注），用内存存储运行13/13用例通过；覆盖合法边界、非法注册不写账号、旧登录兼容。完整 Mock 模块测试、整站 typecheck/build、真实联调未运行，Mock 仍为测试模拟而非真实认证。合入时规则文件两边字节一致，禁止用旧 #22 覆盖 QA 最新 mock.ts，先解决安全边界，再联合 #22/#23/#24 与后端分支。
+- 定向风险补充证据：执行从远端5755d79提取的实际 claimTimer/restore 逻辑（去TS类型、内存状态），A已有focus占用时旧task恢复仍写入task Map，实测 claimed=focus/taskRestored=true。提取实际client request，模拟旧A页面重载前共享token已变B，捕获请求头 Bearer token-B。两个是隔离模拟实证，不是完整React/真实浏览器故障注入；应针对性修复与实机回归。QA远端核对 5755d79；未修改Trae分支、不合并、不发布。
 
 ### 2026-12-09 · F2-05-QA-T / F2-06 · Chat 复审及 Mock 同步认领
 - 5755d79、467acd7 远端核对一致。旧Mock自动迁移已移除、旧401校验及账号级缓存已实现、失败计时恢复绑定owner，认可原正常路径修复与Trae报告；未独立复跑浏览器/后端。剩余定向风险：PlanPage.finishTimer/FocusPage.recordFocus 恢复前仅检查同类Map，先写旧计时再claim且忽略false；若同账号保存中已开始另一类计时，失败后可能出现两个运行状态。Focus finish 在savingFocus锁前清空新计时亦需定向验证。client.ts request每次读共享localStorage token，storage事件异步，跨标签切号到reload之前旧页面可能以新token发请求；须用请求所属会话token/身份原子快照或拒绝过期身份，并故障注入验证。仅补相关场景，不重跑无关测试；真机/MySQL最终统一。C脚本已加异常处理，正式人工迁移仍需确认目标与归属，不处理不明数据。

@@ -1,0 +1,30 @@
+const assert = require("node:assert/strict");
+const {pageEntryFrames,startPageEntry,PAGE_ENTRY_DURATION,PAGE_ENTRY_EASING}=require(process.argv[2]);
+const pages=["dashboard","plan","focus","history","room","reminders","study-tips"];
+for (const p of pages) {
+  const frames=pageEntryFrames(p,true);
+  assert.equal(frames[0].opacity,.88);
+  assert.equal(frames[1].opacity,1);
+  assert.equal(frames[0].translate,p==="room"||p==="study-tips"?undefined:"0 5px");
+  assert.deepEqual(pageEntryFrames(p,false),[{opacity:.88},{opacity:1}]);
+}
+assert.equal(PAGE_ENTRY_DURATION,200);
+assert.equal(PAGE_ENTRY_EASING,"cubic-bezier(0.22, 1, 0.36, 1)");
+const calls=[];let cancels=0;
+global.CSS={supports:()=>true};
+const root={tagName:"DIV",animate:(frames,options)=>{calls.push({frames,options});return {cancel:()=>cancels++};}};
+const footer={tagName:"FOOTER",animate:()=>{throw Error("footer animated");}};
+const bad={tagName:"DIV",animate:()=>{throw Error("unsupported");}};
+const main={children:[root,footer,bad,{tagName:"DIV"}]};
+const a=startPageEntry(main,"dashboard");
+assert.equal(calls.length,1);
+assert.equal(calls[0].options.fill,"none");
+assert.equal(calls[0].options.duration,200);
+a();a();assert.equal(cancels,1);
+const b=startPageEntry(main,"plan");b();
+assert.equal(cancels,2);
+delete global.CSS;
+const c=startPageEntry(main,"focus");
+assert.equal(calls[2].frames[0].translate,undefined);c();
+assert.equal(cancels,3);
+console.log("PASS seven page frame rules, footer exclusion, unsupported fallback, cancellation, timing");

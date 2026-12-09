@@ -113,13 +113,11 @@
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-page { animation: workspace-enter var(--interaction-duration) var(--interaction-easing); }
   .workspace-page :where(button, input, select, textarea, summary) {
     transition-property: color, background-color, border-color, box-shadow, opacity, transform;
     transition-duration: var(--interaction-duration);
     transition-timing-function: var(--interaction-easing);
   }
-  @keyframes workspace-enter { from { opacity: .75; } to { opacity: 1; } }
 }
 
 /* A1 opt-in content surfaces; never override the generic bg-white/bg-card utilities. */

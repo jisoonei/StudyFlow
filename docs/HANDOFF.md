@@ -8,10 +8,10 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-05-QA | 隔离与编辑补齐，待联合回归 / Trae 接续（L3） | qa/f2-05-a-regression@be80dba；后端@12ec0d2 | 账号隔离已修复；任务编辑已补齐；旧数据按 C 方案仅迁移可确认归属部分 | 真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
+| F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
-| F2-05-QA-T | Chat 源码复审：原三项主要修复认可，两个边界待补测 / Trae | qa/f2-05-a-regression@5755d79 ← be80dba ← da9bd37 | 异步保存账号绑定、旧 Mock 停止自动迁移、401/缓存/跨标签身份、迁移脚本容错；任务编辑保留 | 5755d79；真机统一后测；不合并、不发布；下一步 F2-06 后端注册规则 |
+| F2-05-QA-T | 剩余两项已修复，待 Chat 复审 / Trae | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
 | F2-06-MOCK | Mock 注册规则已同步 / GPT Chat；待联合回归 | ui/f2-06-mock-registration@821dbd1 ← qa/f2-05-a-regression@5755d79 | register 复用 #22 同一规则模块；拒绝非法注册后不写账号；旧 login 不变 | #24 草稿；隔离方法13/13；完整模块测试已提交尚未运行；不合并不发布 |
 | F2-05-1 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-1-layout@09206fd ← b347742 ← ui/plan-collections@37897f4 | 计划左右双区、历史标题主导/纯文字信息/右侧时长；A1及业务不变 | #17 草稿；Pages/Vercel success；[固定预览](https://ceccb61e.studyflow-bpt.pages.dev)；代表性布局90/90；真实应用/独立typecheck/真机待测；不合并 |
 | F2-05-2 | 用户验收通过 / 技术联合回归待做 | ui/f2-05-2-reminders@7e4ec9d ← 4f24e39 ← ui/f2-05-1-layout@09206fd | 四类提醒联动；统一表单/选择器/调度时间校验；原业务/A1不变 | #18；Pages/Vercel success；[修复版预览](https://b2774088.studyflow-bpt.pages.dev)；远端校验规则1440合法+9非法通过；真实表单、整站typecheck及新增完整测试待跑；不合并 |
@@ -74,6 +74,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-09 · F2-05-QA-T · Trae 修复剩余两项隔离风险
+- 5755d79 → qa/f2-05-a-regression@90bd1b6（已推送）。仅 account.ts、authToken.ts、timer.ts、PlanPage.tsx、FocusPage.tsx、tests/accountIsolation.test.cjs；UI 布局与任务编辑未动。
+- 计时恢复：新增 restoreTimerIfIdle，恢复前先确认账号空闲并重新占用全局互斥，失败即不写入；PlanPage/FocusPage 失败恢复改用该入口，保存期间已开始新计时（同类或跨类）时不覆盖、不双计时；FocusPage 结束前若上一条记录仍在保存则保留当前计时并提示稍后结束，自动到点静默等待。失败提示按是否恢复成功区分。
+- Token：getToken 改为本标签页会话快照（页面加载/本页登录时确定），其他标签改写共享 localStorage 不影响旧页面请求身份；本页登出只清除自己仍持有的 token/账号键，不抹掉新标签页登录；跨标签重载后重新绑定。
+- 验证：accountIsolation 专项新增故障注入（新计时占互斥时旧计时写入 0 次且互斥不变、同账号空闲才恢复、跨账号不互斥）；跨标签改写共享 token 后旧页仍用 token-A、旧页登出保留 token-B 与账号键、重载后绑定 B。tsc --noEmit、vite build 通过。
+- 未做：真实浏览器双标签/真机，Mock 与真实后端联调统一后测。不合并、不发布。
 
 ### 2026-12-09 · F2-06-MOCK · 注册规则同步交付及定向复审证据
 - #24@821dbd1 基于 QA@5755d79；仅 mock.ts 的 register、与 #22 完全相同的 registrationRules.ts 及原规则测试、Mock专项测试/入口5文件。规则模块 Git blob SHA 与 #22 一致。实际提取远端 register/login 方法与校验函数（去 TS 类型标注），用内存存储运行13/13用例通过；覆盖合法边界、非法注册不写账号、旧登录兼容。完整 Mock 模块测试、整站 typecheck/build、真实联调未运行，Mock 仍为测试模拟而非真实认证。合入时规则文件两边字节一致，禁止用旧 #22 覆盖 QA 最新 mock.ts，先解决安全边界，再联合 #22/#23/#24 与后端分支。

@@ -276,7 +276,11 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 | 层级 | 位置 | 频率 | 保留 | 操作 |
 |---|---|---|---|---|
 | 本地卷 | ECS `~/studyflow/deploy/ecs/backups` | 每日 03:15 | 7 天 | [backup-db.sh](../../deploy/ecs/backup-db.sh)（cron） |
-| 异地 | 本机 `C:\projects_code\backups\studyflow` | 每周手动/计划任务 | 30 天 | [fetch-backups.ps1](../../deploy/ecs/fetch-backups.ps1)（scp 拉取） |
+| 异地 | 本机 `C:\projects_code\backups\studyflow` | Windows 计划任务每日 10:30 | 30 天 | `StudyFlow-DailyBackup` → [pull-backup-task.ps1](../../deploy/ecs/pull-backup-task.ps1) → [fetch-backups.ps1](../../deploy/ecs/fetch-backups.ps1) |
+
+- 计划任务已设 `StartWhenAvailable`，机器关机/休眠错过时间点后，开机联网时自动补跑；日志 `C:\projects_code\backups\studyflow\pull.log`。
+- 触发时间按本机时区（当前系统为 UTC-09:00，10:30 约等于北京时间次日 03:30），晚于服务器 03:15 的 dump；若系统时区改回中国时区，则 10:30 北京时间运行，仍晚于备份。
+- 手动补跑：`Start-ScheduledTask -TaskName StudyFlow-DailyBackup`；查看结果 `Get-ScheduledTaskInfo -TaskName StudyFlow-DailyBackup`。
 
 - 异地副本与阿里云香港不在同一地域，规避单账号/单地域故障；不含密钥，仅 `.sql.gz`。
 - 恢复演练：[restore-drill.sh](../../deploy/ecs/restore-drill.sh) 导入临时库并核对行数，已验证通过。

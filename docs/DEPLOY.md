@@ -12,7 +12,7 @@
 | 环境 | 前端 | 后端 | 数据库 | 用途 |
 |---|---|---|---|---|
 | local | Vite dev server（`VITE_USE_MOCK=false`） | 本机 uvicorn 8000 | SQLite（隔离文件）或 compose MySQL | 日常开发与真实联调 |
-| beta | Cloudflare Pages（`VITE_USE_MOCK=false` 指向云端后端） | 阿里云 ECS 香港，Docker Compose（FastAPI），域名 `api.linnai.online` | 同机 Docker MySQL 8（数据卷持久化） | 云端后端，供正式站切换使用 |
+| beta | Cloudflare Pages（`VITE_USE_MOCK=false` 指向云端后端） | 阿里云 ECS 香港，Docker Compose（FastAPI），`https://api.linnai.online` | 同机 Docker MySQL 8（数据卷持久化） | 云端后端，供正式站切换使用 |
 | prod | Cloudflare 正式域名（studyflow.linnai.online） | 同上（切换后直连云后端） | 同上 | 正式用户（切换需授权） |
 
 ## 2. 环境变量清单
@@ -219,18 +219,20 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 - 三个容器均 `healthy`；宿主机仅监听 22/80/443，`3306` 与 `8000` 未暴露公网。
 - Alembic 版本 `c3d6e9f12a45 (head)`，10 张业务表齐全。
 - `GET /api/v1/health` 本机与公网均返回 `{"status":"ok"}`。
-- 冒烟 14 项全部通过（含 clientId 幂等、双账号统计隔离、B 读不到 A 的事件、无 token/伪造 token 401）。
-- CORS 仅放行 `https://studyflow.linnai.online` 与 `http://47.83.154.10`；未收录来源无 `Access-Control-Allow-Origin`。
+- 冒烟 16 项全部通过（含注册规则拒绝、clientId 幂等、双账号统计隔离、B 读不到 A 的事件、无 token/伪造 token 401）。
+- HTTPS 已启用：`https://api.linnai.online/api/v1/health` 返回 200，HTTP 301 跳转，证书 Let's Encrypt（2027-03-10 到期），`Strict-Transport-Security` 已下发。
+- 续期：`certbot renew --dry-run` 模拟续签成功；cron `25 4 * * *` 每日检查。
+- CORS 收敛为 `https://studyflow.linnai.online` 与 `https://api.linnai.online`；测试用的 localhost/IP 来源已移除。
 - 备份 `studyflow-20261210-175433.sql.gz` 生成成功（4.0K），恢复演练 4 张表行数与源库一致；cron 每日 03:15 执行，保留 7 天。
 
 已知偏差：
 
-- F2-06 注册规则已合入 `feature/backend`（`7bea321`），Beta 现按「用户名 1–10 码点、密码 8–16 码点且含字母与数字」校验；`smoke.py --check-registration` 对应断言已通过。
-- HTTPS 尚未启用（`api.linnai.online` 的 A 记录待添加），暂以 `http://47.83.154.10` 提供内测；DNS 与证书步骤见 §9.6。
+- F2-06 注册规则已合入 `feature/backend`（`7bea321`），现按「用户名 1–10 码点、密码 8–16 码点且含字母与数字」校验；`smoke.py --check-registration` 对应断言已通过。
+- ECS 系统级加固（SSH 仅密钥、ufw、自动更新）脚本已备好，但需用户输入 sudo 密码执行，**尚未执行**。
 
 ### 9.5.1 真实前后端联合验收（2026-12-10）
 
-前端以 `VITE_USE_MOCK=false`、`VITE_API_BASE=http://47.83.154.10` 构建静态包，`vite preview` 于 `localhost:4173` 运行，浏览器直连 ECS 真实后端：
+前端以 `VITE_USE_MOCK=false` 构建静态包，`vite preview` 于 `localhost:4173` 运行，浏览器直连 ECS 真实后端（先 HTTP，后 HTTPS）：
 
 | 用例 | 结果 | 证据 |
 |---|---|---|
@@ -238,23 +240,18 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 | 专注 1 分钟并记入历史 | 通过 | 提示「已记录 1 分钟专注」，历史显示「共 1 条 · 1 分钟」 |
 | 刷新后记录仍在 | 通过 | F5 后历史仍为 1 条 |
 | 第二个账号看不到旧账号数据 | 通过 | 新账号历史显示「共 0 条 · 0 分钟」 |
+| HTTPS 端到端（注册 + 写记录） | 通过 | `POST /api/sessions` 201，无 CORS/混合内容错误 |
 | 后端 pytest | 42 passed | 容器内 `python -m pytest` |
 | 云端 API 冒烟 | 16/16 | `smoke.py --check-registration` |
 
-### 9.6 域名与 HTTPS（待执行）
+### 9.6 域名与 HTTPS（2026-12-10 已完成）
 
-Beta 域名已统一为 `api.linnai.online`（`linnai.online` 托管在 Cloudflare，NS 为 `mallory/wilson.ns.cloudflare.com`）。
+域名统一为 `api.linnai.online`（`linnai.online` 托管在 Cloudflare）。
 
-1. Cloudflare DNS 新增记录：类型 `A`、名称 `api`、内容 `47.83.154.10`、代理状态**仅 DNS（灰云）**——Let's Encrypt HTTP-01 需直连；证书签发后可再开代理。
-2. 等待解析生效：在 ECS 执行 `getent hosts api.linnai.online` 应返回 `47.83.154.10`。
-3. 在 ECS 签发并启用：
-   ```bash
-   cd ~/studyflow
-   bash deploy/ecs/certbot-init.sh api.linnai.online <你的邮箱>
-   ```
-4. 验证：`curl -I https://api.linnai.online/api/v1/health` 返回 200；`http` 返回 301。
-5. 把 `CORS_ORIGINS` 中的测试来源清掉，保留 `https://studyflow.linnai.online` 与 `https://api.linnai.online`，重启 backend。
-6. 前端 Cloudflare Pages 构建变量设 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online`——**需单独授权**，正式站当前仍为 Mock。
-7. 续期已配置 cron：`25 4 * * *` 执行 [certbot-renew.sh](../../deploy/ecs/certbot-renew.sh)（到期前 30 天才会实际续签，随后重载 Nginx）。
+1. Cloudflare DNS 已加 `A api → 47.83.154.10`，代理状态**仅 DNS（灰云）**；Let's Encrypt HTTP-01 需直连。
+2. 证书已签发并启用：`bash deploy/ecs/certbot-init.sh api.linnai.online linnaibest@gmail.com`，`conf.d/default.conf` 换为 `conf.d/ssl.conf`。
+3. 验证：`https://api.linnai.online/api/v1/health` 200；`http` 301；证书 CN 与有效期正确。
+4. 续期：cron `25 4 * * *` 执行 [certbot-renew.sh](../../deploy/ecs/certbot-renew.sh)，到期前 30 天才续签并重载 Nginx；已用 `--dry-run` 验证成功。
+5. 正式站切换（用户执行，2026-12-10 起）：Cloudflare Pages → 项目 → Settings → Environment variables（Production）设 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online` → Redeploy。控制台变量优先级高于 `.env.production`；回滚只要把 `VITE_USE_MOCK` 改回 `true` 并 Redeploy。
 
 

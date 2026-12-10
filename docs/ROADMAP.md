@@ -539,7 +539,7 @@
 | 框架 | Taro + React + TS，复用 `src/frontend/src/api/types.ts` 与纯逻辑 | 计划 |
 | 样式 | `weapp-tailwindcss` 或等价，UI 按小程序交互重写（不复用网页组件） | 待验证 |
 | 后端 | 直连 `https://api.linnai.online`；需在小程序后台配置 request 合法域名 | 待配置 |
-| 登录 | `POST /api/auth/wechat/login`（契约已预留）→ 首次登录后提示绑定已有账号 `POST /api/auth/bind` | 待实现 |
+| 登录 | `POST /api/auth/wechat/login`（契约已预留）→ 首次登录后提示绑定已有账号 `POST /api/auth/bind` | **未实现**：后端无 wechat/bind 端点，且库里没有 `user_identities` 表 |
 | 数据 | 与网页共用 `study_events` 等表；时区统一 Asia/Shanghai，毫秒时间戳 | 已定 |
 | 体积 | 主包 ≤ 2MB；首版只做记录/计时/历史/统计，书桌动画后置 | 计划 |
 
@@ -557,4 +557,51 @@
 - 小程序 `request` 域名要求 HTTPS + 已备案域名；香港节点可能不满足备案要求，需在开发前确认，必要时改为「网页直连香港、小程序走备案域名」。
 - 微信登录需后端保存 `openid` 到 `user_identities`，禁用把 AppSecret 放前端。
 - 小程序无法复用网页的 localStorage 数据，首版即真实账号体系，不做 Mock 迁移。
+
+### 15.5 F3-00 调研结论（2026-12-10）
+
+#### 15.5.1 备案与合法域名（已核实）
+
+| 结论 | 依据 |
+|---|---|
+| 小程序 `request` 合法域名**必须完成 ICP 备案**，且只支持 HTTPS、不支持 IP | 微信官方《网络》文档「域名必须经过 ICP 备案」 |
+| 业务域名（web-view）同样要求 ICP 备案，新备案域名需 24 小时后才能配置 | 微信官方《业务域名》文档 |
+| 小程序备案时填写的服务器域名需已备案，未备案会导致审核失败 | 微信开放社区官方答复 |
+| 香港/海外主机无法办理 ICP 备案 | 备案由境内接入商提交，需境内主体与接入资源 |
+
+**直接影响**：当前 `https://api.linnai.online` 解析到香港 ECS，**不能**作为小程序 `request` 合法域名。网页端不受影响，可继续直连。
+
+#### 15.5.2 三条接入路径对比
+
+| 路径 | 是否需要备案域名 | 是否需要迁移/付费 | 结论 |
+|---|---|---|---|
+| A. 小程序直连备案域名（内地服务器） | 需要 | 需内地实例 + 备案，试用香港实例不可备案 | 暂不可行（涉及付费与备案周期） |
+| B. 微信云托管 + `callContainer` | **不需要**，走内网、无需配置服务器域名 | 需新建云托管环境（有免费额度期，起算即消耗） | 技术最优，但涉及新资源，需授权后执行 |
+| C. 现状香港 ECS 直连 | 无法满足 | 无 | 作为小程序后端不可行 |
+
+`callContainer` 的额外收益：请求不耗公网流量、天然免 DDoS、后端可直接从 header 取 `openid`。限制：仅限同一主体的小程序/公众号调用（跨主体需走公网）。
+
+#### 15.5.3 推荐方案（待授权）
+
+1. **短期（本轮）**：网页端维持现状直连香港 ECS；小程序只做本地开发与 UI 适配，不接真实后端。
+2. **提交备案阶段**：优先走 B（微信云托管 + `callContainer`），可绕开域名备案；若坚持 A，则需另购内地实例并完成 ICP 备案（≥ 3 个月租期才受理，属付费资源）。
+3. 无论 A/B，网页端可继续用香港后端；两端通过同一 MySQL 的 `user_id` 共享数据，不要求同机。
+
+#### 15.5.4 双端共用后端与账号绑定设计
+
+现状：后端只有用户名/密码账号，**没有** `user_identities` 表，也没有 `/auth/wechat/login`、`/auth/bind` 端点（均为契约占位）。
+
+建议新增（F3-01 开发项，本轮不实现）：
+
+| 项 | 设计 |
+|---|---|
+| 表 | `user_identities(id, user_id, provider, external_id, created_at)`，`unique(provider, external_id)`，`provider` 取 `password`/`wechat` |
+| 小程序登录 | `POST /auth/wechat/login {code}` → 后端 `code2Session` 取 `openid`（AppSecret 仅存服务端）→ 查 `(wechat, openid)` 命中即签发 JWT；未命中则创建 `users` 记录 + identity，返回 `isNew=true` |
+| 绑定网页账号 | 已登录态 `POST /auth/bind {username, password}` → 校验密码 → 插入 `(wechat, openid)` 指向当前 `user_id`；openid 已绑他人 → 409；当前账号已绑其他 openid → 需显式 `replace=true` |
+| 令牌 | 两端统一 Bearer JWT（无 Cookie），小程序存 `wx.setStorageSync`；有效期与现有一致 |
+| 数据互通 | `study_events`/`tasks` 等按 `user_id` 隔离；`client_id` 全局幂等，跨端重试不重复记账 |
+| 时区 | 客户端传毫秒时间戳，服务端按 Asia/Shanghai 归档；两端同一口径 |
+| 安全 | AppSecret 仅环境变量；`code` 一次性；`session_key` 不落库；绑定接口限流与失败计数 |
+
+**未决项（需用户决策）**：接入路径 A 还是 B；若选 B，云托管环境的开通时机（会开始消耗免费额度期）。
 

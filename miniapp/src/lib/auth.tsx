@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from 'react'
 import Taro from '@tarojs/taro'
 
-import { api, clearSession, getToken, getUsername, setSession } from '../api/client'
+import { api, clearSession, getToken, getUsername, onUnauthorized, setSession } from '../api/client'
 
 interface AuthState {
   token: string
@@ -36,8 +36,31 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     ;(async () => {
       const [token, username] = await Promise.all([getToken(), getUsername()])
-      setState({ token, username, ready: true })
+      if (!token) {
+        setState({ token: '', username: '', ready: true })
+        return
+      }
+      // 启动时校验会话：令牌失效（401）后由全局广播清理，界面同步退出登录
+      try {
+        const me = await api.me()
+        setState({ token, username: me.username || username, ready: true })
+      } catch (err) {
+        if ((err as { status?: number }).status === 401) {
+          setState({ token: '', username: '', ready: true })
+        } else {
+          // 网络异常不强制登出，保留本地登录态
+          setState({ token, username, ready: true })
+        }
+      }
     })()
+  }, [])
+
+  // 任意请求返回 401 时，立即同步登录态并跳回登录页
+  useEffect(() => {
+    return onUnauthorized(() => {
+      setState({ token: '', username: '', ready: true })
+      Taro.navigateTo({ url: '/pages/login/index' }).catch(() => {})
+    })
   }, [])
 
   const loginWithPassword = useCallback(
@@ -46,17 +69,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await setSession(result.token, result.username)
       setState({ token: result.token, username: result.username, ready: true })
 
-      // 已有账号登录后顺带绑定当前微信；冲突（409）不影响登录结果
+      // 已有账号登录后顺带绑定当前微信；绑定失败不影响登录结果
       if (options?.bindWechat) {
         const code = await getWechatCode()
         if (code) {
           try {
             await api.bindWechat(code)
           } catch (err) {
-            const status = (err as { status?: number }).status
-            if (status === 409) {
-              Taro.showToast({ title: '该微信已绑定其他账号', icon: 'none' })
-            }
+            const message =
+              (err as { status?: number }).status === 401
+                ? '登录状态已失效，请重新登录'
+                : (err as Error).message || '微信绑定失败，可稍后在「我的」页重试'
+            Taro.showToast({ title: message, icon: 'none', duration: 3000 })
           }
         }
       }

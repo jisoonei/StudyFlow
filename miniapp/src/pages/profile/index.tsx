@@ -19,16 +19,28 @@ export default function ProfilePage() {
       goLogin()
       return
     }
+    let code = ''
+    try {
+      const res = await Taro.login()
+      code = res.code || ''
+    } catch {
+      code = ''
+    }
+    if (!code) {
+      Taro.showToast({ title: '当前环境无法获取微信身份，请在小程序内操作', icon: 'none' })
+      return
+    }
     try {
       setBinding(true)
-      const { code } = await Taro.login()
       await api.bindWechat(code)
       Taro.showToast({ title: '绑定成功', icon: 'success' })
     } catch (err) {
       const status = (err as { status?: number }).status
       const message =
-        status === 409 ? '该微信已绑定其他账号，系统不会自动改绑' : (err as Error).message || '绑定失败'
-      Taro.showToast({ title: message, icon: 'none' })
+        status === 401
+          ? '登录已过期，请重新登录'
+          : (err as Error).message || '微信绑定失败，请稍后重试'
+      Taro.showToast({ title: message, icon: 'none', duration: 3000 })
     } finally {
       setBinding(false)
     }

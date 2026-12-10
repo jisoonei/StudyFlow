@@ -31,6 +31,25 @@ export class ApiError extends Error {
   }
 }
 
+// 401 全局广播：让登录态与界面同步失效（避免“已登出但仍显示已登录”）
+type UnauthorizedListener = () => void
+const unauthorizedListeners = new Set<UnauthorizedListener>()
+
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener)
+  return () => unauthorizedListeners.delete(listener)
+}
+
+function emitUnauthorized() {
+  unauthorizedListeners.forEach((listener) => {
+    try {
+      listener()
+    } catch {
+      // 单个订阅异常不影响其他订阅
+    }
+  })
+}
+
 async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown } = {}): Promise<T> {
   const token = await getToken()
   const res = await Taro.request({
@@ -45,6 +64,7 @@ async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' 
 
   if (res.statusCode === 401) {
     await clearSession()
+    emitUnauthorized()
     throw new ApiError(401, '登录已过期，请重新登录')
   }
   if (res.statusCode < 200 || res.statusCode >= 300) {

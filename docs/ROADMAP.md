@@ -623,13 +623,13 @@
 
 ```bash
 cd miniapp
-npm install --legacy-peer-deps
+npm install            # .npmrc 已固定 legacy-peer-deps=true，无需额外参数
 npm run build:weapp    # 产物 dist/，用微信开发者工具导入 miniapp 目录（touristappid 可预览）
 npm run build:h5       # 产物 dist-h5/，可静态托管做浏览器验收
 npm run typecheck
 ```
 
-已验证（2026-12-10）：`tsc` 通过；`build:weapp` 成功（产物约 340KB）；`build:h5` 成功；H5 页面在 `http://localhost:5174` 完成账号密码登录，请求命中本机 FastAPI `127.0.0.1:8000`，跳转首页显示「你好，mini01」及四个 tab。微信 code 路径在 H5 不可用（浏览器提示“暂时不支持 API”），需在微信开发者工具或真机验证。
+已验证（2026-12-10 修订）：`tsc` 通过；`build:weapp` / `build:h5` 成功；H5 实测：点击「微信一键登录」先出现「是否已有网页账号？」分流区（我有账号，去登录 / 新用户，用微信创建账号），选「我有账号」回到登录区；账号密码登录后自动 reLaunch 进入首页并显示问候与四个 tab；注入失效 token 刷新时 `/auth/me` 返回 401，前端清空 `sf_token` 并回到登录页。微信 code 路径在 H5 不可用，需开发者工具或真机验证。
 
 未做：未接真实业务接口（计划/专注/历史仍为占位）、未开通云托管、未上传体验版、未改网页端。
 

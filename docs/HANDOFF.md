@@ -13,7 +13,7 @@
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
-| F3-02 小程序骨架 | 骨架完成，分支待验收 / Trae | feat/f3-02-miniapp-skeleton@9fc05ba ← feature/backend@5dc601f | Taro 4.3.3 + React + TS；四 tab + 登录页；公共组件；复用契约类型与品牌资产 | tsc 通过；weapp 构建成功（340KB）；h5 构建成功；H5 实测账号密码登录→首页问候+四 tab，请求命中本机 8000；微信 code 路径需开发者工具/真机验证 | 待验收；未接业务接口、未开云托管、未改网页 |
+| F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03 暂缓；未部署、未开云托管、未改网页 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -90,6 +90,20 @@
 - 远端 eefb16e 源码：wechat.py resolve_openid 无条件优先信任任意请求的 X-WX-OPENID；main.py 微信登录直接按 openid 签发 JWT；公网调用必须默认拒绝该身份头，仅可在验证可信云托管入口/身份来源后启用，未开通时关闭该模式；当前测试直接发送 header 并预期成功，不构成可信来源证明。
 - bind_wechat 接收 current_user 但未校验其与待绑定微信身份/目标账号关系；replace 可移走原微信唯一身份，原随机密码账号及学习数据可能无法访问，旧 JWT 仍有效。先冻结自动改绑，明确绑定身份、旧会话处理和已有数据保留；禁止静默合并、丢弃账号数据。若身份冲突请安全返回409。数据库补 user_id/provider 唯一约束与 ORM/迁移 FK 一致性，验证并发首次登录/绑定冲突、MySQL迁移往返及旧网页账号兼容性。openid 采用精确比较，避免默认 MySQL 不区分大小写的排序规则。生成用户名冲突重试需有界。
 - Trae 52 passed/SQLite 往返为其报告，本次仅独立源码复审，未执行真实云托管或MySQL测试。保持原分支、仅定向修复，不开云资源、不部署、不改现有网页；合并待用户批准。当前 ECS 上未部署该新功能。
+
+### 2026-12-10 · F3-02 验收修复与合并 · Trae
+- 用户基本验收通过，要求修三处后合并：新建账号后的误导绑定文案、绑定失败提示、401 登录态同步；并固化依赖安装规范。
+- 修复（`feat/f3-02-miniapp-skeleton@1eae416`，已合并 `feature/backend@266abf6`）：
+  - 微信入口先展示「是否已有网页账号？」分流（我有账号，去登录 / 新用户，用微信创建账号），不再一进来就建号；建号后文案改为“已绑定此新账号，系统不会自动与旧账号合并，如确有旧账号请联系管理员”，不再暗示会自动合并。放弃 `Taro.showModal`（H5 下报 `Failed to resolve module specifier '@tarojs/taro'`），改为页面内选择区。
+  - 绑定失败直接展示服务端 `detail`（409 已绑他人/已绑其他微信、401 过期），H5 取不到 code 时提示“当前环境无法获取微信身份”，不再静默或统一文案。
+  - `client.ts` 新增 401 广播；`AuthProvider` 启动时用 `/auth/me` 校验会话，任意接口 401 立即清空状态并跳登录页。登录跳转改用 `reLaunch`（`switchTab` 在 H5 从非 tab 页调用会静默失败，导致停在登录页）。
+  - `miniapp/.npmrc` 写 `legacy-peer-deps=true`，`npm install`/`npm ci` 不再需要额外参数。
+- 验证（本地 SQLite + uvicorn + H5 静态服务，验后已停服、未入库）：
+  - `tsc --noEmit` 通过；`build:weapp`、`build:h5` 均成功。
+  - 点击微信入口出现分流区，文案与两个按钮符合预期；选「我有账号」回到登录区。
+  - 密码登录后无需手动操作自动进入 `#/pages/index/index`，显示问候与四个 tab。
+  - 注入 `bad.jwt.token` 后刷新：`GET /api/auth/me` 返回 401，`sf_token` 被清空，停留登录页且不再显示已登录问候。
+- 未做：未部署、未改网页、未开云托管、未新增资源；F3-03 按要求暂缓；微信 code 真实链路仍需开发者工具/真机验证。
 
 ### 2026-12-10 · F3-01 合并 + F3-02 小程序骨架 · Trae
 - F3-01 复审通过后合入 `feature/backend@5dc601f`（no-ff，未部署）。线上 ECS 仍为旧版本，不含 `user_identities` 表；按用户要求不部署。

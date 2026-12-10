@@ -11,7 +11,7 @@
 | ECS-SEC-01 | 脚本与隔离测试完成，待现场预检 / GPT Work L3 | feature/backend@266abf6 → fix/ecs-hardening@0555ff2 | SSH 仅密钥、保护现有服务、10 分钟回滚；未合并未部署 | 与 ECS-HARDEN 共用一次预检，用户在 ECS 手动 sudo |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
-| ECS-HARDEN | 已认领，待实际服务器只读预检 / GPT Chat（L3） | feature/backend@266abf6；拟 security/ecs-hardening | 仅 deploy/ecs/harden.sh、相关部署说明和安全验证；线上原版本保持不变 | SSH实际配置、密钥及应急入口、UFW与Docker端口、自动安全更新、备份与回滚；禁止全量升级、重置防火墙、部署业务代码；用户本机执行sudo，F3-03暂缓 |
+| ECS-HARDEN | 现场核心配置已通过，剩余只读核验 / GPT Chat（L3） | 与 GPT Work ECS-SEC-01 共用 fix/ecs-hardening@0555ff2 | 用户截图证实密钥登录、VNC studyflow 控制台、sshd -T/-C root/密码/交互均 no、公钥 yes、UFW active 默认拒绝入站，22/80/443；DB/backend healthy，HTTPS ok、备份存在、APT定时器启用 | 新版 check 因 nginx 无 .State.Health 中止，未 apply；不重复加固，补查其余认证方式及安全组、备份拉取；Work 负责脚本兼容修复，不并行改代码 |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
@@ -83,6 +83,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-HARDEN · Chat 现场预检增量
+- 用户现场截图：VNC studyflow 登录成功；SSH 公钥登录及 sudo 可用；sshd -T/-C global/studyflow/root 一致：root/password/kbdinteractive=no，pubkey=yes，authenticationmethods=any；UFW active、默认拒绝入站，22/80/443；宿主机无3306/8000监听；DB/backend healthy，nginx运行，HTTPS ok、三份近期备份、APT周期任务正常。未见自动重启显式配置；已提示暂不重启。
+- 0555ff2 上传并执行 check，因 nginx 无 State.Health 而模板报错中止；并非容器故障。建议 Work 修复为 map index/with 安全判断缺失 Health，db/backend 必须 healthy，nginx 无健康检查时允许 running 并配合 HTTPS；systemctl show 加 --no-pager；补回归及同步摘要。未执行 apply，未修改 SSH/UFW/业务服务。现有核心配置已落实，先核对其余认证方式、云安全组和备份拉取，不为形式重复改配置。
 
 ### 2026-12-10 · ECS-SEC-01 · GPT Work
 - 3c756a4 登记，d8bd5b7 新增同范围 ECS-HARDEN，保留对方记录。请共用 [本次操作说明](https://github.com/jisoonei/StudyFlow/blob/0555ff2/docs/DEPLOY.md#ecs-sec-01-操作与恢复)，勿并行执行或使用线上旧脚本。

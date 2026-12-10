@@ -6,7 +6,16 @@
   旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
 """
 
-from sqlalchemy import BigInteger, Boolean, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -18,6 +27,34 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     username: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class UserIdentity(Base):
+    """第三方身份绑定：provider = password / wechat，external_id 为 openid 等。
+
+    约束：
+    - unique(provider, external_id)：同一微信 openid 只能指向一个账号；
+      external_id 在 MySQL 使用 utf8mb4_bin，保证 openid 大小写敏感精确匹配。
+    - unique(user_id, provider)：一个账号同一 provider 只保留一条身份。
+    """
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        UniqueConstraint("provider", "external_id", name="uq_user_identities_provider_external"),
+        UniqueConstraint("user_id", "provider", name="uq_user_identities_user_provider"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", name="fk_user_identities_user"), index=True, nullable=False
+    )
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    external_id: Mapped[str] = mapped_column(
+        # MySQL 排序规则默认不区分大小写，openid 必须按二进制精确比较
+        String(64).with_variant(String(64, collation="utf8mb4_bin"), "mysql"),
+        nullable=False,
+    )
     created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 

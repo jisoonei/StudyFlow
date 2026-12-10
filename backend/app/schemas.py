@@ -227,3 +227,30 @@ class AuthOut(BaseModel):
 
 class MeOut(BaseModel):
     username: str
+
+
+class WechatLoginIn(BaseModel):
+    """小程序登录：code 可选（云托管 callContainer 场景由 header 提供 openid）。"""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    code: str | None = None
+
+
+class WechatAuthOut(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    token: str
+    username: str
+    is_new: bool = False
+
+
+class BindIn(BaseModel):
+    """把当前微信 openid 绑定到**当前登录账号**；不接受指定其他账号/改绑参数。
+
+    extra="forbid"：显式拒绝 username/password/replace 等旧字段，避免静默改绑。
+    """
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+
+    code: str | None = None

@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Beta 云端冒烟：真实 HTTP，验证注册/登录、写事件、统计与双账号隔离。
 
-用法（在 ECS 仓库根）：python3 deploy/ecs/smoke.py [http://47.83.154.10]
+用法（在 ECS 仓库根）：python3 deploy/ecs/smoke.py [http://47.83.154.10] [--check-registration]
+--check-registration 仅在后端已含 F2-06 注册规则（feat/f2-06-registration-rules）时启用。
 只使用本次随机生成的测试账号，不触碰任何真实用户数据。
 """
 import json
 import secrets
 import sys
+import time
 import urllib.error
 import urllib.request
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://47.83.154.10").rstrip("/") + "/api/v1"
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+CHECK_REG = "--check-registration" in sys.argv
+BASE = (args[0] if args else "http://47.83.154.10").rstrip("/") + "/api/v1"
 SUFFIX = secrets.token_hex(3)
 PASS = "Beta1234"
 
@@ -59,14 +63,18 @@ token_a = (body_a or {}).get("token")
 token_b = (body_b or {}).get("token")
 check("A/B 拿到不同 token", bool(token_a) and bool(token_b) and token_a != token_b)
 
-print("== 3. 注册规则校验（F2-06 后端契约） ==")
-status, body = call("POST", "/auth/register", body={"username": "x" * 11, "password": PASS})
-check("用户名 11 码点被拒", status in (400, 422), (status, body))
-status, body = call("POST", "/auth/register", body={"username": "beta_weak_" + SUFFIX, "password": "12345678"})
-check("纯数字密码被拒", status in (400, 422), (status, body))
+print("== 3. 注册规则校验（F2-06 后端契约，可选） ==")
+if CHECK_REG:
+    status, body = call("POST", "/auth/register", body={"username": "x" * 11, "password": PASS})
+    check("用户名 11 码点被拒", status in (400, 422), (status, body))
+    status, body = call("POST", "/auth/register", body={"username": "beta_weak_" + SUFFIX, "password": "12345678"})
+    check("纯数字密码被拒", status in (400, 422), (status, body))
+else:
+    print("  SKIP  当前后端未合并 F2-06 注册规则分支；需要时加 --check-registration")
 
 print("== 4. 账号 A 写入学习事件 ==")
-event = {"title": "Beta 冒烟", "duration": 25, "occurredAt": 1765000000000, "clientId": "beta-" + SUFFIX}
+now_ms = int(time.time() * 1000)
+event = {"title": "Beta 冒烟", "duration": 25, "occurredAt": now_ms, "clientId": "beta-" + SUFFIX}
 status, body = call("POST", "/sessions", token_a, event)
 check("A 创建事件 201", status == 201, (status, body))
 status, again = call("POST", "/sessions", token_a, event)

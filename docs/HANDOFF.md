@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| F2-CLOSE | 进行中 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql 临时 CI、五链路补验及部署方案 | 仅隔离测试，不改 UI、不部署 |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -75,6 +76,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F2-CLOSE · GPT Work
+- 复核远端 ledger@26318e、feature/backend@12ec0d2、联合后端 467acd7、main@f89f82e。交接簿恢复写入。仅隔离 CI 和定向补测，沿用已通过检查。
 
 ### 2026-12-09 · F2-07-Q · GPT Work 已发布
 - 用户授权测试通过即部署。[#27](https://github.com/jisoonei/StudyFlow/pull/27) c91f1d8 → main@f89f82e，仅 StudyTipsPage.tsx。移除快捷入口仅欢迎页显示的条件，保留草稿、焦点和读取锁。回退可撤销该合并，基线 a3eb1ff。无接口、样式、数据变更。

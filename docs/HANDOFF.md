@@ -12,7 +12,8 @@
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
-| F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 |
+| F3-01 微信身份 | 已实现，分支待验收 / Trae | feat/f3-01-wechat-identity@eefb16e ← feature/backend@863a7df | `user_identities` 表 + 迁移 `d4b8f1c7a2e9`；`/auth/wechat/login`（X-WX-OPENID 或 code2Session）；`/auth/bind`；callContainer 适配层 | pytest 52 passed（新增 10 项）；迁移 upgrade→downgrade→upgrade 通过；网页账号/数据兼容；未部署、未改 UI、未购资源；分支未合并 | 待用户验收后合并；云托管环境仍未开通 |
+| F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
@@ -79,6 +80,18 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F3-01 微信身份 · Trae
+- 用户确定走 B（微信云托管，暂不开通环境），启动 F3-01：只做后端身份能力，不部署、不购资源、不改网页 UI。
+- 分支 `feat/f3-01-wechat-identity@eefb16e`（基于 feature/backend@863a7df，未合并）。改动：
+  - `models.py` 新增 `UserIdentity`；迁移 `d4b8f1c7a2e9` 建 `user_identities`（`unique(provider, external_id)`、`user_id` 索引、FK→users）。
+  - `app/wechat.py` 适配层：`X-WX-OPENID`（callContainer 内网）优先，其次 `code2Session`；AppID/Secret 仅读环境变量，未配置返回 503。
+  - `POST /auth/wechat/login`：新 openid 自动建号（`wx`+6 位摘要，随机不可登录口令），重复登录幂等返回同一账号并 `isNew=false`。
+  - `POST /auth/bind`：需 Bearer；校验目标账号密码；openid/账号冲突返回 409，`replace=true` 才改绑；重复绑定幂等 200。
+  - 网页注册/登录逻辑与数据结构未改动；未调用 `_claim_orphans`（避免微信新号继承旧孤儿数据）。
+- 验证：本地 pytest 52 passed（原 42 + 新 10，覆盖 header/code/未配置/绑定/冲突/改绑/口令登录兼容/微信号不可密码登录）；临时 SQLite 上 Alembic upgrade→downgrade→upgrade 往返通过，`user_identities` 存在。
+- 文档：API_CONTRACT 两接口改为已实现并写明请求/响应与错误码；ROADMAP §15.2/§15.5.4 更新；DEPLOY §2 与两份 .env.example 增加 `WECHAT_APPID`/`WECHAT_SECRET`。
+- 未做：未部署到 ECS（线上仍为 feature/backend 版本，无该表）、未开通云托管、未写小程序代码。MySQL 实库迁移未跑（沿用 F2 结论，需临时 MySQL 环境）。
 
 ### 2026-12-10 · F2 闭环 + F3-00 调研 · Trae
 - Windows 异地备份任务补齐：`StudyFlow-DailyBackup`，每日 10:30 触发（本机时区 UTC-09:00，约北京次日 03:30），动作 `pull-backup-task.ps1` → `fetch-backups.ps1`；`StartWhenAvailable=true`（错过时间点后开机补跑），`LastResult=0`，日志 `C:\projects_code\backups\studyflow\pull.log`。首次因参数内联重定向失败（result=1），改为包装脚本后通过。

@@ -9,7 +9,7 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
-| F2-BETA-DEPLOY | 云端后端已部署，待 HTTPS / Trae | feature/backend@4260e5d | 阿里云 ECS 香港 47.83.154.10（Ubuntu 22.04，2C4G）；Docker Compose：mysql:8 + FastAPI + nginx；域名统一 api.linnai.online | 容器全 healthy；Alembic head；公网仅 22/80/443；冒烟 16/16；pytest 42 passed；真实前后端 4 项验收通过；备份+恢复演练+每日 cron 已配；待 Cloudflare 加 A 记录（仅 DNS）后签证书；正式站仍 Mock |
+| F2-BETA-DEPLOY | 云端后端+HTTPS 已就绪，待用户切 Pages 变量 / Trae | feature/backend@f732383 | 阿里云 ECS 香港 47.83.154.10（Ubuntu 22.04，2C4G）；Docker Compose：mysql:8 + FastAPI + nginx；`https://api.linnai.online` | 容器全 healthy；Alembic head；公网仅 22/80/443；HTTPS 200 + 301 + HSTS；证书 2027-03-10 到期，续期 dry-run 通过、cron 每日；冒烟 16/16；pytest 42 passed；真实前后端 5 项通过；备份+恢复演练；待用户在 Pages 设 VITE_USE_MOCK=false / VITE_API_BASE=https://api.linnai.online 后 Redeploy；harden.sh 待 sudo 执行 |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -77,6 +77,14 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F2-BETA-DEPLOY · Trae HTTPS 已启用，正式站切换交用户执行
+- 用户确认 DNS：`A api → 47.83.154.10`（Cloudflare 灰云）。`certbot-init.sh api.linnai.online linnaibest@gmail.com` 签发成功，证书 2027-03-10 到期，`ssl.conf` 生效、`default.conf` 移除。
+- 验证：`https://api.linnai.online/api/v1/health` 200；HTTP 301；HSTS `max-age=31536000`；`certbot renew --dry-run` 模拟续签成功（certbot 5.11 自带最长 5 分钟随机延迟，非故障）；续期 cron `25 4 * * *`。
+- CORS 收敛为 `https://studyflow.linnai.online` 与 `https://api.linnai.online`，测试用的 localhost/IP 已移除；HTTPS 下冒烟 16/16。
+- 真实前端（`VITE_API_BASE=https://api.linnai.online`）浏览器端到端通过：注册 201、专注 1 分钟写库 201、历史 1 条，无 CORS/混合内容错误。
+- 正式站切换方式由用户选择在 Cloudflare Pages 控制台改：Production 环境变量 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online` 后 Redeploy；回滚改回 `true` 即可。**用户尚未执行，正式站当前仍为 Mock。**
+- 未完成：`harden.sh`（SSH 仅密钥/ufw/自动更新）需用户输入 sudo 密码执行，本轮未跑。文档已同步 docs/DEPLOY.md §9.5/§9.6（feature/backend@f732383）。
 
 ### 2026-12-10 · F2-BETA-DEPLOY · Trae 阿里云 ECS 已部署并完成真实前后端联合验收
 - 用户开通阿里云 ECS 试用（960 小时）：香港 2C4G / 40GiB / Ubuntu 22.04.5，公网 47.83.154.10，登录用户 studyflow（sudo 需密码，由用户手动输入）。域名统一 `api.linnai.online`，不再另建 Beta 环境。

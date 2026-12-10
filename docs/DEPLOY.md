@@ -1,9 +1,9 @@
 # StudyFlow 部署与回滚
 
-- 版本：v1.1
-- 日期：2026-12-07
-- 适用批次：B5 云托管正式部署暂缓；当前路线为「本地联调 → 阿里云 ECS 香港 Beta → 小程序适配 → 国内正式部署」
-- 变更：Beta 后端选定阿里云 ECS 免费试用（个人版）香港地域，Docker Compose 运行 FastAPI + MySQL 8；不再采用 TiDB Cloud Starter + Render/Koyeb 组合（详见 §9）
+- 版本：v1.2
+- 日期：2026-12-10
+- 适用批次：B5 云托管正式部署暂缓；当前路线为「本地联调 → 阿里云 ECS 香港后端 → 小程序适配 → 国内正式部署」
+- 变更：Beta 后端已部署到阿里云 ECS 免费试用（个人版）香港地域，Docker Compose 运行 FastAPI + MySQL 8；Beta 域名统一为 `api.linnai.online`（详见 §9）
 
 ---
 
@@ -12,8 +12,8 @@
 | 环境 | 前端 | 后端 | 数据库 | 用途 |
 |---|---|---|---|---|
 | local | Vite dev server（`VITE_USE_MOCK=false`） | 本机 uvicorn 8000 | SQLite（隔离文件）或 compose MySQL | 日常开发与真实联调 |
-| beta | Cloudflare Pages（仍 Mock 或指向 Beta 后端） | 阿里云 ECS 免费试用（个人版）香港，Docker Compose（FastAPI） | 同机 Docker MySQL 8（数据卷持久化） | 云端验证，非正式 |
-| prod | Cloudflare 正式域名（studyflow.linnai.online） | 云托管正式服务 | 云托管 MySQL 8 | 正式用户（暂缓） |
+| beta | Cloudflare Pages（`VITE_USE_MOCK=false` 指向云端后端） | 阿里云 ECS 香港，Docker Compose（FastAPI），域名 `api.linnai.online` | 同机 Docker MySQL 8（数据卷持久化） | 云端后端，供正式站切换使用 |
+| prod | Cloudflare 正式域名（studyflow.linnai.online） | 同上（切换后直连云后端） | 同上 | 正式用户（切换需授权） |
 
 ## 2. 环境变量清单
 
@@ -135,9 +135,9 @@ curl http://127.0.0.1:8000/api/v1/health   # {"status":"ok"}
 - 收益量级：工具类小程序月收入通常十几到几十元，不足以覆盖服务器成本。
 - 处置：默认关闭；仅作部分回本手段，不作为运营目标。详见 ROADMAP §9.2。
 
-## 9. 阿里云 ECS 香港 Beta 方案（2026-12-10 已选定，未开通）
+## 9. 阿里云 ECS 香港 Beta 方案（2026-12-10 已部署内测）
 
-> 结论：Beta/内部联调使用阿里云 **云服务器 ECS 免费试用（个人版）**，香港地域，Docker Compose 运行 FastAPI + MySQL 8。不再采用 TiDB Cloud Starter + Render/Koyeb 组合。正式生产仍按 §4.2 / ADR-001（微信云托管 MySQL 8）暂缓。
+> 结论：云端后端使用阿里云 **云服务器 ECS 免费试用（个人版）**，香港地域，Docker Compose 运行 FastAPI + MySQL 8；`api.linnai.online` 统一指向该实例，不再另建 Beta 环境。微信云托管（ADR-001）在试用期结束前再评估，本阶段不启用。
 
 ### 9.1 试用产品选型
 
@@ -149,7 +149,7 @@ curl http://127.0.0.1:8000/api/v1/health   # {"status":"ok"}
 - 试用 ECS **不支持 ICP 备案**，因此选香港地域，避免备案阻塞；若改用内地节点，必须先完成域名备案。
 - 300 元额度不等于永久免费；规格越高消耗越快，先按 2vCPU/4GiB 起步并开启余额告警。
 
-### 9.2 Beta 目标架构
+### 9.2 云端目标架构
 
 ```
 Cloudflare Pages（网页静态）
@@ -163,17 +163,17 @@ Cloudflare Pages（网页静态）
 
 - 安全组只开 22（限定来源）/80/443；不暴露 3306。
 - Nginx 反代 `/api` 到 FastAPI；HTTPS 证书使用 Let's Encrypt 并自动续期。
-- 前端仍在 Cloudflare Pages，`VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.<域名>`；`CORS_ORIGINS` 填 Pages 域名。
+- 前端仍在 Cloudflare Pages，`VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online`；`CORS_ORIGINS` 填 Pages 域名。
 - 迁移随容器启动执行 `alembic upgrade head`；每日 `mysqldump` 备份并保留 7 天，上线前做一次恢复演练。
 - 环境变量只放服务端：`DATABASE_URL`、`STUDYFLOW_SECRET`（≥32 字节随机）、`CORS_ORIGINS`、`PORT`。
 
 ### 9.3 风险与约束
 
 1. 试用 ECS 不支持备案；选香港免备案，但若切内地节点需先备案。
-2. 单机无高可用；Beta 不承诺 SLA，正式仍需云托管或独立 MySQL。
+2. 单机无高可用；试用不承诺 SLA，到期前需决定续费、迁移或停服。
 3. 公网安全：强密码、限制 SSH 来源、及时更新系统、MySQL 不暴露公网。
-4. 国内访问香港延迟可接受但不稳定；Beta 仅用于功能验证。
-5. 不得把正式网站 Mock 直接切到 Beta；正式切换需单独授权。
+4. 国内访问香港延迟可接受但不稳定，必要时再评估内地节点。
+5. 前端切到真实 API 需单独授权；未授权前正式站保持 Mock。
 6. 试用到期前 2 周复盘：续费、迁移或停服，禁止预付长期费用。
 
 ### 9.4 启用前置条件（需用户授权）
@@ -225,21 +225,36 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 
 已知偏差：
 
-- 该分支不含 F2-06 注册规则（`_validate_registration` 仅在 `feat/f2-06-registration-rules`），Beta 目前接受任意长度用户名/纯数字密码；`smoke.py --check-registration` 可在此规则合并后开启对应断言。
-- 尚未启用 HTTPS，暂以 `http://47.83.154.10` 提供内测；DNS 与证书步骤见 §9.6。
+- F2-06 注册规则已合入 `feature/backend`（`7bea321`），Beta 现按「用户名 1–10 码点、密码 8–16 码点且含字母与数字」校验；`smoke.py --check-registration` 对应断言已通过。
+- HTTPS 尚未启用（`api.linnai.online` 的 A 记录待添加），暂以 `http://47.83.154.10` 提供内测；DNS 与证书步骤见 §9.6。
+
+### 9.5.1 真实前后端联合验收（2026-12-10）
+
+前端以 `VITE_USE_MOCK=false`、`VITE_API_BASE=http://47.83.154.10` 构建静态包，`vite preview` 于 `localhost:4173` 运行，浏览器直连 ECS 真实后端：
+
+| 用例 | 结果 | 证据 |
+|---|---|---|
+| 注册新账号并进入应用 | 通过 | `POST /api/auth/register` 201；资料 `PUT /api/profile` 200 |
+| 专注 1 分钟并记入历史 | 通过 | 提示「已记录 1 分钟专注」，历史显示「共 1 条 · 1 分钟」 |
+| 刷新后记录仍在 | 通过 | F5 后历史仍为 1 条 |
+| 第二个账号看不到旧账号数据 | 通过 | 新账号历史显示「共 0 条 · 0 分钟」 |
+| 后端 pytest | 42 passed | 容器内 `python -m pytest` |
+| 云端 API 冒烟 | 16/16 | `smoke.py --check-registration` |
 
 ### 9.6 域名与 HTTPS（待执行）
 
-1. Cloudflare DNS 新增记录：`A` / 名称 `api` / 内容 `47.83.154.10` / 代理状态**关闭（灰云，仅 DNS）**——Let's Encrypt HTTP-01 需要直连；证书签发后可再开代理。
-2. 等待解析生效：`dig +short api.<你的域名>` 返回 `47.83.154.10`。
+Beta 域名已统一为 `api.linnai.online`（`linnai.online` 托管在 Cloudflare，NS 为 `mallory/wilson.ns.cloudflare.com`）。
+
+1. Cloudflare DNS 新增记录：类型 `A`、名称 `api`、内容 `47.83.154.10`、代理状态**仅 DNS（灰云）**——Let's Encrypt HTTP-01 需直连；证书签发后可再开代理。
+2. 等待解析生效：在 ECS 执行 `getent hosts api.linnai.online` 应返回 `47.83.154.10`。
 3. 在 ECS 签发并启用：
    ```bash
    cd ~/studyflow
-   bash deploy/ecs/certbot-init.sh api.<你的域名> <你的邮箱>
+   bash deploy/ecs/certbot-init.sh api.linnai.online <你的邮箱>
    ```
-4. 验证：`curl -I https://api.<你的域名>/api/v1/health`，应返回 200；`http` 应 301 跳 `https`。
-5. 把 `CORS_ORIGINS` 里的 HTTP IP 替换为 `https://api.<你的域名>` 视需要保留，然后 `docker compose ... up -d backend`。
-6. 前端 Cloudflare Pages 构建变量设 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.<你的域名>`——**此项需单独授权**，正式站当前仍为 Mock。
-7. 续期（建议后续加 cron）：`docker compose --env-file .env -f deploy/ecs/docker-compose.ecs.yml --profile certbot run --rm certbot renew && docker compose --env-file .env -f deploy/ecs/docker-compose.ecs.yml exec nginx nginx -s reload`
+4. 验证：`curl -I https://api.linnai.online/api/v1/health` 返回 200；`http` 返回 301。
+5. 把 `CORS_ORIGINS` 中的测试来源清掉，保留 `https://studyflow.linnai.online` 与 `https://api.linnai.online`，重启 backend。
+6. 前端 Cloudflare Pages 构建变量设 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online`——**需单独授权**，正式站当前仍为 Mock。
+7. 续期已配置 cron：`25 4 * * *` 执行 [certbot-renew.sh](../../deploy/ecs/certbot-renew.sh)（到期前 30 天才会实际续签，随后重载 Nginx）。
 
 

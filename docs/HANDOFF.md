@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ECS-SEC-01 | 进行中 / GPT Work L3 | feature/backend@266abf6 → fix/ecs-hardening | deploy/ecs/harden.sh、测试与部署说明，依赖 SSH、Docker、HTTPS、cron、Windows 拉取 | 只做脚本与预检准备，线上 sudo 由用户执行 |
+| ECS-SEC-01 | 脚本与隔离测试完成，待现场预检 / GPT Work L3 | feature/backend@266abf6 → fix/ecs-hardening@0555ff2 | SSH 仅密钥、保护现有服务、10 分钟回滚；未合并未部署 | 与 ECS-HARDEN 共用一次预检，用户在 ECS 手动 sudo |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | ECS-HARDEN | 已认领，待实际服务器只读预检 / GPT Chat（L3） | feature/backend@266abf6；拟 security/ecs-hardening | 仅 deploy/ecs/harden.sh、相关部署说明和安全验证；线上原版本保持不变 | SSH实际配置、密钥及应急入口、UFW与Docker端口、自动安全更新、备份与回滚；禁止全量升级、重置防火墙、部署业务代码；用户本机执行sudo，F3-03暂缓 |
@@ -83,6 +83,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-SEC-01 · GPT Work
+- 3c756a4 登记，d8bd5b7 新增同范围 ECS-HARDEN，保留对方记录。请共用 [本次操作说明](https://github.com/jisoonei/StudyFlow/blob/0555ff2/docs/DEPLOY.md#ecs-sec-01-操作与恢复)，勿并行执行或使用线上旧脚本。
+- fix/ecs-hardening@0555ff2 仅改 deploy/ecs/harden.sh、test-harden.sh、docs/DEPLOY.md。移除 UFW 与软件包变更，检查 sshd -T/-C、容器、本机 TLS、备份和续签任务。真实 OpenSSH 解析与模拟服务回归通过，远端文件一致。无 ECS 会话，未核实线上、Windows 拉取及真实计时器。应用后 10 分钟未确认自动回滚，手动 sudo bash /root/ecs-sec-01.sh rollback。未合并未部署。
+
 
 ### 2026-12-10 · ECS-HARDEN · GPT Chat 认领
 - F3-02 已合并，F3-03 暂缓；核对 feature/backend@266abf6、原 harden.sh、AGENTS 与部署备份说明。旧脚本无生效配置核验、UFW reset、全量 apt upgrade，暂禁执行。

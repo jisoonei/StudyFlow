@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ECS-SEC-01 | 脚本修复与公网 HTTPS 通过，待现场验收 / GPT Work L3 | fix/ecs-hardening@0555ff2 → bec015b | 缺失 Health、禁分页、最新备份完整性、文档及测试；未合并未部署 | 已确认其余认证关闭，所示安全组规则已核对，待新版 check 和 Windows 任务及同名副本摘要；禁止重复 apply |
+| ECS-SEC-01 | 脚本修复与公网 HTTPS 通过，待现场验收 / GPT Work L3 | fix/ecs-hardening@bec015b → b40e61d | 缺失 Health、禁分页、最新备份完整性、文档及测试；未合并未部署 | 已确认其余认证关闭，所示安全组规则已核对，待新版 check 和 Windows 任务及同名副本摘要；禁止重复 apply |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | ECS-HARDEN | 现场核心配置已通过，剩余只读核验 / GPT Chat（L3） | 与 GPT Work ECS-SEC-01 共用 fix/ecs-hardening@0555ff2 | 用户截图证实密钥登录、VNC studyflow 控制台、sshd -T/-C root/密码/交互均 no、公钥 yes、UFW active 默认拒绝入站，22/80/443；DB/backend healthy，HTTPS ok、备份存在、APT定时器启用 | 新版 check 因 nginx 无 .State.Health 中止，未 apply；不重复加固，补查其余认证方式及安全组、备份拉取；Work 负责脚本兼容修复，不并行改代码 |
@@ -83,6 +83,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-SEC-01 · Windows 联合验收入口
+- 833cda9 接续。fix/ecs-hardening@b40e61d 新增 deploy/ecs/verify-offsite.ps1 及 docs/DEPLOY.md 操作入口，固定校验 bec015b 的 harden.sh，仅 check、查询任务并比对已有副本。不运行拉取或清理，不改线上。代码回退点 bec015b。
+- PowerShell 7.4.19 Linux 隔离测试，模拟 SSH、sudo 和 Windows 任务，真实 gzip、SHA256。正常通过，SSH、预检、任务、缺文件、摘要不符五项异常均拒绝。未合并未部署，实际 Windows 与 ECS 待用户本机反馈 ECS CHECK / TASK / OFFSITE SHA256 三项状态。
+
 
 ### 2026-12-10 · ECS-SEC-01 · 安全组脱敏复核
 - 用户提供普通安全组入出方向。所示 IPv4 入站共 5 条，SSH 仅 Workbench 私网段及单一 /32（归属由用户本地核对），80/443 对公网，允许 ICMPv4；未见 3306、8000 或全端口 TCP 放行。出站无显式规则，默认允许。仅覆盖所示组，未改任何规则。若管理出口变化需复核异地拉取连通性。

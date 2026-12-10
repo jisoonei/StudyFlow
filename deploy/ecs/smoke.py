@@ -54,7 +54,8 @@ status, body = call("GET", "/health")
 check("health 200 且 status=ok", status == 200 and body.get("status") == "ok", (status, body))
 
 print("== 2. 注册两个测试账号 ==")
-user_a, user_b = "beta_a_" + SUFFIX, "beta_b_" + SUFFIX
+# 注册规则：用户名 1~10 个码点，故用 "a"+后缀 / "b"+后缀
+user_a, user_b = "a" + SUFFIX, "b" + SUFFIX
 status_a, body_a = register(user_a)
 status_b, body_b = register(user_b)
 check("账号 A 注册 201", status_a == 201, (status_a, body_a))
@@ -67,7 +68,7 @@ print("== 3. 注册规则校验（F2-06 后端契约，可选） ==")
 if CHECK_REG:
     status, body = call("POST", "/auth/register", body={"username": "x" * 11, "password": PASS})
     check("用户名 11 码点被拒", status in (400, 422), (status, body))
-    status, body = call("POST", "/auth/register", body={"username": "beta_weak_" + SUFFIX, "password": "12345678"})
+    status, body = call("POST", "/auth/register", body={"username": "w" + SUFFIX, "password": "12345678"})
     check("纯数字密码被拒", status in (400, 422), (status, body))
 else:
     print("  SKIP  当前后端未合并 F2-06 注册规则分支；需要时加 --check-registration")

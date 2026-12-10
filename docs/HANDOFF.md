@@ -8,14 +8,16 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
+| ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；合并前及合并后 CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | ECS-SEC-01 只读验收已通过，无需 apply |
 | ECS-HARDEN | 现场核心配置已通过，共享核验结果已归档 / GPT Chat（L3） | 与 GPT Work ECS-SEC-01 共用 fix/ecs-hardening@0555ff2 | 用户截图证实密钥登录、VNC studyflow 控制台、sshd -T/-C root/密码/交互均 no、公钥 yes、UFW active 默认拒绝入站，22/80/443；DB/backend healthy，HTTPS ok、备份存在、APT定时器启用 | 原预检阻塞已由 ECS-SEC-01 解决，用户确认三项通过，见最近记录；保留原执行者记录 |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
-| F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
+| F3-00 小程序接入调研 | 已选 B，暂不开通 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 微信云托管 callContainer 路线已由用户选择；身份能力见 F3-01 | F3-04 再核实平台规则、可信入口及费用；开通/迁移另行授权 |
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
-| F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03 暂缓；未部署、未开云托管、未改网页 |
+| F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
+| F3-03A | 范围已登记，待 Trae 自行认领开工 / L2（隔离 L3） | feature/backend@de9af6f；建议 feat/f3-03a-miniapp-plans | 仅 miniapp 科目（查询/创建/删除）、集合 CRUD、任务 CRUD/状态展示、关联专注入口；沿用 API 与 A1 品牌，实际计时/完成记账留 B | 本地真实 API 验证 CRUD、刷新、集合删除转未分组、双账号及切换时迟到响应隔离；typecheck/weapp/H5；独立提交待审，不部署不合并 |
+| AI-01 | 方案初稿完成，补充用途与预算约束 / GPT Chat（L0） | 网页 main@69cdb36；生产后端精确构建 SHA 待发布前核对；F3 并行 | 学习助手而非通用 AI；中文模型候选、服务端适配、按需数据摘要、现有 UI 保留、合规评估；不开发小窝成长 | 模型/地域/费率/合规待实测核验，预算建议待批准；先定稿再认领 AI-02，未接 API、未付费、未部署 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -83,6 +85,16 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F3-03A 开工交接 · GPT Chat（Trae 待认领）
+- Trae 经用户转述：本地 feature/backend@de9af6f 与远端一致、工作区干净；PR #28 为 Chat 合并；miniapp 骨架已合入 266abf6，登录分流/绑定提示/401 同步已验收；微信身份表与接口仅开发分支，线上未部署。F3-03 尚未开始；harden.sh、DEPLOY.md 存在。本轮远端 de9af6f 与合并后 CI 48571940915 success 已核对，本机及线上状态沿用报告，不重复测试。
+- 开工：Trae 回读本簿、刷新实际基线和本地状态，自行认领 F3-03A 后独立分支实施。复用 miniapp/src/api/types.ts 与 client、现有契约；科目只做现有 GET/POST/DELETE（不另造编辑接口）；集合 CRUD、任务 CRUD（仅未完成任务可编辑）、待办/已完成和集合筛选；删除集合后任务未分组。关联专注入口传递合法任务 ID，未实现计时前明确不可用或留待 B，不制造假计时/假记录。完成任务的写入/时长联动统一由 F3-03B 验证，A 不直接改变完成状态、不写学习事件。
+- 验收：本地 SQLite+真实 API，新增/编辑/删除/刷新回读、空态/失败重试、集合删除后未分组、已完成任务不可编辑；A/B 用户数据隔离及退出/切换后迟到请求不得污染新会话，401 仅影响对应会话；窄屏可操作。typecheck、weapp、H5 构建及相关测试，必要时补临时 MySQL 受影响项，不重复身份迁移/生产验收。提交 SHA、证据、未测真机项、回退点与下一步后回读；不合并、不部署、不改网页、不购资源。F3-03B/C 待逐批验收。
+
+### 2026-12-10 · AI-01 学习搭子方案补充：用途边界及反滥用 · GPT Chat
+- 首版允许学习方法、课程概念解释、合理的学习编程辅导（小例子/思路/纠错）、任务计划、真实学习数据复盘、专注联动；拒绝与学习无关的通用问答、代做完整个人/商业项目、批量生成代码/文案、自动化代理、API 中转/套壳、刷额度及提示词绕过。不能简单屏蔽编程关键词，以任务范围、规模和目的区分。拒绝时简短引导至学习场景。
+- 强制服务端多层约束：登录后可用，初期白名单；输入长度/上下文/输出上限、廉价本地规则先拦明确越界、模糊请求用受限分类且计入额度；模型提示词仅辅助，输出结构及用途校验，不暴露通用模型代理、任意工具、SQL、文件执行或用户自定义系统提示词。按账号/IP/设备风险、短时频率、单用户并发及全站预算限流；检测多号、批量重复及脚本刷量，避免误封共享校园网。并发原子预算预占，失败/超时/重试及分类调用计入实际费用，幂等请求、供应商额度告警/可用硬上限、熔断和后台紧急关闭；预算耗尽回退现有本地能力，不自动升级模型或充值。
+- 建议内测月30元、日1元、每账号日20次、并发1、输入4000/输出800 Token、最多最近6轮（均为待批准初值，含分类/重试费用，按实际地域费率重新核算）；对话用途和反滥用须写入正式专项设计及验收，测试越界、伪装学习、拆分长项目、提示注入、多账号并发、额度耗尽、正常课程编程辅导等。模型/价格/地域、数据合规及上游可用性尚需官方核验和实测；未开通、充值、调用或实施。AI 后续独立基于已验收生产业务版本发布，不夹带未部署 F3；小窝深度成长后置仍属路线建议。
 
 ### 2026-12-10 · ECS-SEC-01-ARCHIVE 结项 · GPT Chat
 - 用户授权；PR #28 的 [CI](https://github.com/jisoonei/StudyFlow/actions/runs/48571430635) success，基线及头不变，无冲突；merge → feature/backend@de9af6f，PR 已 merged，合并树与 b40e61d 无差异，较 266abf6 仅4个安全专项文件。main@69cdb36 不变；保留分支与回退点 266abf6。

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ECS-SEC-01 | 脚本与隔离测试完成，待现场预检 / GPT Work L3 | feature/backend@266abf6 → fix/ecs-hardening@0555ff2 | SSH 仅密钥、保护现有服务、10 分钟回滚；未合并未部署 | 与 ECS-HARDEN 共用一次预检，用户在 ECS 手动 sudo |
+| ECS-SEC-01 | 脚本修复与公网 HTTPS 通过，待现场验收 / GPT Work L3 | fix/ecs-hardening@0555ff2 → bec015b | 缺失 Health、禁分页、最新备份完整性、文档及测试；未合并未部署 | 已确认其余认证关闭，仅复跑新版 check、核对安全组和 Windows 同名副本摘要；禁止重复 apply |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | ECS-HARDEN | 现场核心配置已通过，剩余只读核验 / GPT Chat（L3） | 与 GPT Work ECS-SEC-01 共用 fix/ecs-hardening@0555ff2 | 用户截图证实密钥登录、VNC studyflow 控制台、sshd -T/-C root/密码/交互均 no、公钥 yes、UFW active 默认拒绝入站，22/80/443；DB/backend healthy，HTTPS ok、备份存在、APT定时器启用 | 新版 check 因 nginx 无 .State.Health 中止，未 apply；不重复加固，补查其余认证方式及安全组、备份拉取；Work 负责脚本兼容修复，不并行改代码 |
@@ -83,6 +83,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-SEC-01 · GPT Work 只读收尾
+- 接续 e81018f 与用户现场确认，公钥、VNC 正常，root、密码、交互、Hostbased、Kerberos、GSSAPI、空密码均关闭。无需重复写入。公网浏览器直验 https://api.linnai.online/api/v1/health 返回 {"status":"ok"}。
+- [bec015b 操作说明](https://github.com/jisoonei/StudyFlow/blob/bec015b/docs/DEPLOY.md#ecs-sec-01-操作与恢复) 取代旧现场步骤。严格 Go 模板复现旧错误，新版 db/backend 必须 healthy，nginx 仅缺健康检查时允许 running 并核 TLS。禁分页、异常状态、备份过期/损坏、SSH 与回滚隔离回归通过，三文件回读一致。脚本 SHA256 32e1dd847e688321e7c9d8855ed926e64b0ad3e039359945e72054219bd03909。
+- 尚无 ECS/Windows 终端和安全组规则，待新版 check 现场结果、所有关联组入出方向及 Windows 最近任务与 SHA256。未执行 PowerShell 或真实 Docker/systemd 回归。未 apply、未改线上、未升级、未重启、未合并或部署。无需服务器回退，代码对照点 0555ff2。
+
 
 ### 2026-12-10 · ECS-HARDEN · Chat 现场预检增量
 - 用户现场截图：VNC studyflow 登录成功；SSH 公钥登录及 sudo 可用；sshd -T/-C global/studyflow/root 一致：root/password/kbdinteractive=no，pubkey=yes，authenticationmethods=any；UFW active、默认拒绝入站，22/80/443；宿主机无3306/8000监听；DB/backend healthy，nginx运行，HTTPS ok、三份近期备份、APT周期任务正常。未见自动重启显式配置；已提示暂不重启。

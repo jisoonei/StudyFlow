@@ -26,7 +26,7 @@ if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
     # SQLite 默认不允许跨线程共享连接；FastAPI 每请求一个会话，需关闭该校验
     _connect_args["check_same_thread"] = False
 else:
-    # 云数据库/连接代理常主动断开空闲连接（如 TiDB Cloud Starter 建议 ≤5 分钟），
+    # 云数据库/连接代理常主动断开空闲连接，
     # 取连接前预检 + 定期回收，避免拿到失效连接
     _engine_kwargs.update(pool_pre_ping=True, pool_recycle=300)
 

@@ -1,4 +1,4 @@
-# 平台无关后端镜像：Render / Koyeb / 微信云托管 / 自建服务器通用
+# 平台无关后端镜像：阿里云 ECS / 微信云托管 / 自建服务器通用
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -23,7 +23,7 @@ USER appuser
 
 EXPOSE 8000
 
-# 健康检查用容器内 Python，无需额外安装 curl；PORT 由平台注入（Render 默认 10000）
+# 健康检查用容器内 Python，无需额外安装 curl；PORT 由平台注入（默认 8000）
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('PORT','8000'), timeout=3).read()"
 

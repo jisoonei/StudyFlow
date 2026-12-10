@@ -82,7 +82,7 @@ VITE_USE_MOCK=true
 
 > 注意：仓库内已附带 `vercel.json` 与 `netlify.toml` 作为参考。由于公共静态资源位于仓库根的 `frontend/public`，部署时需保留整个仓库结构（Vite 配置会按相对路径引用）。
 >
-> 当前部署的是 **Mock 版本**，数据不持久化；待 FastAPI 后端上线后，需将后端部署到支持 Python 的服务（如 Render / Railway / 自有服务器），并在托管平台配置 API 地址环境变量。
+> 当前部署的是 **Mock 版本**，数据不持久化；待 FastAPI 后端上线后，Beta 使用阿里云 ECS 香港（Docker Compose + MySQL 8），正式阶段按 ADR-001 走微信云托管；前端通过 `VITE_API_BASE` 指向后端。
 
 ---
 

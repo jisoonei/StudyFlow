@@ -2,8 +2,8 @@
 
 - 版本：v1.1
 - 日期：2026-12-07
-- 适用批次：B5 云托管正式部署暂缓；当前路线为「本地联调 → 免费云端 Beta → 小程序适配 → 国内正式部署」
-- 变更：新增平台无关容器基线（Dockerfile / docker compose / .env 模板 / 健康检查），补充免费云端 Beta 兼容性调查（§9）
+- 适用批次：B5 云托管正式部署暂缓；当前路线为「本地联调 → 阿里云 ECS 香港 Beta → 小程序适配 → 国内正式部署」
+- 变更：Beta 后端选定阿里云 ECS 免费试用（个人版）香港地域，Docker Compose 运行 FastAPI + MySQL 8；不再采用 TiDB Cloud Starter + Render/Koyeb 组合（详见 §9）
 
 ---
 
@@ -12,19 +12,19 @@
 | 环境 | 前端 | 后端 | 数据库 | 用途 |
 |---|---|---|---|---|
 | local | Vite dev server（`VITE_USE_MOCK=false`） | 本机 uvicorn 8000 | SQLite（隔离文件）或 compose MySQL | 日常开发与真实联调 |
-| beta | Cloudflare Pages（仍 Mock 或指向 Beta 后端） | Render / Koyeb 免费实例（容器） | TiDB Cloud Starter 免费层 | 免费云端验证，非正式 |
+| beta | Cloudflare Pages（仍 Mock 或指向 Beta 后端） | 阿里云 ECS 免费试用（个人版）香港，Docker Compose（FastAPI） | 同机 Docker MySQL 8（数据卷持久化） | 云端验证，非正式 |
 | prod | Cloudflare 正式域名（studyflow.linnai.online） | 云托管正式服务 | 云托管 MySQL 8 | 正式用户（暂缓） |
 
 ## 2. 环境变量清单
 
-后端（云托管控制台 / Render / Koyeb / compose 配置）：
+后端（阿里云 ECS / Docker Compose / 云托管控制台）：
 
 | 变量 | 说明 | 示例 |
 |---|---|---|
 | `DATABASE_URL` | 数据库连接串 | `mysql+pymysql://user:pass@host:3306/studyflow?charset=utf8mb4` |
 | `CORS_ORIGINS` | 网页域名白名单（逗号分隔） | `https://studyflow.linnai.online` |
 | `STUDYFLOW_SECRET` | JWT 签名密钥（必须随机 ≥32 字节） | `openssl rand -hex 32` 生成 |
-| `PORT` | 监听端口；平台注入优先 | 本地 `8000`，Render 默认 `10000` |
+| `PORT` | 监听端口；平台注入优先 | 本地/容器默认 `8000` |
 
 前端（Cloudflare Pages 构建变量）：
 
@@ -61,6 +61,7 @@ curl http://127.0.0.1:8000/api/v1/health   # {"status":"ok"}
 - 启动：`python -m alembic upgrade head && uvicorn ... --port ${PORT:-8000}`，迁移随容器启动、幂等。
 - 数据库：compose 内 `mysql:8.0`（utf8mb4），带 `mysqladmin ping` 健康检查；数据卷 `mysql-data` 持久化。
 - 前端为静态站点，不在编排内；把其部署域名写入 `CORS_ORIGINS`。
+- Beta 在阿里云 ECS 香港使用同一 compose 基线：安全组只开 80/443，MySQL 不暴露公网，Nginx 反代 + HTTPS。
 
 ### 4.2 微信云托管（正式阶段暂缓）
 
@@ -134,30 +135,52 @@ curl http://127.0.0.1:8000/api/v1/health   # {"status":"ok"}
 - 收益量级：工具类小程序月收入通常十几到几十元，不足以覆盖服务器成本。
 - 处置：默认关闭；仅作部分回本手段，不作为运营目标。详见 ROADMAP §9.2。
 
-## 9. 免费云端 Beta 兼容性调查（2026-12-07，仅调查未开通）
+## 9. 阿里云 ECS 香港 Beta 方案（2026-12-10 已选定，未开通）
 
-> 结论先行：技术栈保持 FastAPI + MySQL（PyMySQL）+ JWT + Alembic。Beta 方案可选 Render 或 Koyeb 部署后端容器 + TiDB Cloud Starter 作 MySQL；均为免费层，**不用于正式环境**。本节只记录事实、风险与待验证项，未注册/未开通任何资源。
+> 结论：Beta/内部联调使用阿里云 **云服务器 ECS 免费试用（个人版）**，香港地域，Docker Compose 运行 FastAPI + MySQL 8。不再采用 TiDB Cloud Starter + Render/Koyeb 组合。正式生产仍按 §4.2 / ADR-001（微信云托管 MySQL 8）暂缓。
 
-### 9.1 平台免费层事实
+### 9.1 试用产品选型
 
-| 平台 | 免费规格 | 休眠/冷启动 | 持久化 | 其他限制 |
+| 试用产品 | 额度/期限 | 规格 | 地域 | 结论 |
 |---|---|---|---|---|
-| Render（Free Web Service） | 512MB RAM / 0.1 CPU / 750 实例小时/月 | 15 分钟无流量休眠，约 1 分钟唤醒 | 免费实例**不能挂持久盘**，重启丢本地文件 | 免费 Postgres 30 天删除（本方案不用，改用 TiDB） |
-| Koyeb（Free Instance） | 512MB RAM / 0.1 vCPU / 2GB SSD，每组织 1 个 | 1 小时无流量缩容到 0，唤醒数秒 | 免费实例**不能用 Volume** | 仅 Frankfurt / Washington 单区域；不能跑 Worker |
-| TiDB Cloud Starter | 每组织前 5 个实例：行存 5GiB + 列存 5GiB + 5000 万 RU/月 | 无服务器，按 RU 计费 | 云端托管 | 强制 TLS；无触发器/存储过程/UDF；单实例默认 400 并发连接 |
+| 云服务器 ECS 免费试用（个人版） | 300 元额度，3 个月内有效 | 8 个规格可选，最高 4vCPU/8GiB | 7 个地域，支持香港 | ✅ 选用：2vCPU/4GiB 起步，香港免备案 |
+| 轻量应用服务器 2vCPU 1GiB | 额度 1 个月内有效 | 2vCPU/1GiB | 内地及海外，但不含香港/新加坡/东京 | ❌ 不选：1GiB 跑 MySQL 8 + FastAPI 余量不足，期限短 |
 
-### 9.2 风险与待验证项
+- 试用 ECS **不支持 ICP 备案**，因此选香港地域，避免备案阻塞；若改用内地节点，必须先完成域名备案。
+- 300 元额度不等于永久免费；规格越高消耗越快，先按 2vCPU/4GiB 起步并开启余额告警。
 
-1. **Koyeb 新账号免费层可用性存疑**：官方文档仍列 Free Instance，但第三方资料称 2026-02 起新用户被要求在 $29/月 Pro 上开始、需绑卡。→ 待验证：实际注册是否仍可选免费实例（不绑卡）。
-2. **TiDB 空闲断连**：官方提示连接可能因维护/重启在 30 分钟后被断开，建议连接最大生命周期从 5 分钟起。→ 已适配：`database.py` 对非 SQLite 设 `pool_pre_ping=True`、`pool_recycle=300`；仍待真库验证。
-3. **TiDB 强制 TLS**：`DATABASE_URL` 需带 CA/ssl 参数，PyMySQL 需正确配置证书链。→ 待验证：`ssl_ca` 或 `ssl_verify_cert` 具体写法与证书获取路径。
-4. **冷启动 + 启动即迁移**：免费实例缩容后首次请求要唤醒并执行 `alembic upgrade head`，首屏可能明显变慢；TiDB 计费按 RU，频繁冷启动迁移会产生额外 RU。→ 待验证：唤醒耗时与 RU 增量；必要时改为部署时一次性迁移。
-5. **SQL 兼容性**：TiDB 不支持触发器/存储过程/UDF；本项目现有表结构（唯一约束、JSON、BigInteger、软删除）未见冲突。→ 待验证：在 TiDB 跑 `alembic upgrade head` + `mysql_api_smoke.py` 全绿。
-6. **免费层不适合正式流量**：休眠、无持久盘、连接数限制；正式阶段仍按 §4.2/§8 走云托管或学生机。
-7. **跨区延迟与国内访问**：Render/Koyeb 节点在美/欧，国内访问延迟高且不稳定；Beta 仅用于功能验证，不对外承诺可用性。
+### 9.2 Beta 目标架构
 
-### 9.3 Beta 启用前置条件（需用户另行授权）
+```
+Cloudflare Pages（网页静态）
+        │ HTTPS + CORS
+        ▼
+阿里云 ECS 香港（Docker Compose）
+   ├─ Nginx（80/443，TLS）
+   ├─ backend（FastAPI，8000，仅内网）
+   └─ mysql:8（3306 不暴露公网，数据卷持久化）
+```
 
-- 注册平台、绑定支付方式、创建实例均需明确授权；本轮**未执行**。
-- 前端 Beta 仍保持 Mock 或指向 Beta 后端，**不得关闭正式网站 Mock**。
+- 安全组只开 22（限定来源）/80/443；不暴露 3306。
+- Nginx 反代 `/api` 到 FastAPI；HTTPS 证书使用 Let's Encrypt 并自动续期。
+- 前端仍在 Cloudflare Pages，`VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.<域名>`；`CORS_ORIGINS` 填 Pages 域名。
+- 迁移随容器启动执行 `alembic upgrade head`；每日 `mysqldump` 备份并保留 7 天，上线前做一次恢复演练。
+- 环境变量只放服务端：`DATABASE_URL`、`STUDYFLOW_SECRET`（≥32 字节随机）、`CORS_ORIGINS`、`PORT`。
+
+### 9.3 风险与约束
+
+1. 试用 ECS 不支持备案；选香港免备案，但若切内地节点需先备案。
+2. 单机无高可用；Beta 不承诺 SLA，正式仍需云托管或独立 MySQL。
+3. 公网安全：强密码、限制 SSH 来源、及时更新系统、MySQL 不暴露公网。
+4. 国内访问香港延迟可接受但不稳定；Beta 仅用于功能验证。
+5. 不得把正式网站 Mock 直接切到 Beta；正式切换需单独授权。
+6. 试用到期前 2 周复盘：续费、迁移或停服，禁止预付长期费用。
+
+### 9.4 启用前置条件（需用户授权）
+
+- 实名认证并领取阿里云 ECS 免费试用（个人版），确认香港地域与 2C4G 规格。
+- 准备 `api.<域名>` DNS 与 HTTPS 证书；确认 `CORS_ORIGINS`。
+- 创建 ECS、安全组、Docker/Compose、数据卷与备份策略。
+- 首次部署后验证：`alembic upgrade head`、健康检查、pytest、双账号隔离冒烟。
+- 注册/开通/付费资源均需明确授权；本轮**未执行**。
 

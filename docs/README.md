@@ -19,7 +19,7 @@ StudyFlow 是一个学习时长管理工具：网页端（React + Vite，已上�
 ## 当前状态
 
 - 网页端：已部署在 Cloudflare Pages，生产环境仍使用前端 Mock（`VITE_USE_MOCK=true`），数据存浏览器 localStorage。
-- 后端：`backend/` 有 FastAPI + SQLAlchemy 骨架，本地可运行，尚未部署。
+- 后端：`backend/` 为 FastAPI + SQLAlchemy + Alembic，本地可运行，尚未部署；Beta 计划使用阿里云 ECS 免费试用（个人版）香港 + Docker Compose MySQL 8（见 ADR-007）。
 - 小程序：未开始。
 - 数据互通：尚未实现，需要后端上线 + 网页关闭 Mock 后才能达成。
 - 前端特性：「我的书桌」（原荣誉小窝）已在 main@c3f85ef 接入。协作分支的旧页面不代表线上版本。
@@ -34,6 +34,7 @@ StudyFlow 是一个学习时长管理工具：网页端（React + Vite，已上�
 | ADR-004 | 广告 | 上线即预留广告位，默认关闭，UV 达标后再开启 |
 | ADR-005 | 知识产权 | 软著上线后可补；专利必须先申请后公开 |
 | ADR-006 | 学习记录可视化 | 荣誉小窝改版为「我的书桌」：首页书桌＋单日手记＋三类猫评；只读 `study_events`，先 Mock 后接真实 API；规格见 ROADMAP F1/F2 |
+| ADR-007 | Beta/内部后端 | 阿里云 ECS 免费试用（个人版）香港 + Docker Compose MySQL 8；非正式环境，正式仍按 ADR-001；试用 ECS 不支持备案，故选香港 |
 
 ## 不可协商原则
 

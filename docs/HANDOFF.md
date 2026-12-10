@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ECS-SEC-01-ARCHIVE | 已认领，待 PR/合并门槛 / GPT Chat（L3） | feature/backend@266abf6 ← fix/ecs-hardening@b40e61d | 用户已授权，仅归档 4 个安全脚本/测试/部署文档文件；沿用 Work 与用户现场三项 PASS | 独立 PR、核对 CI 与合并树，禁止 ECS 操作、业务部署和 main 变更；回退基线 266abf6 |
+| ECS-SEC-01-ARCHIVE | PR #28 已创建、无冲突，CI 待结果 / GPT Chat（L3） | feature/backend@266abf6 ← fix/ecs-hardening@b40e61d | 用户授权归档 4 文件；沿用现场三项 PASS；[PR #28](https://github.com/jisoonei/StudyFlow/pull/28) | [CI](https://github.com/jisoonei/StudyFlow/actions/runs/48571430635) 通过且基线不变后合并、回读；未部署；回退基线 266abf6 |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | ECS-SEC-01 只读验收已通过，无需 apply |
 | ECS-HARDEN | 现场核心配置已通过，共享核验结果已归档 / GPT Chat（L3） | 与 GPT Work ECS-SEC-01 共用 fix/ecs-hardening@0555ff2 | 用户截图证实密钥登录、VNC studyflow 控制台、sshd -T/-C root/密码/交互均 no、公钥 yes、UFW active 默认拒绝入站，22/80/443；DB/backend healthy，HTTPS ok、备份存在、APT定时器启用 | 原预检阻塞已由 ECS-SEC-01 解决，用户确认三项通过，见最近记录；保留原执行者记录 |
@@ -83,6 +83,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-SEC-01-ARCHIVE · GPT Chat
+- 用户授权归档；266abf6...b40e61d 领先3、落后0，仅 harden.sh、test-harden.sh、verify-offsite.ps1、DEPLOY.md；PR #28 无冲突。仓库 CI 仅隔离测试/构建，无 ECS 发布步骤；CI 48571430635 运行中，尚未合并。未重跑现场、未操作 ECS、未改 main。
+- F3-03A 建议由 Trae 在归档后独立认领，先接通小程序科目、集合、任务及专注入口；保持既有契约、账号隔离和时长单一来源，计时实际写入留 F3-03B。仅本地测试，未开始开发；云托管路线 B 已由用户选定、暂不开通。
 
 ### 2026-12-10 · ECS-SEC-01 现场验收结项 · GPT Work
 - 接续 4a646fa，用户在 Windows 备份机确认 fix/ecs-hardening@b40e61d 三项全部通过：ECS CHECK PASS、TASK PASS、OFFSITE SHA256 PASS。新版 check 已通过原 Nginx 阻塞点，计划任务状态及最近结果正常，最新备份与 Windows 同名副本 SHA256 一致。未进行新一轮数据库恢复演练。

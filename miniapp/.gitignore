@@ -1,0 +1,6 @@
+# 小程序构建产物与本地缓存（node_modules 已由根 .gitignore 忽略）
+dist/
+dist-h5/
+.temp/
+*.log
+.swc/

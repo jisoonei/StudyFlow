@@ -605,3 +605,31 @@
 
 **未决项（需用户决策）**：云托管环境开通时机（一开即起算 3 个月免费额度期）；小程序端 UI 与调用层尚未开发。
 
+### 15.6 F3-02 小程序骨架（2026-12-10）
+
+目录 `miniapp/`，Taro 4.3.3 + React 18 + TypeScript，独立 npm 工程（package-lock 已提交）。
+
+| 项 | 说明 |
+|---|---|
+| 导航 | `app.config.ts` 四个 tab：首页 / 计划 / 专注 / 我的；登录页为非 tab 页面 |
+| 登录 | `pages/login`：上半「微信一键登录」＝新用户建号；下半「已有账号登录」＝账号密码登录后顺带绑定当前微信，避免重复账号 |
+| 绑定 | 「我的」页可单独触发绑定；409 时提示“已绑定其他账号，系统不会自动改绑” |
+| 公共组件 | `components/ui.tsx`：AppButton / Card / PageHeader / EmptyState，样式统一在 `app.scss`（沿用网页 A1 紫色与圆角） |
+| 类型复用 | `src/api/types.ts` 直接 `export * from '../../../src/frontend/src/api/types'`，不复制契约 |
+| 请求层 | `src/api/client.ts`：Taro.request + Bearer，401 清会话；`TARO_APP_API_BASE` 默认 `http://127.0.0.1:8000` |
+| 品牌资产 | 复用网页吉祥物，压缩为 `src/assets/mascot.webp`（12.7KB，原 1.5MB PNG） |
+
+本地运行：
+
+```bash
+cd miniapp
+npm install --legacy-peer-deps
+npm run build:weapp    # 产物 dist/，用微信开发者工具导入 miniapp 目录（touristappid 可预览）
+npm run build:h5       # 产物 dist-h5/，可静态托管做浏览器验收
+npm run typecheck
+```
+
+已验证（2026-12-10）：`tsc` 通过；`build:weapp` 成功（产物约 340KB）；`build:h5` 成功；H5 页面在 `http://localhost:5174` 完成账号密码登录，请求命中本机 FastAPI `127.0.0.1:8000`，跳转首页显示「你好，mini01」及四个 tab。微信 code 路径在 H5 不可用（浏览器提示“暂时不支持 API”），需在微信开发者工具或真机验证。
+
+未做：未接真实业务接口（计划/专注/历史仍为占位）、未开通云托管、未上传体验版、未改网页端。
+

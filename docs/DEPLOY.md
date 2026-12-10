@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | local | Vite dev server（`VITE_USE_MOCK=false`） | 本机 uvicorn 8000 | SQLite（隔离文件）或 compose MySQL | 日常开发与真实联调 |
 | beta | Cloudflare Pages（`VITE_USE_MOCK=false` 指向云端后端） | 阿里云 ECS 香港，Docker Compose（FastAPI），`https://api.linnai.online` | 同机 Docker MySQL 8（数据卷持久化） | 云端后端，供正式站切换使用 |
-| prod | Cloudflare 正式域名（studyflow.linnai.online） | 同上（切换后直连云后端） | 同上 | 正式用户（切换需授权） |
+| prod | Cloudflare 正式域名（studyflow.linnai.online，`VITE_USE_MOCK=false`） | 阿里云 ECS 香港，`https://api.linnai.online` | 同机 Docker MySQL 8（数据卷持久化） | 正式用户（2026-12-10 已切换） |
 
 ## 2. 环境变量清单
 
@@ -252,6 +252,21 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 2. 证书已签发并启用：`bash deploy/ecs/certbot-init.sh api.linnai.online linnaibest@gmail.com`，`conf.d/default.conf` 换为 `conf.d/ssl.conf`。
 3. 验证：`https://api.linnai.online/api/v1/health` 200；`http` 301；证书 CN 与有效期正确。
 4. 续期：cron `25 4 * * *` 执行 [certbot-renew.sh](../../deploy/ecs/certbot-renew.sh)，到期前 30 天才续签并重载 Nginx；已用 `--dry-run` 验证成功。
-5. 正式站切换（用户执行，2026-12-10 起）：Cloudflare Pages → 项目 → Settings → Environment variables（Production）设 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online` → Redeploy。控制台变量优先级高于 `.env.production`；回滚只要把 `VITE_USE_MOCK` 改回 `true` 并 Redeploy。
+5. 正式站已切换（2026-12-10，main@69cdb36）：Cloudflare Pages Production 变量 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online`；同时修复 main 上 API 客户端写死同源 `/api` 的问题（`src/frontend/src/api/client.ts` 新增 `API_BASE` 读取，保留原 401 隔离逻辑）。线上 `/api` 请求已全部指向 `api.linnai.online`。
+6. 回滚：把 `VITE_USE_MOCK` 改回 `true` 并 Redeploy；如需回到旧前端版本用 Pages Deployments → Rollback。
+
+### 9.7 正式站接入验证（2026-12-10）
+
+生产域名 `https://studyflow.linnai.online`，浏览器实测：
+
+| 用例 | 结果 | 证据 |
+|---|---|---|
+| 关闭 Mock | 通过 | 全部 `/api` 请求指向 `https://api.linnai.online`（117 条请求无他域） |
+| 注册 | 通过 | `POST /api/auth/register` 201，进入登录后界面 |
+| 数据写入 | 通过 | 专注 1 分钟后「已记录」，历史显示 1 条 |
+| 刷新持久化 | 通过 | F5 后仍为 1 条「学习记录 1 次」 |
+| 账号隔离 | 通过 | 新账号 prodB9 历史「0 次」，看不到 prodA9 数据 |
+
+遗留：验收产生了若干测试账号（prodA9、prodB9、h1k9z 等），如需清理可后续执行 SQL 删除；`harden.sh` 仍待用户执行。
 
 

@@ -9,7 +9,7 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
-| F2-BETA-DEPLOY | 方案已定稿，待授权开通 / Trae | feature/backend@2443837 ← 12ec0d2 | 阿里云 ECS 免费试用（个人版）香港 + Docker Compose MySQL 8；取代 Render+TiDB 未执行方案 | DEPLOY/README/ROADMAP/ADR-007 已统一；未开通资源；待实名领取 ECS 并授权创建实例 |
+| F2-BETA-DEPLOY | 云端后端已部署，待 HTTPS / Trae | feature/backend@4260e5d | 阿里云 ECS 香港 47.83.154.10（Ubuntu 22.04，2C4G）；Docker Compose：mysql:8 + FastAPI + nginx；域名统一 api.linnai.online | 容器全 healthy；Alembic head；公网仅 22/80/443；冒烟 16/16；pytest 42 passed；真实前后端 4 项验收通过；备份+恢复演练+每日 cron 已配；待 Cloudflare 加 A 记录（仅 DNS）后签证书；正式站仍 Mock |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -77,6 +77,14 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F2-BETA-DEPLOY · Trae 阿里云 ECS 已部署并完成真实前后端联合验收
+- 用户开通阿里云 ECS 试用（960 小时）：香港 2C4G / 40GiB / Ubuntu 22.04.5，公网 47.83.154.10，登录用户 studyflow（sudo 需密码，由用户手动输入）。域名统一 `api.linnai.online`，不再另建 Beta 环境。
+- feature/backend@3d78903 → 7bea321（merge 已验收的 feat/f2-06-registration-rules@467acd7，无冲突）→ 4260e5d（DEPLOY 文档）。新增 [deploy/ecs](https://github.com/jisoonei/StudyFlow/tree/feature/backend/deploy/ecs)：compose（db/backend 仅 expose，nginx 映射 80/443）、nginx 反代与 HTTPS 模板、init-env/backup/restore-drill/verify/smoke/certbot/certbot-renew/harden 脚本；.gitattributes 固定 LF。
+- 部署结果：mysql 8 + FastAPI + nginx 三容器 healthy；Alembic `c3d6e9f12a45 (head)`，10 表齐全；公网仅 22/80/443，8000/3306 拒绝连接；`/api/v1/health` 本机与公网 `{"status":"ok"}`；CORS 仅放行 Pages 域名与 IP。
+- 验证：云端 API 冒烟 16/16（含注册规则拒绝 11 码点用户名与纯数字密码、clientId 幂等、A/B 统计隔离、伪造 token 401）；后端 pytest 42 passed（容器内运行）。真实前端：`VITE_USE_MOCK=false`+`VITE_API_BASE=http://47.83.154.10` 构建，浏览器完成注册/资料保存/1 分钟专注记录/刷新持久化/第二账号 0 条隔离，4 项全通过。
+- 备份：mysqldump 生成 4.0K 备份，恢复演练 4 表行数与源库一致；cron 每日 03:15 备份保留 7 天，04:15 检查证书续期。
+- 未完成：`api.linnai.online` 尚无 A 记录（Cloudflare NS mallory/wilson），需用户加 A → 47.83.154.10 仅 DNS；安全加固 harden.sh（SSH 仅密钥/ufw/自动更新）待用户输入 sudo 密码执行；HTTPS 与正式站切真实后端均未执行，正式站保持 Mock。
 
 ### 2026-12-10 · F2-BETA-DEPLOY · Trae 阿里云 ECS 方案定稿
 - 用户决定不使用 TiDB Cloud Starter/Render/Koyeb，改用阿里云 ECS 免费试用（个人版）香港地域，Docker Compose 运行 FastAPI + MySQL 8；2vCPU/4GiB 起步，300 元额度/3 个月，试用 ECS 不支持备案故选香港。该决定替代 F2-CLOSE 中未执行的 Render+TiDB 方案。

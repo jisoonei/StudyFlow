@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| F2-CLOSE | 进行中 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql 临时 CI、五链路补验及部署方案 | 仅隔离测试，不改 UI、不部署 |
+| F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | 待单独授权隔离 Beta，正式站保留 Mock |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -76,6 +76,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F2-CLOSE · GPT Work
+- 收尾完成。交接簿推送已恢复并回读 d8399ed。远端 main@f89f82e、feature/backend@12ec0d2、test/f2-final-joint@467acd7 保持不变。无可复现业务缺陷，未改 UI 或业务代码，未合并、购买或发布。
+- [临时 MySQL 8.0 CI](https://github.com/jisoonei/StudyFlow/actions/runs/48499552058) 仅 test/f2-close-mysql@e50cd80 新增工作流。兼容性 2 通过（2 警告），实库 Alembic head → base → head 通过，真实 HTTP 14 通过（含幂等、统计、跨账号隔离、软删除），容器已清理。
+- Playwright Chromium + 非 Mock 构建 + 本地 FastAPI + 临时 SQLite，5/5 通过。浏览器时钟推进，独立专注 5 分钟、无任务关联、刷新后单条及统计一致。任务提醒 03:46 本地保存、到时跳转并定位目标。集合 UI 创建、刷新读取、改名、删除及接口回查。搭子选待办启动、完成 2 分钟、关联记录与复盘一致。资料首次保存、取消、390px 重开编辑回写通过。合计 21 通过、0 失败、0 跳过，迁移另计。浏览器未连云库，未测系统推送。
+- 方案（未执行）按 docs/DEPLOY.md §9，另授权后隔离 Beta 用 Render 单实例 Docker（backend/）和同区域 TiDB Cloud Starter 测试库。仅测试账号，DATABASE_URL 用 mysql+pymysql、utf8mb4，校验 CA 和主机名，独立随机 STUDYFLOW_SECRET、CORS_ORIGINS 仅 Beta 域，平台注入 PORT。单实例启动迁移，检查 /api/v1/health 和数据库读写。预览域同源代理 /api/*，仅预览构建 VITE_USE_MOCK=false。先验 TiDB TLS、迁移、延迟和备份恢复，再评估正式环境。失败撤预览代理、退回 Mock，保留隔离备份。
+- [Render Free](https://render.com/docs/free) 每工作区每月 750 小时，闲置 15 分钟休眠。[TiDB 免费额度](https://docs.pingcap.com/tidbcloud/serverless-limitations/) 行存 5 GiB、每月 5000 万 RU。额度内增量约 0 美元/月，禁用付费扩容。[常驻计算参考](https://render.com/pricing) 0.5 CPU、512 MB 约 7 美元/月，数据库、流量及备份超额另计。
 
 ### 2026-12-10 · F2-CLOSE · GPT Work
 - 复核远端 ledger@26318e、feature/backend@12ec0d2、联合后端 467acd7、main@f89f82e。交接簿恢复写入。仅隔离 CI 和定向补测，沿用已通过检查。

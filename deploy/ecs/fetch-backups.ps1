@@ -1,7 +1,8 @@
-# 异地备份：把 ECS 上的 mysqldump 备份拉到本机（与阿里云香港不同地域）
-# 用法：powershell -File deploy/ecs/fetch-backups.ps1 [-KeepDays 30]
+# Offsite backup: pull mysqldump files from ECS to this machine (different region).
+# Usage: powershell -ExecutionPolicy Bypass -File deploy/ecs/fetch-backups.ps1 [-KeepDays 30]
+# Note: kept ASCII-only so Windows PowerShell 5 can parse it without BOM issues.
 param(
-    [string]$Host_ = "studyflow@47.83.154.10",
+    [string]$Remote = "studyflow@47.83.154.10",
     [string]$KeyPath = "C:\Users\29828\.ssh\studyflow_ecs",
     [string]$Dest = "C:\projects_code\backups\studyflow",
     [int]$KeepDays = 30
@@ -10,19 +11,20 @@ param(
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path $Dest)) { New-Item -ItemType Directory -Force -Path $Dest | Out-Null }
 
-Write-Host "[1/3] 拉取远端备份到 $Dest"
-scp -i $KeyPath "${Host_}:~/studyflow/deploy/ecs/backups/*.sql.gz" $Dest
-if ($LASTEXITCODE -ne 0) { throw "scp 失败（退出码 $LASTEXITCODE）" }
+Write-Host "[1/3] Pull backups to $Dest"
+scp -i $KeyPath "${Remote}:~/studyflow/deploy/ecs/backups/*.sql.gz" $Dest
+if ($LASTEXITCODE -ne 0) { throw "scp failed with exit code $LASTEXITCODE" }
 
-Write-Host "[2/3] 校验最新文件可解压"
+Write-Host "[2/3] Verify latest file"
 $latest = Get-ChildItem $Dest -Filter "studyflow-*.sql.gz" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $latest) { throw "未找到任何备份文件" }
-if ($latest.Length -lt 1024) { throw "备份文件过小：$($latest.Name)" }
+if (-not $latest) { throw "No backup file found" }
+if ($latest.Length -lt 1024) { throw "Backup file too small: $($latest.Name)" }
 Write-Host ("      {0}  {1:N2} KB  {2}" -f $latest.Name, ($latest.Length / 1KB), $latest.LastWriteTime)
 
-Write-Host "[3/3] 清理本机超过 $KeepDays 天的旧备份"
+Write-Host "[3/3] Remove local backups older than $KeepDays days"
 Get-ChildItem $Dest -Filter "studyflow-*.sql.gz" |
     Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDays) } |
     Remove-Item -Verbose
 
-Write-Host ("[ok] 异地备份完成，当前本机共 {0} 份" -f (Get-ChildItem $Dest -Filter "studyflow-*.sql.gz").Count)
+$total = (Get-ChildItem $Dest -Filter "studyflow-*.sql.gz").Count
+Write-Host "[ok] Offsite backup done, $total file(s) kept locally"

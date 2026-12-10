@@ -267,6 +267,45 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 | 刷新持久化 | 通过 | F5 后仍为 1 条「学习记录 1 次」 |
 | 账号隔离 | 通过 | 新账号 prodB9 历史「0 次」，看不到 prodA9 数据 |
 
-遗留：验收产生了若干测试账号（prodA9、prodB9、h1k9z 等），如需清理可后续执行 SQL 删除；`harden.sh` 仍待用户执行。
+清理：验收测试账号已按精确名单删除（[cleanup-test-accounts.sh](../../deploy/ecs/cleanup-test-accounts.sh)，15 个用户、7 条记录 → 0），删除前已备份 `studyflow-20261210-202423.sql.gz`；未使用前缀/模糊匹配。`harden.sh` 仍待用户执行。
+
+### 9.8 备份、额度监控与到期迁移（2026-12-10）
+
+#### 9.8.1 备份（两条链路）
+
+| 层级 | 位置 | 频率 | 保留 | 操作 |
+|---|---|---|---|---|
+| 本地卷 | ECS `~/studyflow/deploy/ecs/backups` | 每日 03:15 | 7 天 | [backup-db.sh](../../deploy/ecs/backup-db.sh)（cron） |
+| 异地 | 本机 `C:\projects_code\backups\studyflow` | 每周手动/计划任务 | 30 天 | [fetch-backups.ps1](../../deploy/ecs/fetch-backups.ps1)（scp 拉取） |
+
+- 异地副本与阿里云香港不在同一地域，规避单账号/单地域故障；不含密钥，仅 `.sql.gz`。
+- 恢复演练：[restore-drill.sh](../../deploy/ecs/restore-drill.sh) 导入临时库并核对行数，已验证通过。
+- 首次异地备份已于 2026-12-10 执行，本机存 3 份。
+
+#### 9.8.2 额度与健康监控
+
+- [quota-check.sh](../../deploy/ecs/quota-check.sh) 每日 07:45 巡检：磁盘（≥80% 告警）、内存、容器状态、证书剩余天数（≤30 天告警）、备份新鲜度（≥48h 告警），日志在 `~/quota.log`。
+- **试用额度与到期时间需在阿里云控制台查看**：脚本不持有 AccessKey，避免新增凭据。建议每周看一次「免费试用」页的剩余时长与余额。
+- 触发条件速查：磁盘告警 → 清理旧镜像 `docker image prune`；备份告警 → 查 `~/backup.log`；证书告警 → 查 `~/certbot.log`。
+
+#### 9.8.3 试用到期迁移方案
+
+试用 ECS 不支持 ICP 备案，因此**不要**把正式域名迁到需要备案的内地实例；优先在到期前 2 周做三选一决策：
+
+| 方案 | 前提 | 操作要点 | 影响 |
+|---|---|---|---|
+| A. 续费该 ECS | 接受按月付费 | 控制台续费，服务不动 | 无停机，成本最低路径 |
+| B. 迁到另一台香港/海外主机 | 新主机已就绪 | 见下方迁移步骤 | 停机约 10-30 分钟 |
+| C. 停服下架 | 暂停项目 | 停容器保留数据卷，保留备份与 DNS 记录 | 域名 502，可随时恢复 |
+
+迁移步骤（B/C 复用）：
+
+1. 新机装 Docker（`install-docker.sh`），拉取 `feature/backend`（或届时主干）。
+2. 复制 `.env`（含 `MYSQL_*`、`STUDYFLOW_SECRET`、`CORS_ORIGINS`）与最近备份 `.sql.gz`。
+3. `docker compose --env-file .env -f deploy/ecs/docker-compose.ecs.yml up -d --build`，等待健康检查。
+4. 导入备份到 MySQL（`gunzip -c x.sql.gz | docker compose exec -T db mysql -u... studyflow`），核对 `users`/`sessions` 行数。
+5. 把 Cloudflare `A api` 改指向新 IP（灰云），重新签发证书（`certbot-init.sh`）。
+6. 验证 `/api/v1/health`、注册登录、历史记录，然后下线旧机（先停容器、保留 7 天再释放）。
+7. 记录到交接簿，更新 `CORS_ORIGINS` 与备份 cron。
 
 

@@ -237,6 +237,24 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 
 **本次只运行 check，不运行 apply、confirm 或 rollback。** 现场 authenticationmethods=any，结合已关闭的认证方式判断，无需为改成 publickey 而重复写入。保持 UFW、云安全组、Docker、证书、cron、系统更新策略原状。UFW 状态不能单独证明 Docker 映射端口的公网可达范围。对照阿里云安全组核查 SSH 来源、80/443、数据库及后端端口，异常先停。自动安全更新和防火墙整改单独安排。
 
+**Windows 联合验收（推荐，替代下面的手工比对步骤）**。在日常执行备份的 Windows 电脑、StudyFlow 仓库目录打开 PowerShell。使用已核对主机指纹的账号和默认路径。脚本会临时上传一份校验过的 harden.sh，使用独立临时目录中的本地文件和服务器上的随机文件名，退出时尝试清理远端临时文件。仅运行 check，不修改配置，不启动或清理计划任务，不拉取数据库。首次连接提示主机指纹异常时停止。
+
+```powershell
+& {
+  $ErrorActionPreference = 'Stop'
+  git fetch origin fix/ecs-hardening
+  if ($LASTEXITCODE) { throw 'fetch failed' }
+  $d = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+  git archive --format=tar -o "$d/check.tar" FETCH_HEAD deploy/ecs/harden.sh deploy/ecs/verify-offsite.ps1
+  if ($LASTEXITCODE) { throw 'archive failed' }
+  tar -xf "$d/check.tar" -C "$d"
+  if ($LASTEXITCODE) { throw 'extract failed' }
+  & "$d/deploy/ecs/verify-offsite.ps1"
+}
+```
+
+只在远端 sudo 提示符输入密码。脚本可传 -KeyPath 和 -BackupDir 指向实际位置。ECS CHECK PASS 表示服务预检通过，TASK PASS 表示根目录计划任务就绪、最近 36 小时运行且结果为 0，OFFSITE SHA256 PASS 表示第二次非特权 SSH 读取的最新 gzip 完整且与本机同名文件逐字节摘要一致。若任务不在根目录，先按实际路径核对。只反馈这三项或脱敏后的失败原因。原始输出包含地址和摘要，请勿转发。缺文件时先核对是否尚未到下次拉取时间。若本地脚本执行策略限制运行，使用下方手动步骤，不修改系统策略。
+
 **准备**。保留原会话，不重启、不改 SSH 配置、不发布。下列 PowerShell 在已有 StudyFlow 仓库内执行，使用已核验主机指纹的电脑。命令只提取脚本，不切换分支。若 SSH 端口已调整，给 ssh、scp、sftp 分别补上 -p、-P、-P。
 
 ```powershell

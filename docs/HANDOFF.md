@@ -12,7 +12,7 @@
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
-| F3-01 微信身份 | 复审 4 项已修复，待复审 / Trae | feat/f3-01-wechat-identity@01dea40 ← eefb16e | 信任边界、绑定会话化、唯一约束/FK/并发、测试与 MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、删除 replace、越权 409/422；补 `unique(user_id,provider)`、FK、`utf8mb4_bin`；pytest 56 passed；临时 MySQL 8 迁移往返通过、约束与大小写核验通过 | 待复审；未合并、未部署、未开云托管 |
+| F3-01 微信身份 | Chat 定向源码复审通过 / 待用户授权合并 | feat/f3-01-wechat-identity@01dea40 ← eefb16e | 信任边界、绑定会话化、唯一约束/FK/并发、测试与 MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、删除 replace、越权 409/422；补 `unique(user_id,provider)`、FK、`utf8mb4_bin`；pytest 56 passed；临时 MySQL 8 迁移往返通过、约束与大小写核验通过 | 建议合并 feature/backend；待用户授权；未部署、未开云托管；可信模式默认关闭，云端联调前必须验证公网头伪造隔离 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -80,6 +80,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F3-01 · Chat 定向复审通过
+- 核对远端01dea40实际 wechat.py/main.py/models.py/schemas.py/迁移及测试：默认关闭可信头模式，当前账号绑定且拒绝旧字段与自动改绑；两条唯一约束、外键及MySQL大小写排序规则一致；并发完整性错误回滚/回读、有界用户名生成。原四项按当前未启用云托管的开发阶段关闭。56 passed、MySQL/SQLite往返及约束验证为Trae实测报告，本轮未独立重跑。
+- 云端启用 WECHAT_CONTAINER_TRUSTED=true 前必须验证可信入口及公网伪造头隔离；配置开关本身不构成来源认证。现阶段保持默认false且不部署微信功能。小程序首次进入先提供已有账号登录并绑定微信、或新用户微信建号两条路径，避免先自动建号再出现409；已有数据合并/改绑暂不实现，不允许静默合并。建议待用户授权将01dea40合并至feature/backend，后续F3-02独立开发小程序框架，复用现有API/类型、保持网页UI及ECS不变，暂不开云托管、不购买资源。
 
 ### 2026-12-10 · F3-01 · Chat 定向安全复审（暂不合并）
 - 远端 eefb16e 源码：wechat.py resolve_openid 无条件优先信任任意请求的 X-WX-OPENID；main.py 微信登录直接按 openid 签发 JWT；公网调用必须默认拒绝该身份头，仅可在验证可信云托管入口/身份来源后启用，未开通时关闭该模式；当前测试直接发送 header 并预期成功，不构成可信来源证明。

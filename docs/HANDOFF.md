@@ -12,7 +12,7 @@
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
-| F3-01 微信身份 | Chat 源码复审：身份信任边界及改绑待修复 / Trae | feat/f3-01-wechat-identity@eefb16e ← feature/backend@863a7df | `user_identities` 表 + 迁移 `d4b8f1c7a2e9`；`/auth/wechat/login`（X-WX-OPENID 或 code2Session）；`/auth/bind`；callContainer 适配层 | pytest 52 passed（新增 10 项）；迁移 upgrade→downgrade→upgrade 通过；网页账号/数据兼容；未部署、未改 UI、未购资源；分支未合并 | 暂不合并；修复公网伪造身份、改绑会话/数据风险、并发唯一约束及迁移验证；云托管环境未开通 |
+| F3-01 微信身份 | 复审 4 项已修复，待复审 / Trae | feat/f3-01-wechat-identity@01dea40 ← eefb16e | 信任边界、绑定会话化、唯一约束/FK/并发、测试与 MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、删除 replace、越权 409/422；补 `unique(user_id,provider)`、FK、`utf8mb4_bin`；pytest 56 passed；临时 MySQL 8 迁移往返通过、约束与大小写核验通过 | 待复审；未合并、未部署、未开云托管 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -85,6 +85,16 @@
 - 远端 eefb16e 源码：wechat.py resolve_openid 无条件优先信任任意请求的 X-WX-OPENID；main.py 微信登录直接按 openid 签发 JWT；公网调用必须默认拒绝该身份头，仅可在验证可信云托管入口/身份来源后启用，未开通时关闭该模式；当前测试直接发送 header 并预期成功，不构成可信来源证明。
 - bind_wechat 接收 current_user 但未校验其与待绑定微信身份/目标账号关系；replace 可移走原微信唯一身份，原随机密码账号及学习数据可能无法访问，旧 JWT 仍有效。先冻结自动改绑，明确绑定身份、旧会话处理和已有数据保留；禁止静默合并、丢弃账号数据。若身份冲突请安全返回409。数据库补 user_id/provider 唯一约束与 ORM/迁移 FK 一致性，验证并发首次登录/绑定冲突、MySQL迁移往返及旧网页账号兼容性。openid 采用精确比较，避免默认 MySQL 不区分大小写的排序规则。生成用户名冲突重试需有界。
 - Trae 52 passed/SQLite 往返为其报告，本次仅独立源码复审，未执行真实云托管或MySQL测试。保持原分支、仅定向修复，不开云资源、不部署、不改现有网页；合并待用户批准。当前 ECS 上未部署该新功能。
+
+### 2026-12-10 · F3-01 复审修复 · Trae
+- 分支 `feat/f3-01-wechat-identity@01dea40`（未合并、未部署）。仅改身份相关代码与文档，网页业务未动。
+- 1) 信任边界：新增 `WECHAT_CONTAINER_TRUSTED`（默认 false），未开启时 `X-WX-OPENID` 一律忽略，公网只能走 code2Session；测试覆盖伪造 header 被忽略（400）。
+- 2) 绑定会话化：`/auth/bind` 目标固定为 `current_user`，删除 `username`/`password`/`replace` 并设 `extra="forbid"`（旧字段 422）；openid 属他人返回 409，**不自动改绑**；绑定不移动任何学习数据。
+- 3) 约束与并发：`unique(user_id, provider)` 新增；ORM 补 `ForeignKey(users.id)` 与迁移一致；`external_id` 用 `utf8mb4_bin`（MySQL 默认 `utf8mb4_0900_ai_ci` 不区分大小写）；登录/绑定捕获 `IntegrityError` 回读；微信用户名生成改为有界 20 次重试后随机回退。
+- 4) 测试：pytest 56 passed（42 原 + 14 新），含伪造身份、越权绑定、二次绑定冲突、openid 大小写、并发插入恢复；`/auth/bind` 无会话 401。
+- MySQL 实库验证（ECS 临时容器 mysql:8.0，用完即删，未触碰线上库）：`alembic upgrade head → downgrade -1 → upgrade head` 全部通过，head=`d4b8f1c7a2e9`；`information_schema` 确认 FK→users(id)、两条唯一约束、`external_id collation=utf8mb4_bin`；插入 `OID_Case_X` 与 `oid_case_x` 两行成功（大小写敏感）。临时网络/容器/克隆均已清理，线上三容器仍 healthy。
+- 文档：API_CONTRACT 两接口语义更新；ROADMAP §15.5.4 同步；DEPLOY §2 与两份 .env.example 增加 `WECHAT_CONTAINER_TRUSTED`。
+- 未做：未合并、未部署、未开通云托管；小程序端与网页合并流程（微信账号→既有账号的数据合并）仍未设计，按用户要求暂缓。
 
 ### 2026-12-10 · F3-01 微信身份 · Trae
 - 用户确定走 B（微信云托管，暂不开通环境），启动 F3-01：只做后端身份能力，不部署、不购资源、不改网页 UI。

@@ -17,7 +17,7 @@
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
 | F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
 | F3-03A | 范围已登记，待 Trae 自行认领开工 / L2（隔离 L3） | feature/backend@de9af6f；建议 feat/f3-03a-miniapp-plans | 仅 miniapp 科目（查询/创建/删除）、集合 CRUD、任务 CRUD/状态展示、关联专注入口；沿用 API 与 A1 品牌，实际计时/完成记账留 B | 本地真实 API 验证 CRUD、刷新、集合删除转未分组、双账号及切换时迟到响应隔离；typecheck/weapp/H5；独立提交待审，不部署不合并 |
-| AI-01 | 方案初稿完成，补充用途与预算约束 / GPT Chat（L0） | 网页 main@69cdb36；生产后端精确构建 SHA 待发布前核对；F3 并行 | 学习助手而非通用 AI；中文模型候选、服务端适配、按需数据摘要、现有 UI 保留、合规评估；不开发小窝成长 | 模型/地域/费率/合规待实测核验，预算建议待批准；先定稿再认领 AI-02，未接 API、未付费、未部署 |
+| AI-01 | V1.1 定稿归档进行中 / GPT Chat（文档） | feature/backend@de9af6f；文档独立分支 docs/ai-01-design | 用户同意零付费起步，GLM-4.7-Flash 首选候选、学校 API 仅授权研发，补齐防刷/降级/发布门槛 | 不接真实 API、不部署、不新增资源；完成文档回读后移交 AI-02 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -85,6 +85,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · AI-01 V1.1 定稿认领 · GPT Chat
+- 用户批准基于免费 API 调整方案并准备开工；核对 feature/backend@de9af6f、main@69cdb36，F3-03A 保持原范围与执行者。仅独立文档分支与本簿，AI-02 后续由执行者认领；无业务修改、无真实请求、无费用。
 
 ### 2026-12-10 · F3-03A 开工交接 · GPT Chat（Trae 待认领）
 - Trae 经用户转述：本地 feature/backend@de9af6f 与远端一致、工作区干净；PR #28 为 Chat 合并；miniapp 骨架已合入 266abf6，登录分流/绑定提示/401 同步已验收；微信身份表与接口仅开发分支，线上未部署。F3-03 尚未开始；harden.sh、DEPLOY.md 存在。本轮远端 de9af6f 与合并后 CI 48571940915 success 已核对，本机及线上状态沿用报告，不重复测试。

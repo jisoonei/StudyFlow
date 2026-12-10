@@ -18,7 +18,7 @@ set -a
 . "$ROOT_DIR/.env"
 set +a
 
-docker compose -f "$COMPOSE_FILE" exec -T db \
+docker compose --env-file "$ROOT_DIR/.env" -f "$COMPOSE_FILE" exec -T db \
   mysqldump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" \
   --single-transaction --quick --routines --events --no-tablespaces \
   --default-character-set=utf8mb4 "$MYSQL_DATABASE" \

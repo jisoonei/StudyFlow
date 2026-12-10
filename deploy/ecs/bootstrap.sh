@@ -6,15 +6,16 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 COMPOSE_FILE="deploy/ecs/docker-compose.ecs.yml"
+COMPOSE=(docker compose --env-file .env -f "$COMPOSE_FILE")
 
 echo "[1/5] 生成环境变量"
 bash deploy/ecs/init-env.sh
 
 echo "[2/5] 构建镜像"
-docker compose -f "$COMPOSE_FILE" build
+"${COMPOSE[@]}" build
 
 echo "[3/5] 启动服务（迁移随 backend 容器启动自动执行）"
-docker compose -f "$COMPOSE_FILE" up -d
+"${COMPOSE[@]}" up -d
 
 echo "[4/5] 等待健康检查"
 for i in $(seq 1 60); do
@@ -22,9 +23,9 @@ for i in $(seq 1 60); do
     echo "[ok] /api/v1/health 正常"
     break
   fi
-  [ "$i" -eq 60 ] && { echo "[fail] 健康检查超时"; docker compose -f "$COMPOSE_FILE" logs --tail=80; exit 1; }
+  [ "$i" -eq 60 ] && { echo "[fail] 健康检查超时"; "${COMPOSE[@]}" logs --tail=80; exit 1; }
   sleep 5
 done
 
 echo "[5/5] 当前状态"
-docker compose -f "$COMPOSE_FILE" ps
+"${COMPOSE[@]}" ps

@@ -12,7 +12,7 @@ COMPOSE_FILE="$ROOT_DIR/deploy/ecs/docker-compose.ecs.yml"
 NGINX_DIR="$ROOT_DIR/deploy/ecs/nginx"
 
 echo "[1/4] 申请证书：$DOMAIN"
-docker compose -f "$COMPOSE_FILE" --profile certbot run --rm certbot \
+docker compose --env-file "$ROOT_DIR/.env" -f "$COMPOSE_FILE" --profile certbot run --rm certbot \
   certonly --webroot -w /var/www/certbot \
   --email "$EMAIL" --agree-tos --no-eff-email \
   -d "$DOMAIN"
@@ -22,8 +22,8 @@ sed "s/__DOMAIN__/$DOMAIN/g" "$NGINX_DIR/ssl.conf.template" > "$NGINX_DIR/conf.d
 rm -f "$NGINX_DIR/conf.d/default.conf"
 
 echo "[3/4] 校验并重载 Nginx"
-docker compose -f "$COMPOSE_FILE" exec nginx nginx -t
-docker compose -f "$COMPOSE_FILE" exec nginx nginx -s reload
+docker compose --env-file "$ROOT_DIR/.env" -f "$COMPOSE_FILE" exec nginx nginx -t
+docker compose --env-file "$ROOT_DIR/.env" -f "$COMPOSE_FILE" exec nginx nginx -s reload
 
 echo "[4/4] 完成。验证：curl -I https://$DOMAIN/api/v1/health"
 echo "续期：docker compose -f deploy/ecs/docker-compose.ecs.yml --profile certbot run --rm certbot renew && docker compose -f deploy/ecs/docker-compose.ecs.yml exec nginx nginx -s reload"

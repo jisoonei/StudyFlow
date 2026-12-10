@@ -21,13 +21,14 @@ say "== 内存 =="
 free -m | awk 'NR==2 {printf "已用 %s MB / 共 %s MB\n", $3, $2}'
 
 say "== 容器 =="
-BAD="$("${COMPOSE[@]}" ps --format '{{.Service}} {{.Status}}' 2>/dev/null | grep -vc 'healthy' || true)"
 "${COMPOSE[@]}" ps --format '{{.Service}} {{.Status}}' 2>/dev/null
-[ "${BAD:-0}" -gt 0 ] && warn "有 $BAD 个服务非 healthy"
+# 只有明确 exited/unhealthy 才算异常（nginx 无 healthcheck，显示 Up 属正常）
+BAD="$("${COMPOSE[@]}" ps --format '{{.Status}}' 2>/dev/null | grep -Eic 'unhealthy|exited|restarting' || true)"
+[ "${BAD:-0}" -gt 0 ] && warn "有 $BAD 个服务状态异常"
 
 say "== 证书 =="
-END="$(docker exec ecs-nginx-1 openssl x509 -enddate -noout \
-  -in /etc/letsencrypt/live/api.linnai.online/fullchain.pem 2>/dev/null | cut -d= -f2)"
+END="$(echo | openssl s_client -connect 127.0.0.1:443 -servername api.linnai.online 2>/dev/null \
+  | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
 if [ -n "$END" ]; then
   END_TS="$(date -d "$END" +%s)"
   DAYS=$(( (END_TS - $(date +%s)) / 86400 ))

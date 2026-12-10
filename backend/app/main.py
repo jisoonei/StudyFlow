@@ -65,17 +65,27 @@ def _claim_orphans(db: Session, user_id: int) -> None:
     db.commit()
 
 
-def _validate_credentials(username: str, password: str) -> None:
-    if not (2 <= len(username) <= 20):
-        raise HTTPException(status_code=400, detail="用户名需要 2~20 个字符")
-    if len(password) < 6:
-        raise HTTPException(status_code=400, detail="密码至少 6 位")
+def _validate_registration(username: str, password: str) -> None:
+    """注册规则（仅注册使用；登录保持旧行为，不套用这些限制）。
+
+    用户名：trim 后 1~10 个 Unicode 码点（Python len 即码点数）。
+    密码：8~16 个 Unicode 码点，至少一个 ASCII 字母和一个 ASCII 数字；
+    允许特殊符号，不 trim、不截断。
+    """
+    if not (1 <= len(username) <= 10):
+        raise HTTPException(status_code=400, detail="用户名需为 1~10 个字符")
+    if not (8 <= len(password) <= 16):
+        raise HTTPException(status_code=400, detail="密码长度需为 8~16 位")
+    has_letter = any(("A" <= ch <= "Z") or ("a" <= ch <= "z") for ch in password)
+    has_digit = any("0" <= ch <= "9" for ch in password)
+    if not (has_letter and has_digit):
+        raise HTTPException(status_code=400, detail="密码需同时包含字母和数字")
 
 
 @router.post("/auth/register", response_model=schemas.AuthOut, status_code=201)
 def register(payload: schemas.RegisterIn, db: Session = Depends(get_db)):
     username = payload.username.strip()
-    _validate_credentials(username, payload.password)
+    _validate_registration(username, payload.password)
     if db.query(models.User).filter(models.User.username == username).first():
         raise HTTPException(status_code=409, detail="用户名已被占用")
     user = models.User(

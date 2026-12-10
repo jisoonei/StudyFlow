@@ -43,7 +43,7 @@ def user(client):
     """注册一个随机账号并返回 (token, username)。"""
     import uuid
 
-    username = f"u_{uuid.uuid4().hex[:10]}"
+    username = f"u_{uuid.uuid4().hex[:8]}"
     r = client.post("/api/auth/register", json={"username": username, "password": "pass123456"})
     assert r.status_code == 201, r.text
     token = r.json()["token"]
@@ -54,7 +54,7 @@ def user(client):
 def user2(client):
     import uuid
 
-    username = f"u_{uuid.uuid4().hex[:10]}"
+    username = f"u_{uuid.uuid4().hex[:8]}"
     r = client.post("/api/auth/register", json={"username": username, "password": "pass123456"})
     assert r.status_code == 201, r.text
     token = r.json()["token"]

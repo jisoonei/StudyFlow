@@ -184,3 +184,62 @@ Cloudflare Pages（网页静态）
 - 首次部署后验证：`alembic upgrade head`、健康检查、pytest、双账号隔离冒烟。
 - 注册/开通/付费资源均需明确授权；本轮**未执行**。
 
+### 9.5 Beta 实际部署记录（2026-12-10 已上线内测）
+
+实例：阿里云 ECS 香港，Ubuntu 22.04.5，2 vCPU / 3.6 GiB 可用内存 / 40 GiB 系统盘，公网 `47.83.154.10`，登录用户 `studyflow`（sudo 需密码）。试用额度 960 小时。
+
+编排文件在 [deploy/ecs](../../deploy/ecs)：
+
+| 文件 | 用途 |
+|---|---|
+| `docker-compose.ecs.yml` | `db`(mysql:8.0) / `backend`(FastAPI) / `nginx`，仅 nginx 映射 80/443 |
+| `nginx/conf.d/default.conf` | HTTP 反代 `/api` 到 backend |
+| `nginx/ssl.conf.template` | HTTPS 模板，证书签发后由 `certbot-init.sh` 启用 |
+| `init-env.sh` | 服务器本地生成 `MYSQL_*` 与 `STUDYFLOW_SECRET`（64 hex = 32 字节），`.env` 权限 600 |
+| `install-docker.sh` | 安装 Docker Engine + Compose v2 |
+| `bootstrap.sh` | 一键：生成 env → 构建 → 启动 → 等健康检查 |
+| `verify.sh` | 迁移版本、表结构、本机/公网健康检查、端口暴露 |
+| `smoke.py` | 真实 HTTP 冒烟：注册/登录/写事件/幂等/统计隔离/401 |
+| `backup-db.sh` / `restore-drill.sh` | mysqldump 备份与恢复演练 |
+| `certbot-init.sh` | Let's Encrypt 签发并启用 HTTPS |
+
+首次部署命令（在 ECS `~/studyflow`）：
+
+```bash
+bash deploy/ecs/init-env.sh
+docker compose --env-file .env -f deploy/ecs/docker-compose.ecs.yml up -d --build
+bash deploy/ecs/verify.sh 47.83.154.10
+python3 deploy/ecs/smoke.py http://47.83.154.10
+```
+
+> 注意：编排在子目录，必须显式 `--env-file .env`，否则 compose 会到 `deploy/ecs/` 找 `.env` 并报缺少密钥。
+
+已验证结果：
+
+- 三个容器均 `healthy`；宿主机仅监听 22/80/443，`3306` 与 `8000` 未暴露公网。
+- Alembic 版本 `c3d6e9f12a45 (head)`，10 张业务表齐全。
+- `GET /api/v1/health` 本机与公网均返回 `{"status":"ok"}`。
+- 冒烟 14 项全部通过（含 clientId 幂等、双账号统计隔离、B 读不到 A 的事件、无 token/伪造 token 401）。
+- CORS 仅放行 `https://studyflow.linnai.online` 与 `http://47.83.154.10`；未收录来源无 `Access-Control-Allow-Origin`。
+- 备份 `studyflow-20261210-175433.sql.gz` 生成成功（4.0K），恢复演练 4 张表行数与源库一致；cron 每日 03:15 执行，保留 7 天。
+
+已知偏差：
+
+- 该分支不含 F2-06 注册规则（`_validate_registration` 仅在 `feat/f2-06-registration-rules`），Beta 目前接受任意长度用户名/纯数字密码；`smoke.py --check-registration` 可在此规则合并后开启对应断言。
+- 尚未启用 HTTPS，暂以 `http://47.83.154.10` 提供内测；DNS 与证书步骤见 §9.6。
+
+### 9.6 域名与 HTTPS（待执行）
+
+1. Cloudflare DNS 新增记录：`A` / 名称 `api` / 内容 `47.83.154.10` / 代理状态**关闭（灰云，仅 DNS）**——Let's Encrypt HTTP-01 需要直连；证书签发后可再开代理。
+2. 等待解析生效：`dig +short api.<你的域名>` 返回 `47.83.154.10`。
+3. 在 ECS 签发并启用：
+   ```bash
+   cd ~/studyflow
+   bash deploy/ecs/certbot-init.sh api.<你的域名> <你的邮箱>
+   ```
+4. 验证：`curl -I https://api.<你的域名>/api/v1/health`，应返回 200；`http` 应 301 跳 `https`。
+5. 把 `CORS_ORIGINS` 里的 HTTP IP 替换为 `https://api.<你的域名>` 视需要保留，然后 `docker compose ... up -d backend`。
+6. 前端 Cloudflare Pages 构建变量设 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.<你的域名>`——**此项需单独授权**，正式站当前仍为 Mock。
+7. 续期（建议后续加 cron）：`docker compose --env-file .env -f deploy/ecs/docker-compose.ecs.yml --profile certbot run --rm certbot renew && docker compose --env-file .env -f deploy/ecs/docker-compose.ecs.yml exec nginx nginx -s reload`
+
+

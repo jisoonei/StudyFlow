@@ -30,6 +30,10 @@ Thumbs.db
 .dfx/
 dfx/
 
+# Beta 部署本地产物（证书、备份、运行目录，禁止入库）
+deploy/ecs/nginx/certbot/
+deploy/ecs/backups/
+
 # Python 后端
 __pycache__/
 *.pyc

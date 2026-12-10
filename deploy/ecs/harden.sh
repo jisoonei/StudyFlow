@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ubuntu StudyFlow ECS. See docs/DEPLOY.md. Never run the legacy no-argument command.
 set -Eeuo pipefail
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C SYSTEMD_PAGER=cat
 umask 077
 fail() { echo "STOP: $*" >&2; exit 1; }
 [[ $EUID == 0 ]] || fail "sudo required"
@@ -46,7 +46,7 @@ effective() {
     if [[ $user == global ]]; then value=$(sshd -T)
     else value=$(sshd -T -C "user=$user,$spec"); fi
     echo "[$user]"
-    grep -E '^(port|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|permitrootlogin|authenticationmethods|usedns|allowusers|denyusers|allowgroups|denygroups|forcecommand) ' <<< "$value"
+    grep -E '^(port|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|permitrootlogin|hostbasedauthentication|kerberosauthentication|gssapiauthentication|permitemptypasswords|authenticationmethods|usedns|allowusers|denyusers|allowgroups|denygroups|forcecommand) ' <<< "$value"
     grep -qx 'usedns no' <<< "$value" || fail "review Match Host manually"
     if [[ $1 == strict ]]; then
       while read -r entry; do
@@ -58,14 +58,17 @@ effective() {
   done
 }
 health() {
-  local service ids info jobs body
+  local service ids info jobs body status health_state latest
   systemctl is-active --quiet docker.service
   systemctl is-active --quiet cron.service
   for service in db backend nginx; do
     ids=$(docker ps -q --filter "label=com.docker.compose.service=$service")
     [[ $ids =~ ^[a-f0-9]+$ ]] || fail "expected one running $service"
-    info=$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$ids")
-    [[ $info == *" healthy" || $info == *" running" ]] || fail "$service unhealthy"
+    info=$(docker inspect --format '{{.Id}} {{.State.StartedAt}} {{.State.Status}} {{with index .State "Health"}}{{.Status}}{{else}}absent{{end}}' "$ids")
+    read -r _ _ status health_state <<< "$info"
+    [[ $status == running ]] || fail "$service status=$status"
+    [[ $health_state == healthy || ( $service == nginx && $health_state == absent ) ]] ||
+      fail "$service health=$health_state"
     echo "$service $info"
   done
   body=$(curl -q --noproxy '*' --resolve api.linnai.online:443:127.0.0.1 -fsS --max-time 10 https://api.linnai.online/api/v1/health)
@@ -73,7 +76,11 @@ health() {
   jobs=$(cat /var/spool/cron/crontabs/* /etc/crontab /etc/cron.d/* 2>/dev/null | grep -E '^[[:space:]]*[0-9].*(backup-db|certbot-renew|quota-check)\.sh' || :)
   grep -Eq '^[[:space:]]*15[[:space:]]+0?3[[:space:]].*backup-db\.sh' <<< "$jobs" || fail "03:15 backup cron"
   grep -Eq '^[[:space:]]*25[[:space:]]+0?4[[:space:]].*certbot-renew\.sh' <<< "$jobs" || fail "04:25 renewal cron"
-  find /home/studyflow/studyflow/deploy/ecs/backups -type f -name 'studyflow-*.sql.gz' -size +0c -mmin -2160 -print -quit | grep -q . || fail "no recent backup"
+  latest=$(find /home/studyflow/studyflow/deploy/ecs/backups -maxdepth 1 -type f -name 'studyflow-*.sql.gz' -printf '%T@ %p\n' | sort -rn | sed -n '1s/^[^ ]* //p')
+  [[ -n $latest && -s $latest ]] || fail "missing or empty latest backup"
+  find "$latest" -mmin -2160 -print | grep -q . || fail "stale backup"
+  gzip -t -- "$latest" || fail "corrupt backup"
+  if [[ $mode == check ]]; then sha256sum "$latest"; fi
   echo "HTTPS OK, recent backup present, job digest:"
   sha256sum <<< "$jobs"
 }
@@ -116,8 +123,8 @@ case "$mode" in
     echo "Confirmed $id"; exit ;;
 esac
 systemctl is-active --quiet ssh.service
-systemctl show ssh.service -p ExecStart -p MainPID -p DropInPaths
-pid=$(systemctl show ssh.service -p MainPID --value)
+systemctl show --no-pager ssh.service -p ExecStart -p MainPID -p DropInPaths
+pid=$(systemctl show --no-pager ssh.service -p MainPID --value)
 args=$(tr '\0' ' ' < "/proc/$pid/cmdline")
 echo "SSH listener: $args"
 [[ $args == *sshd* && ! $args =~ [[:space:]]-[fo] ]] || fail "custom sshd arguments, review manually"
@@ -130,7 +137,7 @@ effective before
 [[ -d /etc/ssh/sshd_config.d && ! -e $conf && ! -L $conf ]] || fail "check drop-in path"
 if [[ $mode == check ]]; then
   health
-  echo "Read-only checks passed. Review ssh.service overrides and actual listeners before apply."
+  echo "Read-only checks passed. Review SSH output, cloud rules and offsite hash separately. No changes made."
   exit
 fi
 mkdir "$dir"

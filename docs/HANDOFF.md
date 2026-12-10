@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ECS-SEC-01-ARCHIVE | PR #28 已创建、无冲突，CI 待结果 / GPT Chat（L3） | feature/backend@266abf6 ← fix/ecs-hardening@b40e61d | 用户授权归档 4 文件；沿用现场三项 PASS；[PR #28](https://github.com/jisoonei/StudyFlow/pull/28) | [CI](https://github.com/jisoonei/StudyFlow/actions/runs/48571430635) 通过且基线不变后合并、回读；未部署；回退基线 266abf6 |
+| ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | ECS-SEC-01 只读验收已通过，无需 apply |
 | ECS-HARDEN | 现场核心配置已通过，共享核验结果已归档 / GPT Chat（L3） | 与 GPT Work ECS-SEC-01 共用 fix/ecs-hardening@0555ff2 | 用户截图证实密钥登录、VNC studyflow 控制台、sshd -T/-C root/密码/交互均 no、公钥 yes、UFW active 默认拒绝入站，22/80/443；DB/backend healthy，HTTPS ok、备份存在、APT定时器启用 | 原预检阻塞已由 ECS-SEC-01 解决，用户确认三项通过，见最近记录；保留原执行者记录 |
@@ -83,6 +83,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-SEC-01-ARCHIVE 结项 · GPT Chat
+- 用户授权；PR #28 的 [CI](https://github.com/jisoonei/StudyFlow/actions/runs/48571430635) success，基线及头不变，无冲突；merge → feature/backend@de9af6f，PR 已 merged，合并树与 b40e61d 无差异，较 266abf6 仅4个安全专项文件。main@69cdb36 不变；保留分支与回退点 266abf6。
+- 复用 Work/用户现场三项 PASS，未重新登录 ECS、apply、升级、重启或部署。F3-03A 可从新基线独立认领；AI 学伴 API 与小窝阶段排序正在讨论，未授权实施、购资源或改变 F2 冻结范围。
 
 ### 2026-12-10 · ECS-SEC-01-ARCHIVE · GPT Chat
 - 用户授权归档；266abf6...b40e61d 领先3、落后0，仅 harden.sh、test-harden.sh、verify-offsite.ps1、DEPLOY.md；PR #28 无冲突。仓库 CI 仅隔离测试/构建，无 ECS 发布步骤；CI 48571430635 运行中，尚未合并。未重跑现场、未操作 ECS、未改 main。

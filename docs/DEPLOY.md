@@ -25,6 +25,8 @@
 | `CORS_ORIGINS` | 网页域名白名单（逗号分隔） | `https://studyflow.linnai.online` |
 | `STUDYFLOW_SECRET` | JWT 签名密钥（必须随机 ≥32 字节） | `openssl rand -hex 32` 生成 |
 | `PORT` | 监听端口；平台注入优先 | 本地/容器默认 `8000` |
+| `WECHAT_APPID` | 小程序 AppID（F3-01 微信登录；callContainer 场景可不需要） | `wx...` |
+| `WECHAT_SECRET` | 小程序 AppSecret（仅 code2Session 用；禁止提交仓库） | 控制台获取 |
 
 前端（Cloudflare Pages 构建变量）：
 

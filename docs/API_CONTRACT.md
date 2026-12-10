@@ -61,12 +61,30 @@
 
 ### `POST /api/v1/auth/wechat/login`
 
-小程序登录：`wx.login` code → 服务端 `code2session` → 签发同一体系 JWT。
-请求：`{ "code": str }`；响应同 login。实现状态：⬜ B3。
+小程序登录，两种 openid 来源：
+
+1. 微信云托管 `callContainer`：请求头 `X-WX-OPENID`（内网转发，无需域名/备案）。
+2. 公网 `wx.request`：请求体 `{ "code": str }` → 服务端 `code2Session`（需 `WECHAT_APPID`/`WECHAT_SECRET` 环境变量）。
+
+请求体可省略（header 场景）。响应：`{ "token": str, "username": str, "isNew": bool }`。
+
+- 首次出现的 openid 自动建账号，用户名形如 `wx` + 6 位摘要（≤10 字符），口令为随机不可登录值；
+- 同一 openid 再次登录返回同一 `username` 且 `isNew=false`。
+- 缺 code 且无 header → 400；未配置 AppID/Secret → 503；微信返回错误 → 401/502。
+
+实现状态：✅ 已实现（F3-01）。
 
 ### `POST /api/v1/auth/bind`
 
-网页账号与微信 openid 绑定到同一 user。实现状态：⬜ 后期。
+需认证（Bearer）。把当前微信 openid 绑定到已有账号，微信身份因此指向同一 `user_id`。
+
+请求：`{ "code": str | null, "username": str, "password": str, "replace": bool }`（header `X-WX-OPENID` 可替代 code）。
+
+- 校验目标账号密码，失败 401；
+- openid 已绑其他账号或目标账号已绑其他 openid → 409，需传 `replace: true` 才改绑；
+- 成功响应：`{ "username": str }`；重复绑定同一账号幂等返回 200。
+
+实现状态：✅ 已实现（F3-01）。
 
 ---
 

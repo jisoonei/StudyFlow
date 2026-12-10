@@ -5,15 +5,17 @@
 - 旧单用户数据在首个用户注册时归到其名下
 """
 
+import hashlib
 import os
+import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, models, schemas
+from . import auth, models, schemas, wechat
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
@@ -115,6 +117,128 @@ def login(payload: schemas.LoginIn, db: Session = Depends(get_db)):
 @router.get("/auth/me", response_model=schemas.MeOut)
 def me(current_user: CurrentUser = Depends(auth.get_current_user)):
     return {"username": current_user.username}
+
+
+# ---- 微信身份（F3-01；网页账号与数据完全兼容） ----
+WECHAT_PROVIDER = "wechat"
+
+
+def _find_identity(db: Session, openid: str) -> models.UserIdentity | None:
+    return (
+        db.query(models.UserIdentity)
+        .filter(
+            models.UserIdentity.provider == WECHAT_PROVIDER,
+            models.UserIdentity.external_id == openid,
+        )
+        .first()
+    )
+
+
+def _generate_wechat_username(db: Session, openid: str) -> str:
+    """生成 10 字符内、可读且唯一的用户名（wx+6 位摘要，冲突时追加序号）。"""
+    digest = hashlib.sha1(openid.encode()).hexdigest()
+    base = f"wx{digest[:6]}"
+    candidate, suffix = base, 0
+    while db.query(models.User).filter(models.User.username == candidate).first():
+        suffix += 1
+        candidate = f"{base[:8]}{suffix % 100:02d}"
+    return candidate
+
+
+@router.post("/auth/wechat/login", response_model=schemas.WechatAuthOut)
+def wechat_login(
+    request: Request,
+    payload: schemas.WechatLoginIn | None = None,
+    db: Session = Depends(get_db),
+):
+    """小程序登录：优先云托管 header，其次 code2Session。
+
+    已有 openid 直接签发令牌；新 openid 建账号（随机不可登录口令）并返回 isNew=true。
+    """
+    openid = wechat.resolve_openid(request, payload.code if payload else None)
+    identity = _find_identity(db, openid)
+    if identity is not None:
+        user = db.get(models.User, identity.user_id)
+        if user is None:
+            raise HTTPException(status_code=500, detail="身份指向的账号不存在")
+        return {"token": auth.create_token(user.id), "username": user.username, "is_new": False}
+
+    user = models.User(
+        username=_generate_wechat_username(db, openid),
+        # 随机口令：微信账号不用于密码登录，绑定时才设置真实凭据
+        password_hash=auth.hash_password(secrets.token_urlsafe(32)),
+        created_at=_now_ms(),
+    )
+    db.add(user)
+    db.flush()
+    db.add(
+        models.UserIdentity(
+            user_id=user.id,
+            provider=WECHAT_PROVIDER,
+            external_id=openid,
+            created_at=_now_ms(),
+        )
+    )
+    db.commit()
+    db.refresh(user)
+    return {"token": auth.create_token(user.id), "username": user.username, "is_new": True}
+
+
+@router.post("/auth/bind", response_model=schemas.MeOut)
+def bind_wechat(
+    payload: schemas.BindIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(auth.get_current_user),
+):
+    """把当前微信 openid 绑定到指定账号（网页/小程序共用同一 user_id）。"""
+    openid = wechat.resolve_openid(request, payload.code)
+    target = (
+        db.query(models.User)
+        .filter(models.User.username == payload.username.strip())
+        .first()
+    )
+    if target is None or not auth.verify_password(payload.password, target.password_hash):
+        raise HTTPException(status_code=401, detail="用户名或密码错误")
+
+    existing = _find_identity(db, openid)
+    if existing is not None and existing.user_id != target.id:
+        if not payload.replace:
+            raise HTTPException(status_code=409, detail="该微信已绑定其他账号，如需改绑请确认")
+        db.delete(existing)
+        db.flush()
+
+    others = (
+        db.query(models.UserIdentity)
+        .filter(
+            models.UserIdentity.user_id == target.id,
+            models.UserIdentity.provider == WECHAT_PROVIDER,
+            models.UserIdentity.external_id != openid,
+        )
+        .all()
+    )
+    if others:
+        if not payload.replace:
+            raise HTTPException(status_code=409, detail="该账号已绑定其他微信，如需改绑请确认")
+        for row in others:
+            db.delete(row)
+        db.flush()
+
+    if existing is None or existing.user_id != target.id:
+        db.add(
+            models.UserIdentity(
+                user_id=target.id,
+                provider=WECHAT_PROVIDER,
+                external_id=openid,
+                created_at=_now_ms(),
+            )
+        )
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="该微信已绑定其他账号")
+    return {"username": target.username}
 
 
 # ---- 科目（旧接口，过渡期保留） ----

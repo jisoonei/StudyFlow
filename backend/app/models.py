@@ -21,6 +21,25 @@ class User(Base):
     created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 
+class UserIdentity(Base):
+    """第三方身份绑定：provider = password / wechat，external_id 为 openid 等。
+
+    unique(provider, external_id) 保证同一微信 openid 只能指向一个账号；
+    user_id 为空不用于本表（微信/密码身份都必须归属某个账号）。
+    """
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        UniqueConstraint("provider", "external_id", name="uq_user_identities_provider_external"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
 class Subject(Base):
     __tablename__ = "subjects"
 

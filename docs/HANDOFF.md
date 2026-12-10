@@ -12,7 +12,8 @@
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
-| F3-01 微信身份 | 复审 4 项已修复，待复审 / Trae | feat/f3-01-wechat-identity@01dea40 ← eefb16e | 信任边界、绑定会话化、唯一约束/FK/并发、测试与 MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、删除 replace、越权 409/422；补 `unique(user_id,provider)`、FK、`utf8mb4_bin`；pytest 56 passed；临时 MySQL 8 迁移往返通过、约束与大小写核验通过 | 待复审；未合并、未部署、未开云托管 |
+| F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID；bind 仅绑当前账号、无 replace；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍是旧版本，无该表） |
+| F3-02 小程序骨架 | 骨架完成，分支待验收 / Trae | feat/f3-02-miniapp-skeleton@9fc05ba ← feature/backend@5dc601f | Taro 4.3.3 + React + TS；四 tab + 登录页；公共组件；复用契约类型与品牌资产 | tsc 通过；weapp 构建成功（340KB）；h5 构建成功；H5 实测账号密码登录→首页问候+四 tab，请求命中本机 8000；微信 code 路径需开发者工具/真机验证 | 待验收；未接业务接口、未开云托管、未改网页 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -85,6 +86,18 @@
 - 远端 eefb16e 源码：wechat.py resolve_openid 无条件优先信任任意请求的 X-WX-OPENID；main.py 微信登录直接按 openid 签发 JWT；公网调用必须默认拒绝该身份头，仅可在验证可信云托管入口/身份来源后启用，未开通时关闭该模式；当前测试直接发送 header 并预期成功，不构成可信来源证明。
 - bind_wechat 接收 current_user 但未校验其与待绑定微信身份/目标账号关系；replace 可移走原微信唯一身份，原随机密码账号及学习数据可能无法访问，旧 JWT 仍有效。先冻结自动改绑，明确绑定身份、旧会话处理和已有数据保留；禁止静默合并、丢弃账号数据。若身份冲突请安全返回409。数据库补 user_id/provider 唯一约束与 ORM/迁移 FK 一致性，验证并发首次登录/绑定冲突、MySQL迁移往返及旧网页账号兼容性。openid 采用精确比较，避免默认 MySQL 不区分大小写的排序规则。生成用户名冲突重试需有界。
 - Trae 52 passed/SQLite 往返为其报告，本次仅独立源码复审，未执行真实云托管或MySQL测试。保持原分支、仅定向修复，不开云资源、不部署、不改现有网页；合并待用户批准。当前 ECS 上未部署该新功能。
+
+### 2026-12-10 · F3-01 合并 + F3-02 小程序骨架 · Trae
+- F3-01 复审通过后合入 `feature/backend@5dc601f`（no-ff，未部署）。线上 ECS 仍为旧版本，不含 `user_identities` 表；按用户要求不部署。
+- F3-02 分支 `feat/f3-02-miniapp-skeleton@9fc05ba`（同样未合并、未部署）：
+  - `miniapp/` 独立 Taro 4.3.3 + React 18 + TS 工程，`npm install` 需 `--legacy-peer-deps`（Taro 依赖 peer 冲突）；package-lock 已提交。
+  - 导航：`app.config.ts` 四 tab（首页/计划/专注/我的）+ 非 tab 登录页；自定义 `src/index.html` 以生成 H5 入口。
+  - 登录：`pages/login` 分两块——「微信一键登录」（新用户建号，`isNew` 时弹窗说明）与「已有账号登录」（密码登录成功后顺带 `bindWechat`，409 只提示不打断），从 UI 层避免重复建号；「我的」页可单独绑定/退出。
+  - 复用：`src/api/types.ts` 直接 re-export `src/frontend/src/api/types`（单一事实源）；吉祥物压缩为 `src/assets/mascot.webp`（12.7KB）；配色沿用 A1 紫色。
+  - 请求层：`src/api/client.ts` 用 `Taro.request` + Bearer，401 清会话，`TARO_APP_API_BASE` 默认 `http://127.0.0.1:8000`。
+- 验证：`tsc --noEmit` 通过；`taro build --type weapp` 成功（dist 约 340KB）；`taro build --type h5` 成功（dist-h5）；本地起 uvicorn + http.server 后，浏览器在 `localhost:5174` 用 mini01/mini1234 完成账号密码登录，跳转 `#/pages/index/index`，显示「你好，mini01」与四个 tab，网络请求命中 `127.0.0.1:8000/api/auth/login` 200。H5 下 `Taro.login` 不可用（控制台 warn「暂时不支持 API」），微信 code 路径需开发者工具/真机验证。
+- 未做：未接计划/专注/历史业务接口（占位）、未开通云托管、未上传体验版、未改网页端、未新增付费资源。
+- 本地测试库与临时服务已停止并清理（sqlite 临时文件、build 日志、dist 产物均未入库）。
 
 ### 2026-12-10 · F3-01 复审修复 · Trae
 - 分支 `feat/f3-01-wechat-identity@01dea40`（未合并、未部署）。仅改身份相关代码与文档，网页业务未动。

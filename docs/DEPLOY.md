@@ -27,6 +27,7 @@
 | `PORT` | 监听端口；平台注入优先 | 本地/容器默认 `8000` |
 | `WECHAT_APPID` | 小程序 AppID（F3-01 微信登录；callContainer 场景可不需要） | `wx...` |
 | `WECHAT_SECRET` | 小程序 AppSecret（仅 code2Session 用；禁止提交仓库） | 控制台获取 |
+| `WECHAT_CONTAINER_TRUSTED` | 是否信任云托管注入的 `X-WX-OPENID` 头；**默认 false**，仅接入云托管后开启 | `true` / 留空 |
 
 前端（Cloudflare Pages 构建变量）：
 

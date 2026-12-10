@@ -595,9 +595,9 @@
 
 | 项 | 设计 |
 |---|---|
-| 表 | `user_identities(id, user_id, provider, external_id, created_at)`，`unique(provider, external_id)`，`provider` 取 `password`/`wechat` |
-| 小程序登录 | `POST /auth/wechat/login {code}` → 后端 `code2Session` 取 `openid`（AppSecret 仅存服务端）→ 查 `(wechat, openid)` 命中即签发 JWT；未命中则创建 `users` 记录 + identity，返回 `isNew=true` |
-| 绑定网页账号 | 已登录态 `POST /auth/bind {username, password}` → 校验密码 → 插入 `(wechat, openid)` 指向当前 `user_id`；openid 已绑他人 → 409；当前账号已绑其他 openid → 需显式 `replace=true` |
+| 表 | `user_identities(id, user_id, provider, external_id, created_at)`；`unique(provider, external_id)`、`unique(user_id, provider)`、FK→users；`external_id` 在 MySQL 用 `utf8mb4_bin`，openid 大小写敏感 |
+| 小程序登录 | `POST /auth/wechat/login {code}` → 后端 `code2Session` 取 `openid`（AppSecret 仅存服务端）→ 查 `(wechat, openid)` 命中即签发 JWT；未命中则创建 `users` + identity，返回 `isNew=true`；`X-WX-OPENID` 仅在 `WECHAT_CONTAINER_TRUSTED=true` 时可信 |
+| 绑定网页账号 | 已登录态 `POST /auth/bind {code?}`：只能绑定到**当前会话账号**；openid 已属他人 → 409，**不做自动改绑**（防账号/数据失联）；无 `username`/`password`/`replace` 参数，越权绑定返回 422/409 |
 | 令牌 | 两端统一 Bearer JWT（无 Cookie），小程序存 `wx.setStorageSync`；有效期与现有一致 |
 | 数据互通 | `study_events`/`tasks` 等按 `user_id` 隔离；`client_id` 全局幂等，跨端重试不重复记账 |
 | 时区 | 客户端传毫秒时间戳，服务端按 Asia/Shanghai 归档；两端同一口径 |

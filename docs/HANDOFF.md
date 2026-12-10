@@ -11,6 +11,7 @@
 | ECS-SEC-01 | 进行中 / GPT Work L3 | feature/backend@266abf6 → fix/ecs-hardening | deploy/ecs/harden.sh、测试与部署说明，依赖 SSH、Docker、HTTPS、cron、Windows 拉取 | 只做脚本与预检准备，线上 sudo 由用户执行 |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
+| ECS-HARDEN | 已认领，待实际服务器只读预检 / GPT Chat（L3） | feature/backend@266abf6；拟 security/ecs-hardening | 仅 deploy/ecs/harden.sh、相关部署说明和安全验证；线上原版本保持不变 | SSH实际配置、密钥及应急入口、UFW与Docker端口、自动安全更新、备份与回滚；禁止全量升级、重置防火墙、部署业务代码；用户本机执行sudo，F3-03暂缓 |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
 | F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
@@ -82,6 +83,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · ECS-HARDEN · GPT Chat 认领
+- F3-02 已合并，F3-03 暂缓；核对 feature/backend@266abf6、原 harden.sh、AGENTS 与部署备份说明。旧脚本无生效配置核验、UFW reset、全量 apt upgrade，暂禁执行。
+- 先由用户通过密钥与 Workbench 完成只读预检，再定向修订隔离分支及回滚方案。Chat 无本机/服务器 SSH 权限；不索取私钥或 sudo 密码，不部署 F3，不新增资源。待预检输出后实施。
 
 ### 2026-12-10 · F3-01 · Chat 定向复审通过
 - 核对远端01dea40实际 wechat.py/main.py/models.py/schemas.py/迁移及测试：默认关闭可信头模式，当前账号绑定且拒绝旧字段与自动改绑；两条唯一约束、外键及MySQL大小写排序规则一致；并发完整性错误回滚/回读、有界用户名生成。原四项按当前未启用云托管的开发阶段关闭。56 passed、MySQL/SQLite往返及约束验证为Trae实测报告，本轮未独立重跑。

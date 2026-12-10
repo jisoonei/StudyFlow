@@ -246,11 +246,11 @@ class WechatAuthOut(BaseModel):
 
 
 class BindIn(BaseModel):
-    """把当前微信 openid 绑定到已有账号；replace=True 才允许改绑。"""
+    """把当前微信 openid 绑定到**当前登录账号**；不接受指定其他账号/改绑参数。
 
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    extra="forbid"：显式拒绝 username/password/replace 等旧字段，避免静默改绑。
+    """
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
     code: str | None = None
-    username: str
-    password: str
-    replace: bool = False

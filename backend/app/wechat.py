@@ -1,11 +1,12 @@
-"""微信身份适配层：同时支持两种 openid 来源，便于后续接入云托管。
+"""微信身份适配层：两种 openid 来源，默认只允许公网 code2Session。
 
-1. callContainer（推荐，微信云托管）：请求由微信内网转发，后端直接从
-   HTTP header `X-WX-OPENID` 取 openid，无需域名、无需备案、无需 code2Session。
-2. wx.login + code2Session（公网 request 方式）：小程序前端拿 code，
-   后端用 AppSecret 换 openid。AppSecret 只从环境变量读取，禁止入库/下发。
+1. code2Session（默认可用）：小程序前端拿 wx.login 的 code，后端用 AppSecret 换 openid。
+2. callContainer（**默认关闭**）：仅当确认请求来自微信云托管内网入口时才能信任
+   `X-WX-OPENID` 头，需显式设置环境变量 `WECHAT_CONTAINER_TRUSTED=true`。
+   公网请求可伪造任意 header，因此在未接入云托管前禁止开启。
 
-测试通过替换 `exchange_code_for_openid` 避免真实请求微信接口。
+AppSecret 只从环境变量读取，禁止入库/下发。测试通过替换
+`exchange_code_for_openid` 避免真实请求微信接口。
 """
 
 import json
@@ -21,8 +22,15 @@ CODE2SESSION_URL = "https://api.weixin.qq.com/sns/jscode2session"
 HTTP_TIMEOUT = 10
 
 
+def container_trust_enabled() -> bool:
+    """可信云托管身份模式：默认关闭，必须显式开启。"""
+    return os.environ.get("WECHAT_CONTAINER_TRUSTED", "").strip().lower() == "true"
+
+
 def openid_from_container(request: Request) -> str | None:
-    """云托管 callContainer 场景：微信注入的 openid，存在即直接用。"""
+    """仅可信模式下读取微信注入的 openid；否则一律忽略该头。"""
+    if not container_trust_enabled():
+        return None
     value = request.headers.get(CONTAINER_OPENID_HEADER, "").strip()
     return value or None
 

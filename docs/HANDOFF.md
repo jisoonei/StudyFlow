@@ -9,8 +9,9 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
-| F2-BETA-DEPLOY | 已完成 / Trae | main@69cdb36（前端 API_BASE 支持）；feature/backend@b2a8f76（部署文档） | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online` 已启用 HTTPS；正式站已切真实后端 | 容器 healthy；Alembic head；公网仅 22/80/443；冒烟 16/16；pytest 42 passed；HTTPS 200/301/HSTS；续期 dry-run 通过+cron；生产域名注册/写入/刷新持久化/账号隔离 4 项通过；文档见 DEPLOY §9.5-§9.7 | 待办：harden.sh 需用户 sudo 执行；验收测试账号可按需清理 |
+| F2-BETA-DEPLOY | 已完成 / Trae | main@69cdb36；feature/backend@c9003f4 | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15 用户/7 记录→0，删前已备份）；异地备份已拉到本机 3 份；巡检 cron 07:45；证书余 89 天 | 待办：harden.sh 需用户 sudo |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
+| F2-FREEZE / MINIAPP-PREP | 已冻结，准备阶段 / 待认领 | main@69cdb36；feature/backend@c9003f4 | F2 不改 UI、不加功能、不新增付费；小程序按 ROADMAP §15 准备 | 见 ROADMAP §15：Taro+React、复用类型、`/auth/wechat/login` 待实现、小程序后台需配 request 合法域名；香港节点备案风险待确认 | 下一步：确认小程序主体与备案路径后认领 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
@@ -77,6 +78,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F2-BETA-DEPLOY · Trae 测试数据清理、异地备份与监控补齐，F2 冻结
+- 清理：先备份 `studyflow-20261210-202423.sql.gz`，再按**精确用户名**删除 15 个验收测试账号（脚本 [cleanup-test-accounts.sh](https://github.com/jisoonei/StudyFlow/blob/feature/backend/deploy/ecs/cleanup-test-accounts.sh)，名单硬编码，无 LIKE/前缀匹配）。结果 users 15→0、sessions 7→0、tasks/subjects 0；复核 `health` 200、已删账号登录 401、站点 200。删除前的最新备份已保留在 ECS 与本机。
+- 异地备份：新增 [fetch-backups.ps1](https://github.com/jisoonei/StudyFlow/blob/feature/backend/deploy/ecs/fetch-backups.ps1)，scp 拉取到 `C:\projects_code\backups\studyflow`，保留 30 天；首次已执行，本机 3 份（每份约 3.2KB）。
+- 额度/健康监控：新增 [quota-check.sh](https://github.com/jisoonei/StudyFlow/blob/feature/backend/deploy/ecs/quota-check.sh)，cron `45 7 * * *`；检查磁盘、内存、容器异常状态、证书剩余天数（≤30 告警）、备份新鲜度（≥48h 告警）。实测：磁盘 15%、内存 867/3623MB、证书余 89 天、备份 0 小时。
+- 试用剩余额度/到期时间无法由脚本读取（不引入 AccessKey），需在阿里云控制台查看；到期迁移三方案（续费/迁移/停服）与 7 步迁移流程写入 docs/DEPLOY.md §9.8。
+- 阶段：F2 功能冻结（不改 UI、不加功能、不新增付费资源），进入微信小程序准备，方案与风险见 docs/ROADMAP.md §15（含小程序 request 域名备案风险）。文档提交 feature/backend@c9003f4。
 
 ### 2026-12-10 · F2-BETA-DEPLOY · Trae 正式站已切真实 HTTPS API，任务闭环
 - 用户在 Cloudflare Pages 设置 Production 变量 `VITE_USE_MOCK=false`、`VITE_API_BASE=https://api.linnai.online` 并重新部署；线上已非 Mock。

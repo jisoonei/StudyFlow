@@ -9,9 +9,10 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
-| F2-BETA-DEPLOY | 已完成 / Trae | main@69cdb36；feature/backend@c9003f4 | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15 用户/7 记录→0，删前已备份）；异地备份已拉到本机 3 份；巡检 cron 07:45；证书余 89 天 | 待办：harden.sh 需用户 sudo |
+| F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | 唯一遗留：harden.sh 需用户 sudo |
 | F2-05-QA | 隔离与编辑补齐，累计修复待联合回归 / Trae（L3） | qa/f2-05-a-regression@90bd1b6；后端@12ec0d2 | 账号隔离、失败计时恢复互斥、跨标签 token 会话绑定、任务编辑、旧数据 C 方案 | Chat 复审 90bd1b6；真实后端 API/浏览器双账号通过；真机统一后测；不合并、不发布 |
-| F2-FREEZE / MINIAPP-PREP | 已冻结，准备阶段 / 待认领 | main@69cdb36；feature/backend@c9003f4 | F2 不改 UI、不加功能、不新增付费；小程序按 ROADMAP §15 准备 | 见 ROADMAP §15：Taro+React、复用类型、`/auth/wechat/login` 待实现、小程序后台需配 request 合法域名；香港节点备案风险待确认 | 下一步：确认小程序主体与备案路径后认领 |
+| F3-00 小程序接入调研 | 调研完成，待用户决策 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 备案与合法域名核实、callContainer 方案对比、共用后端与账号绑定设计 | 结论：小程序 request 域名必须 ICP 备案，香港 ECS 不可用；两条路径 A（内地备案域名，需付费+备案周期）或 B（微信云托管 callContainer，免域名免备案但需新环境）；账号绑定需新增 `user_identities` 表与 `/auth/wechat/login`、`/auth/bind`（当前均未实现） | 待用户定 A/B 与云托管开通时机 |
+| F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
 | F2-05-QA-T | Chat 定向复审通过 / 待联合回归 | qa/f2-05-a-regression@90bd1b6 ← 5755d79 ← be80dba | 失败恢复遵守全局计时互斥（不覆盖/不双计时）；跨标签旧页面绑定会话 token，登出不清理新账号共享凭据；任务编辑保留 | 90bd1b6；accountIsolation 含故障注入通过；tsc/build 通过；真机统一后测；不合并、不发布 |
@@ -78,6 +79,17 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-10 · F2 闭环 + F3-00 调研 · Trae
+- Windows 异地备份任务补齐：`StudyFlow-DailyBackup`，每日 10:30 触发（本机时区 UTC-09:00，约北京次日 03:30），动作 `pull-backup-task.ps1` → `fetch-backups.ps1`；`StartWhenAvailable=true`（错过时间点后开机补跑），`LastResult=0`，日志 `C:\projects_code\backups\studyflow\pull.log`。首次因参数内联重定向失败（result=1），改为包装脚本后通过。
+- F2-BETA-DEPLOY 闭环：文档 feature/backend@863a7df。唯一遗留为 `harden.sh` 需用户输入 sudo。
+- F3-00 调研（只调研，未开发、未迁移、未付费）：
+  - 微信官方文档明确小程序 `request` 合法域名与服务域名必须完成 ICP 备案、仅 HTTPS、不支持 IP；备案时填写的服务器域名也需已备案。
+  - 香港 ECS（试用实例不可备案）因此不能作为小程序后端域名；网页端不受影响。
+  - 微信云托管 `callContainer` 可在不配置服务器域名、不备案的前提下调用后端（内网、免公网流量、后端可直接取 openid），但需新建云托管环境（会开始消耗 3 个月免费额度期）。
+  - 三条路径对比与推荐写入 docs/ROADMAP.md §15.5；账号绑定设计：新增 `user_identities(unique(provider, external_id))`，`/auth/wechat/login` 用 code2Session 换 openid，`/auth/bind` 绑定已有账号，冲突返回 409；后端目前**无**该表与端点，均需 F3-01 实现。
+  - 未决：A（内地备案域名）还是 B（云托管 callContainer），以及云托管开通时机。
+- 参考：[小程序网络文档](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/network.html)、[业务域名](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/domain.html)、[callContainer 调用](https://developers.weixin.qq.com/miniprogram/dev/wxcloudservice/wxcloudrun/src/development/call/mini.html)、[云托管开发常识](https://developers.weixin.qq.com/miniprogram/dev/wxcloudservice/wxcloudrun/src/guide/debug/know.html)。
 
 ### 2026-12-10 · F2-BETA-DEPLOY · Trae 测试数据清理、异地备份与监控补齐，F2 冻结
 - 清理：先备份 `studyflow-20261210-202423.sql.gz`，再按**精确用户名**删除 15 个验收测试账号（脚本 [cleanup-test-accounts.sh](https://github.com/jisoonei/StudyFlow/blob/feature/backend/deploy/ecs/cleanup-test-accounts.sh)，名单硬编码，无 LIKE/前缀匹配）。结果 users 15→0、sessions 7→0、tasks/subjects 0；复核 `health` 200、已删账号登录 401、站点 200。删除前的最新备份已保留在 ECS 与本机。

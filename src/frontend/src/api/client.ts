@@ -18,9 +18,12 @@ import type {
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
+// 后端地址：默认同源 /api；跨域部署时用 VITE_API_BASE 指向 API 域名（如 https://api.example.com）
+const API_BASE = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, "");
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

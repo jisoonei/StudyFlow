@@ -231,7 +231,88 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 已知偏差：
 
 - F2-06 注册规则已合入 `feature/backend`（`7bea321`），现按「用户名 1–10 码点、密码 8–16 码点且含字母与数字」校验；`smoke.py --check-registration` 对应断言已通过。
-- ECS 系统级加固（SSH 仅密钥、ufw、自动更新）脚本已备好，但需用户输入 sudo 密码执行，**尚未执行**。
+- ECS 已现场确认 SSH 公钥登录和 VNC 可用，root、密码、键盘交互、Hostbased、Kerberos、GSSAPI 和空密码认证关闭。本次仅执行只读验收。仅使用本分支新版 [harden.sh](../deploy/ecs/harden.sh)，旧版无参数脚本会重置防火墙并升级系统，禁止混用。
+
+#### ECS-SEC-01 操作与恢复
+
+**本次只运行 check，不运行 apply、confirm 或 rollback。** 现场 authenticationmethods=any，结合已关闭的认证方式判断，无需为改成 publickey 而重复写入。保持 UFW、云安全组、Docker、证书、cron、系统更新策略原状。UFW 状态不能单独证明 Docker 映射端口的公网可达范围。对照阿里云安全组核查 SSH 来源、80/443、数据库及后端端口，异常先停。自动安全更新和防火墙整改单独安排。
+
+**Windows 联合验收（推荐，替代下面的手工比对步骤）**。在日常执行备份的 Windows 电脑、StudyFlow 仓库目录打开 PowerShell。使用已核对主机指纹的账号和默认路径。脚本会临时上传一份校验过的 harden.sh，使用独立临时目录中的本地文件和服务器上的随机文件名，退出时尝试清理远端临时文件。仅运行 check，不修改配置，不启动或清理计划任务，不拉取数据库。首次连接提示主机指纹异常时停止。
+
+```powershell
+& {
+  $ErrorActionPreference = 'Stop'
+  git fetch origin fix/ecs-hardening
+  if ($LASTEXITCODE) { throw 'fetch failed' }
+  $d = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+  git archive --format=tar -o "$d/check.tar" FETCH_HEAD deploy/ecs/harden.sh deploy/ecs/verify-offsite.ps1
+  if ($LASTEXITCODE) { throw 'archive failed' }
+  tar -xf "$d/check.tar" -C "$d"
+  if ($LASTEXITCODE) { throw 'extract failed' }
+  & "$d/deploy/ecs/verify-offsite.ps1"
+}
+```
+
+只在远端 sudo 提示符输入密码。脚本可传 -KeyPath 和 -BackupDir 指向实际位置。ECS CHECK PASS 表示服务预检通过，TASK PASS 表示根目录计划任务就绪、最近 36 小时运行且结果为 0，OFFSITE SHA256 PASS 表示第二次非特权 SSH 读取的最新 gzip 完整且与本机同名文件逐字节摘要一致。若任务不在根目录，先按实际路径核对。只反馈这三项或脱敏后的失败原因。原始输出包含地址和摘要，请勿转发。缺文件时先核对是否尚未到下次拉取时间。若本地脚本执行策略限制运行，使用下方手动步骤，不修改系统策略。
+
+**准备**。保留原会话，不重启、不改 SSH 配置、不发布。下列 PowerShell 在已有 StudyFlow 仓库内执行，使用已核验主机指纹的电脑。命令只提取脚本，不切换分支。若 SSH 端口已调整，给 ssh、scp、sftp 分别补上 -p、-P、-P。
+
+```powershell
+git fetch origin fix/ecs-hardening
+if ($LASTEXITCODE) { throw "fetch failed" }
+$dst = "studyflow@47.83.154.10"
+$key = "$HOME\.ssh\studyflow_ecs"
+$opt = @("-i",$key,"-o","IdentitiesOnly=yes","-o","ControlPath=none","-o","PreferredAuthentications=publickey","-o","StrictHostKeyChecking=yes")
+$tmp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+git archive --format=tar -o "$tmp/ssh.tar" FETCH_HEAD deploy/ecs/harden.sh
+if ($LASTEXITCODE) { throw "archive failed" }
+tar -xf "$tmp/ssh.tar" -C "$tmp"
+$script = "$tmp/deploy/ecs/harden.sh"
+if ((Get-FileHash $script).Hash -ne "32e1dd847e688321e7c9d8855ed926e64b0ad3e039359945e72054219bd03909") { throw "unexpected version" }
+scp @opt $script "${dst}:ecs-sec-01-check-v2.sh"
+if ($LASTEXITCODE) { throw "upload failed" }
+ssh @opt $dst
+```
+
+**会话 A**。密码只输入到服务器 sudo 提示符。将脚本复制到 root 专用目录，再比对摘要。已有同名文件先核实。每段成功才继续。
+
+```bash
+sudo install -m 700 -o root -g root ~/ecs-sec-01-check-v2.sh /root/ecs-sec-01-check-v2.sh &&
+echo '32e1dd847e688321e7c9d8855ed926e64b0ad3e039359945e72054219bd03909  /root/ecs-sec-01-check-v2.sh' | sudo sha256sum -c - &&
+sudo bash /root/ecs-sec-01-check-v2.sh check "$SSH_CONNECTION"
+```
+
+**服务验收**。核对 global、studyflow、root 的输出与上述现场记录一致。检查实际监听、服务参数、Allow/Deny、端口映射。sshd -T/-C 只解析磁盘配置及当前来源，不能证明所有来源、运行进程或 VNC 状态。系统命令禁用分页。db 和 backend 必须 running 且 healthy。nginx 必须 running，如提供健康状态也必须 healthy。无 Health 字段显示 running absent，仍须本机 HTTPS 返回 ok。脚本核对 cron、03:15 备份、04:25 续签、最近 36 小时最新备份及 gzip 完整性。记下文件名与 SHA-256。末尾须出现 Read-only checks passed。若失败，保留输出排查，不改服务。
+
+**Windows 异地备份与公网验收**。在执行每日任务的 Windows 电脑上另开 PowerShell。以下命令仅查询公网接口、任务与已有文件，不运行带清理功能的拉取脚本。输入上一步备份的文件名和摘要，不输入密码或文件内容。
+
+```powershell
+& {
+  $ErrorActionPreference = "Stop"
+  $r = Invoke-RestMethod https://api.linnai.online/api/v1/health -TimeoutSec 15 -MaximumRedirection 0
+  if ($r.status -ne "ok") { throw "Public health failed" }
+  "Public HTTPS OK"
+  $task = Get-ScheduledTask -TaskName StudyFlow-DailyBackup
+  $info = $task | Get-ScheduledTaskInfo
+  $info | Format-List LastRunTime,LastTaskResult,NextRunTime
+  if ($task.State -ne "Ready" -or $info.LastTaskResult -ne 0 -or $info.LastRunTime -lt (Get-Date).AddHours(-36)) { throw "Check task state and last run" }
+  $name = Read-Host "ECS backup filename only"
+  if ($name -notmatch '^studyflow-[0-9]{8}-[0-9]{6}\.sql\.gz$') { throw "Invalid name" }
+  $expected = (Read-Host "ECS SHA256").Trim()
+  if ($expected -notmatch '^[0-9a-f]{64}$') { throw "Invalid digest" }
+  $file = Join-Path 'C:\projects_code\backups\studyflow' $name
+  if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) { throw "Hash mismatch" }
+  "Offsite SHA256 OK $name"
+}
+```
+
+若 ECS 最新文件在上次计划任务之后生成，等下一次 10:30 拉取或开机补跑后再比对。缺文件、非零结果或摘要不一致均不能签收。检查只证明副本一致，不替代恢复演练。不要分享数据库文件、密钥或口令。
+
+**安全组**。阿里云 ECS 香港实例 → 安全组 → 逐一查看所有关联组及网卡的入方向规则，核对优先级、允许/拒绝、协议、端口范围、来源及 IPv6（如有）。80/443 为公开 Web 入口，22 核对管理员及异地拉取机器来源。若 SSH 对全网开放，记录风险并单独评审，未经确认不收窄。排查覆盖 3306、8000、其他管理端口的宽范围及全协议规则。核对出方向不妨碍 DNS、HTTPS 和续期。记录实际规则与例外，不以 UFW、单个端口探测或 HTTPS 成功代替安全组核验。
+
+**恢复边界**。本次没有 SSH 事务，不需要回滚。旧版 0555ff2 仅用于对照。若以后另行批准配置变更，先复核救援入口、独立公钥连接、依赖账号和 MFA，再单独制定执行步骤。已有未确认事务从创建定时器起约 10 分钟自动撤销，定时器不跨重启。只有确认存在本脚本创建的事务，才可从原会话或控制台用对应版本执行 `sudo bash /root/ecs-sec-01-check-v2.sh rollback`。只移除与保存策略一致的新增文件。遇外部修改或重载失败，保留会话，核查 `/var/lib/studyflow-ssh/<事务号>/` 快照及 `journalctl --no-pager -u ssh.service`，禁止直接覆盖配置。
+
+离线回归使用非 root 账号运行 `bash deploy/ecs/test-harden.sh`，需要 OpenSSH Server、gzip、Go 1.18+。真实 OpenSSH 与 Go 严格模板解析，模拟 Docker、systemd、网络和任务，不连接 ECS。
 
 ### 9.5.1 真实前后端联合验收（2026-12-10）
 

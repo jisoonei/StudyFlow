@@ -231,7 +231,69 @@ python3 deploy/ecs/smoke.py http://47.83.154.10
 已知偏差：
 
 - F2-06 注册规则已合入 `feature/backend`（`7bea321`），现按「用户名 1–10 码点、密码 8–16 码点且含字母与数字」校验；`smoke.py --check-registration` 对应断言已通过。
-- ECS 系统级加固（SSH 仅密钥、ufw、自动更新）脚本已备好，但需用户输入 sudo 密码执行，**尚未执行**。
+- ECS 安全加固待现场执行。仅使用本分支新版 [harden.sh](../deploy/ecs/harden.sh)，旧版无参数脚本会重置防火墙并升级系统，禁止混用。
+
+#### ECS-SEC-01 操作与恢复
+
+本轮只修改 SSH 登录方式，禁用 root 远程登录、密码和键盘交互，要求公钥。保持 UFW、云安全组、Docker、证书、cron、系统更新策略原状。UFW 状态不能单独证明 Docker 映射端口的公网可达范围。对照阿里云安全组核查 SSH 来源、80/443、数据库及后端端口，异常先停。自动安全更新和防火墙整改单独安排。
+
+**准备**。先验证阿里云控制台的独立救援入口，保留原 SSH 会话。核对没有其他账号、异地任务或运维工具依赖密码、root 登录或多因素认证。操作期间不要重启、修改 SSH 配置或并行发布。下列 PowerShell 在已有 StudyFlow 仓库内执行，使用已核验主机指纹的电脑。命令只提取脚本，不切换分支。若 SSH 端口已调整，给 ssh、scp、sftp 分别补上 -p、-P、-P。
+
+```powershell
+git fetch origin fix/ecs-hardening
+if ($LASTEXITCODE) { throw "fetch failed" }
+$dst = "studyflow@47.83.154.10"
+$key = "$HOME\.ssh\studyflow_ecs"
+$opt = @("-i",$key,"-o","IdentitiesOnly=yes","-o","ControlPath=none","-o","PreferredAuthentications=publickey","-o","StrictHostKeyChecking=yes")
+$tmp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+git archive --format=tar -o "$tmp/ssh.tar" FETCH_HEAD deploy/ecs/harden.sh
+if ($LASTEXITCODE) { throw "archive failed" }
+tar -xf "$tmp/ssh.tar" -C "$tmp"
+$script = "$tmp/deploy/ecs/harden.sh"
+if ((Get-FileHash $script).Hash -ne "0dd9d1acbf2fffb8e0d9d6f452fd1404f2ea522073f6e270e842b28e2ed8263a") { throw "unexpected version" }
+scp @opt $script "${dst}:ecs-sec-01.sh"
+if ($LASTEXITCODE) { throw "upload failed" }
+ssh @opt $dst
+```
+
+**会话 A**。密码只输入到服务器 sudo 提示符。将脚本复制到 root 专用目录，再比对摘要。已有同名文件先核实。每段成功才继续。
+
+```bash
+sudo install -m 700 -o root -g root ~/ecs-sec-01.sh /root/ecs-sec-01.sh &&
+echo '0dd9d1acbf2fffb8e0d9d6f452fd1404f2ea522073f6e270e842b28e2ed8263a  /root/ecs-sec-01.sh' | sudo sha256sum -c - &&
+sudo bash /root/ecs-sec-01.sh check "$SSH_CONNECTION"
+```
+
+预检只读。核对监听进程、端口、服务覆盖项、当前来源下 studyflow 和 root 的配置、云初始化片段、Allow/Deny、端口映射、最近 36 小时备份及调度。检查显示的是磁盘配置按当前连接解析的结果，不能覆盖所有 Match 来源或证明守护进程已加载。自定义启动参数、其他来源策略、多个同名 Compose 服务或作业与预期不符时，先查清差异。不要跳过检查。Windows 上先验证一次下方 SFTP 与公网健康检查。
+
+**应用**。确认新会话确实以公钥成功登录且 sudo 可用后，在 A 执行。脚本先保存原配置并设置临时定时器，再新增独占片段。校验失败即撤销，禁止重启兜底。只有看到 Pending 才进入确认步骤。
+
+```bash
+sudo bash /root/ecs-sec-01.sh apply "$SSH_CONNECTION" --key-tested
+```
+
+**会话 B**。立即另开 Windows PowerShell，应用前后各运行一次。任务使用同一台 Windows 电脑和密钥。SFTP 提示符下执行 `ls studyflow/deploy/ecs/backups/*.sql.gz`，确认有最新文件后 `bye`。核对计划任务上次结果，后续再核验下一轮拉取产物。SFTP 列目录不代表完整备份恢复测试。
+
+```powershell
+(Invoke-RestMethod https://api.linnai.online/api/v1/health).status
+Get-ScheduledTaskInfo -TaskName StudyFlow-DailyBackup | Select-Object LastRunTime,LastTaskResult
+sftp -i "$HOME\.ssh\studyflow_ecs" -o IdentitiesOnly=yes -o ControlPath=none -o PreferredAuthentications=publickey studyflow@47.83.154.10
+ssh -i "$HOME\.ssh\studyflow_ecs" -o IdentitiesOnly=yes -o ControlPath=none -o PreferredAuthentications=publickey studyflow@47.83.154.10
+```
+
+公网返回 ok、文件可见、全新公钥连接成功后，在 **B** 执行以下命令。确认会复查配置、容器 ID 与启动时间、HTTPS 和作业摘要。出现 Confirmed 才算完成。脚本比较连接参数，无法代替操作者验证实际登录方式。
+
+```bash
+sudo bash /root/ecs-sec-01.sh confirm "$SSH_CONNECTION"
+```
+
+**回滚**。任何异常先保留 A，在 A 或控制台执行下方命令。未确认时从定时器启动起约 10 分钟自动撤销，确认后仍可手动撤销。临时定时器不跨重启。仅移除与本次策略一致的新增文件，原配置快照在 `/var/lib/studyflow-ssh/<事务号>/`。若遇外部修改或重载失败，检查 `journalctl -u ssh.service`，对照快照人工核实，仅移走本次新增的 `/etc/ssh/sshd_config.d/00-studyflow-key-only.conf`，执行 `sudo sshd -t && sudo systemctl reload ssh.service`。重新核对公钥登录、HTTPS、备份，再退出原会话。
+
+```bash
+sudo bash /root/ecs-sec-01.sh rollback
+```
+
+离线回归可用非 root 账号运行 `bash deploy/ecs/test-harden.sh`，需要本机 OpenSSH Server 二进制。测试模拟系统服务、网络和计划任务，不连接 ECS。
 
 ### 9.5.1 真实前后端联合验收（2026-12-10）
 

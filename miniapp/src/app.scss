@@ -117,3 +117,107 @@ page {
   color: $text-muted;
   font-size: 26rpx;
 }
+
+/* ---- F3-03A：计划/集合/科目 ---- */
+.sf-toolbar {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.sf-tabs {
+  display: flex;
+  margin-top: 24rpx;
+  background: #fff;
+  border-radius: 40rpx;
+  padding: 8rpx;
+}
+
+.sf-tab {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 28rpx;
+  color: $text-muted;
+  border-radius: 32rpx;
+
+  &--active {
+    background: $brand-purple-soft;
+    color: $brand-purple;
+    font-weight: 600;
+  }
+}
+
+.sf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+
+.sf-chip {
+  padding: 12rpx 24rpx;
+  border-radius: 28rpx;
+  background: #fff;
+  color: $text-muted;
+  font-size: 24rpx;
+
+  &--active {
+    background: $brand-purple;
+    color: #fff;
+  }
+}
+
+.sf-list-row {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #F0ECF7;
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 8rpx;
+  }
+
+  &__title {
+    font-size: 30rpx;
+    font-weight: 500;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 32rpx;
+    margin-top: 12rpx;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.sf-link {
+  color: $brand-purple;
+  font-size: 26rpx;
+
+  &--danger {
+    color: #D9534F;
+  }
+}
+
+.sf-confirm {
+  margin-top: 12rpx;
+  padding: 20rpx;
+  background: #FBF7F7;
+  border-radius: 16rpx;
+}
+
+.sf-color {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  border: 4rpx solid transparent;
+
+  &--active {
+    border-color: $text-main;
+  }
+}
+

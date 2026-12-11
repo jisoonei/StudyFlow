@@ -4,7 +4,9 @@ export default defineAppConfig({
     'pages/plans/index',
     'pages/focus/index',
     'pages/profile/index',
-    'pages/login/index'
+    'pages/login/index',
+    'pages/collections/index',
+    'pages/subjects/index'
   ],
   window: {
     backgroundTextStyle: 'light',

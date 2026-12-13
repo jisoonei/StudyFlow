@@ -85,6 +85,13 @@ jobs:
             sleep 2
           done
           python tests/mysql_api_smoke.py
+      - name: AI-02/03 isolated MySQL regression
+        env:
+          STUDYFLOW_TEST_MYSQL: "1"
+          DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/studyflow_ai_ci?charset=utf8mb4
+        run: |
+          python -c "import pymysql; c=pymysql.connect(host='127.0.0.1',port=3306,user='root',password='root',autocommit=True); c.cursor().execute('CREATE DATABASE studyflow_ai_ci CHARACTER SET utf8mb4'); c.close()"
+          pytest -q --tb=short tests/test_assistant.py
 
   container:
     name: 容器 + MySQL 启动

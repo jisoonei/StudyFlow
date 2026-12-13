@@ -295,5 +295,6 @@ AI-03 再引入服务端会话和学习数据，当前拒绝客户端指定身�
 - `none` 保持原 200 响应完全兼容。
 - `plan` 返回附加 `context: { "mode":"plan", "pending":int, "tasks":[{"id":int,"title":str,"plannedMinutes":int,"collectionName":str|null}],"asOf":int }`；按计划分钟升序、ID 升序取最多5项当前用户待办，标题/集合名最多80字符；仅关联当前用户拥有的集合，描述不读取。只是确定性候选，非 AI 智能排序，不自动开始/完成。
 - `recap` 返回附加 `context: { "mode":"recap", "date":"YYYY-MM-DD", "windowStart":"YYYY-MM-DD", "todayMinutes":int, "weekMinutes":int,"completedToday":int,"pending":int,"subjects":[{"subjectId":int|null,"name":str|null,"minutes":int}],"otherMinutes":int,"asOf":int }`。北京时间今天及最近7自然日截至 asOf（毫秒，含该时刻）；仅当前用户未软删除 sessions 汇总，不叠加任务 actualMinutes。任务完成数按当前任务 status=done 且 completedAt 当日计，独立于时长；历史已删除/缺失/他人科目均归为 null，科目名最多80字符；近7天按分钟降序、科目ID升序取最多8组，otherMinutes 为未展示组之和。旧 /stats 未改；其运行时本地时区及未来记录处理与该严格窗口可能不同，后续需单独统一。
+- 计划与复盘分别使用单条只读 SQL 获取一致快照（包含计数/总量与有限分组），避免并发任务或记录编辑导致合计与分组不一致。
 - contextMode 非 none 纳入幂等指纹；同键不同模式或内容返回409。成功重放保留 requestId、无新增 Mock 调用或配额消耗；上下文为当前账号的实时只读快照（可能反映任务编辑/删除/时间变化，不保证原快照），不存正文、标题或上下文。失败仍失败；拒绝或超额不读取业务数据。
 - 响应 status=mock、aiGenerated=false；context 与文字均由服务端确定性生成，未发送模型、未执行动作。无新增表、迁移、长期记忆或对话历史；服务端短期多轮会话及真实模型仍待后续独立评审实施，不接受客户端拼接历史。不改变网页和小程序当前行为。

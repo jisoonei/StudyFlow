@@ -347,3 +347,31 @@ def test_context_failure_charged_and_no_leak(send, monkeypatch):
         r = send("学习计划", contextMode="plan", key=key)
         assert r.status_code == 503 and "private-context" not in r.text
     assert len(entries()) == 1 and entries()[0].state == "failed"
+
+
+def test_context_uses_real_task_completion_and_session_mutations(send, client, user):
+    prefix = "/api/v1"
+    headers = user[0]
+    created = client.post(prefix + "/tasks", headers=headers,
+                          json={"title": "长" * 120, "plannedMinutes": 20})
+    assert created.status_code == 201
+    task_id = created.json()
+    plan = send("安排学习", contextMode="plan").json()["context"]
+    assert plan["pending"] == 1 and plan["tasks"][0]["id"] == task_id
+    assert len(plan["tasks"][0]["title"]) == 80
+    completed = client.post(prefix + f"/tasks/{task_id}/complete", headers=headers,
+                            json={"actualSeconds": 1200})
+    assert completed.status_code == 200
+    free = client.post(prefix + "/sessions", headers=headers,
+                       json={"duration": 10, "clientId": str(uuid4())})
+    assert free.status_code == 201
+    first = send("学习复盘", contextMode="recap").json()["context"]
+    assert first["weekMinutes"] == 30 and first["pending"] == 0
+    sessions = client.get(prefix + "/sessions", headers=headers).json()
+    task_event = next(row for row in sessions if row["taskId"] == task_id)
+    assert client.put(prefix + f"/sessions/{task_event['id']}/duration",
+                      headers=headers, json={"duration": 40}).status_code == 200
+    assert client.delete(prefix + f"/sessions/{free.json()}", headers=headers).status_code == 204
+    second = send("学习复盘", contextMode="recap").json()["context"]
+    assert second["weekMinutes"] == 40 and second["pending"] == 0
+    assert sum(row["minutes"] for row in second["subjects"]) + second["otherMinutes"] == 40

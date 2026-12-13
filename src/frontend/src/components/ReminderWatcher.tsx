@@ -1,3 +1,4 @@
+import { withReminderWrite } from "../lib/reminderWrite";
 import { useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +9,9 @@ export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder
   const busy=useRef(false);
   const [pending,setPending]=useState<Reminder[]>([]);
   useEffect(()=>{
-    const check=()=>{
+    let disposed=false;
+    const refresh=()=>{
+      if(disposed)return;
       const {rows,triggered}=advanceReminders(loadReminders(),Date.now());
       if(triggered.length) {
         try {saveReminders(rows);} catch { /* display pending in this tab even if storage fails */ }
@@ -19,6 +22,11 @@ export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder
       }
       setPending(rows.filter(r=>r.enabled && r.pendingAt!=null));
     };
+    const check=()=>{
+      const {rows,triggered}=advanceReminders(loadReminders(),Date.now());
+      if(!triggered.length)return setPending(rows.filter(r=>r.enabled && r.pendingAt!=null));
+      void withReminderWrite(refresh).catch(()=>{ /* retry on next tick */ });
+    };
     const key = remindersStorageKey();
     const sync=(e:StorageEvent)=>{if(e.key===key)check();};
     check();
@@ -27,11 +35,11 @@ export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder
     window.addEventListener("focus",check);
     window.addEventListener("storage",sync);
     document.addEventListener("visibilitychange",check);
-    return ()=>{clearInterval(interval);window.removeEventListener(REMINDER_CHANGE,check);window.removeEventListener("focus",check);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",check);};
+    return ()=>{disposed=true;clearInterval(interval);window.removeEventListener(REMINDER_CHANGE,check);window.removeEventListener("focus",check);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",check);};
   },[]);
-  function handle(r:Reminder,snooze:boolean) {
+  async function handle(r:Reminder,snooze:boolean) {
     const now=Date.now();
-    try { saveReminders(loadReminders().map(x=>x.id===r.id&&x.pendingAt===r.pendingAt?(snooze?snoozeReminder(x,now):acknowledgeReminder(x,now)):x)); }
+    try { await withReminderWrite(()=>saveReminders(loadReminders().map(x=>x.id===r.id&&x.pendingAt===r.pendingAt?(snooze?snoozeReminder(x,now):acknowledgeReminder(x,now)):x))); }
     catch { toast.error("提醒状态保存失败，请检查浏览器存储权限。"); }
   }
   async function openTarget(r:Reminder) {

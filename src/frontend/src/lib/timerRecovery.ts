@@ -106,3 +106,14 @@ export async function startExclusive(start: () => boolean): Promise<boolean> {
   return navigator.locks.request(prefix + encodeURIComponent(owner),
     () => getActiveAccount() === owner && start());
 }
+
+// Actions that require a durable receipt must never fall back to memory or
+// overwrite a hidden checkpoint. Compare again inside the shared start lock.
+export function replaceDurableTimer(owner: string, before: Snapshot | null, after: Snapshot) {
+  if (pending.has(owner) || fallback.has(owner) || getActiveAccount() !== owner) return false;
+  const key = prefix + encodeURIComponent(owner);
+  if (window.localStorage.getItem(key) !== (before ? JSON.stringify(before) : null)) return false;
+  const raw = JSON.stringify(after);
+  window.localStorage.setItem(key, raw);
+  return JSON.stringify(snapshot(owner)) === raw;
+}

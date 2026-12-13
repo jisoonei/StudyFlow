@@ -1,3 +1,5 @@
+import { useAuth } from '../../lib/auth'
+import { focusTaskKey } from '../../lib/focusTask'
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -10,15 +12,22 @@ interface FocusTask {
 }
 
 export default function FocusPage() {
-  const [task, setTask] = useState<FocusTask | null>(null)
+  const { username, isLoggedIn } = useAuth()
+  return isLoggedIn && username
+    ? <AccountFocus key={username} username={username} />
+    : <View className="sf-page">请先登录</View>
+}
 
-  useDidShow(() => {
-    const cached = Taro.getStorageSync('sf_focus_task') as FocusTask | ''
-    setTask(cached && typeof cached === 'object' && cached.id ? cached : null)
-  })
+function AccountFocus({ username }: { username: string }) {
+  const readTask = (): FocusTask | null => {
+    const cached = Taro.getStorageSync(focusTaskKey(username)) as FocusTask | ''
+    return cached && typeof cached === 'object' && cached.id ? cached : null
+  }
+  const [task, setTask] = useState(readTask)
+  useDidShow(() => setTask(readTask()))
 
   const clear = () => {
-    Taro.removeStorageSync('sf_focus_task')
+    Taro.removeStorageSync(focusTaskKey(username))
     setTask(null)
   }
 

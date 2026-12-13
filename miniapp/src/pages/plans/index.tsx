@@ -1,3 +1,5 @@
+import { useAuth } from '../../lib/auth'
+import { focusTaskKey } from '../../lib/focusTask'
 import { useCallback, useMemo, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -23,6 +25,13 @@ function isStale(err: unknown): boolean {
 }
 
 export default function PlansPage() {
+  const { username, isLoggedIn } = useAuth()
+  return isLoggedIn && username
+    ? <AccountPlans key={username} username={username} />
+    : <View className="sf-page">请先登录</View>
+}
+
+function AccountPlans({ username }: { username: string }) {
   const [tab, setTab] = useState<Tab>('todo')
   const [filter, setFilter] = useState<Filter>('all')
   const [collections, setCollections] = useState<TaskCollection[]>([])
@@ -132,7 +141,7 @@ export default function PlansPage() {
   }
 
   const goFocus = (task: Task) => {
-    Taro.setStorageSync('sf_focus_task', { id: task.id, title: task.title })
+    Taro.setStorageSync(focusTaskKey(username), { id: task.id, title: task.title })
     Taro.switchTab({ url: '/pages/focus/index' })
   }
 

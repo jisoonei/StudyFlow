@@ -22,7 +22,7 @@
 | F3-03B | 待 Trae 认领，指令交用户转发 | feature/backend@d993f21；建议 feat/f3-03b-miniapp-focus | 仅 miniapp/；专注计时恢复、完成及记录、去重与账号隔离 | 复用现有契约，真机验收另记；不部署 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
-| AI-04 | 已认领，隔离开发 / GPT Chat（L3） | 后端 feat/ai-03-context@2e63e14 → feat/ai-04-session；网页 main@723e069 → feat/ai-04-web | 短期服务端会话、现有学伴最小接入、显式数据请求、Mock标识、取消/降级、账号隔离；分支独立 | 定向联合测试，默认关闭；不合并、不部署、不调用真实模型、不影响 F3 |
+| AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
@@ -98,6 +98,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-04 网页接入及短期会话联合验收 · GPT Chat
+- 后端 [#39@649f5d0](https://github.com/jisoonei/StudyFlow/pull/39) 基于 AI-03@2e63e14，增量7文件；网页 [#40@35c7551](https://github.com/jisoonei/StudyFlow/pull/40) 基于正式 main@723e069，仅 StudyTipsPage、assistantClient、契约类型、标签样式4文件。两端契约后缀逐字一致；正式 main 和 feature/backend@d993f21 不变，不覆盖 PWA/计时修复，不改 miniapp。两 PR 仍草案，网页 Vercel 自动预览检查成功，未正式发布。
+- 会话：服务端 UUID、按 JWT 用户隔离、空闲15分钟逻辑过期（按需清理）、最近6轮、每账号2/全站20个，单进程内存不落盘、不存学习摘要；每轮数据授权独立，重放不增加轮次或额度，过期/他人/已清除统一409，清除204不暴露归属。历史已进入 Mock 适配边界，固定答复不代表实际多轮理解；多 worker/重启不能共享，正式使用前评估。未新增迁移。
+- 网页默认旧本地功能；仅 localhost/127.0.0.1/::1 且显式 VITE_ASSISTANT_MOCK_ENABLED=true、VITE_USE_MOCK=false 启用隔离 Mock。保留 A1 视觉、三快捷入口、真实待办及统计卡片；明确模拟标识、停止/新对话、迟到响应屏蔽、当前账号任务核验、拒绝/超限及异常降级；不自动重试、不发外部模型、不写学习事件。旧统计接口口径未改，Mock 复盘按北京时间。
+- [CI 49118575263](https://github.com/jisoonei/StudyFlow/actions/runs/49118575263) 五项 success：SQLite109 passed、临时 MySQL53 passed、迁移往返/HTTP smoke/Docker、两端类型/构建；Chromium 使用正式网页基线+隔离真实 FastAPI：默认无 AI 请求，plan/recap、短追问/清除、390px 无横溢、429 本地降级、切号与失效任务、停止/迟到响应、新对话/503 降级通过。首次浏览器运行因 Ubuntu26.04 不支持 Playwright1.56.1 在安装阶段失败，固定 Ubuntu24.04 后通过；无微信/iOS 真机或真实模型质量测试。Vercel 自动预览不等于正式发布。
+- AI-05 后续独立认领：先确认免费模型最新价格与权限、实际网络连通性、上游防扣费和合规，按用户授权做极少真实调用；先解决真实适配器、实际 Token 预算与输出审核，不将 Mock 成绩当真实模型认证。无真实 API Key、无外部模型请求、无新增费用、无 ECS 操作。生产构建 SHA 仍未知，不合并业务主线或执行生产迁移；回退为弃用独立草案/保持开关关闭。
 
 ### 2026-12-13 · AI-04 认领 · GPT Chat
 - 用户要求继续；核对 31bff95、#38@2e63e14 与 main@723e069、feature/backend@d993f21。后端候选内网页仍为旧版本，禁止覆盖正式网页；采用独立后端短期会话分支和基于最新 main 的网页分支，类型契约同步。Mock 默认关闭，现有本地学伴功能保留；不碰小程序、计时、PWA 或其他视觉，不调用真实模型、不部署。联合测试仅隔离环境，生产后端 SHA 未知。

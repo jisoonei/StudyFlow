@@ -12,6 +12,7 @@ PATH = "/api/paas/v4/chat/completions"
 MODEL = "glm-4.7-flash"
 MAX_INPUT, MAX_OUTPUT = 4000, 800
 MAX_BODY = 64 * 1024
+CONNECT_TIMEOUT, IO_TIMEOUT = 12, 90
 SYSTEM = (
     "你是StudyFlow学习助手，只帮助课程理解、复习方法、学习计划和复盘。"
     "学习编程只讲思路、短例子和纠错。拒绝完整项目代做、批量生成、无关问答和绕过限制。"
@@ -66,18 +67,24 @@ def payload(messages):
 
 def _https(body, key):
     # Fixed TLS endpoint. No redirects, proxy forwarding, SDK retry or fallback.
-    connection = http.client.HTTPSConnection(HOST, timeout=12, context=ssl.create_default_context())
+    connection = http.client.HTTPSConnection(HOST, timeout=CONNECT_TIMEOUT, context=ssl.create_default_context())
+    phase = "connect"
     try:
+        connection.connect()
+        connection.sock.settimeout(IO_TIMEOUT)
+        phase = "send"
         connection.request("POST", PATH, body=body, headers={
             "Authorization": "Bearer " + key, "Content-Type": "application/json",
             "Accept": "application/json", "Accept-Encoding": "identity", "Connection": "close",
         })
+        phase = "headers"
         response = connection.getresponse()
         if response.status != 200:
             raise ProbeError("upstream_" + str(response.status) if response.status in
                              (400, 401, 403, 429, 500, 502, 503, 504) else "upstream_error")
         if response.getheader("Content-Encoding", "identity").lower() != "identity":
             raise ProbeError("invalid_response")
+        phase = "body"
         raw = response.read(MAX_BODY + 1)
         if len(raw) > MAX_BODY:
             raise ProbeError("response_limit")
@@ -89,7 +96,8 @@ def _https(body, key):
     except ssl.SSLError:
         raise ProbeError("tls_failure") from None
     except TimeoutError:
-        raise ProbeError("transport_timeout") from None
+        raise ProbeError({"connect": "connect_timeout", "send": "send_timeout",
+                          "headers": "headers_timeout", "body": "body_timeout"}[phase]) from None
     except ConnectionError:
         raise ProbeError("connection_failure") from None
     except Exception:

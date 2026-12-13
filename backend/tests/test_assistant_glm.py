@@ -127,3 +127,53 @@ def test_bad_key_preflight_does_not_reserve(monkeypatch, capsys):
     monkeypatch.setattr(probe,"reserve",lambda *_:pytest.fail("must not reserve"))
     assert probe.main() == 1
     assert "[key_required]" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("phase,code", [("connect","connect_timeout"),("send","send_timeout"),("headers","headers_timeout"),("body","body_timeout"),("ok",None)])
+def test_transport_phase_timeout_and_no_retry(monkeypatch, phase, code):
+    events=[]
+    class Socket:
+        def settimeout(self,value):
+            events.append(("timeout",value))
+    class Response:
+        status=200
+        def getheader(self,name,default):
+            return default
+        def read(self,size):
+            events.append("body")
+            assert size == glm.MAX_BODY+1
+            if phase=="body": raise TimeoutError(KEY)
+            return response()
+    class Connection:
+        sock=Socket()
+        def __init__(self,host,timeout,context):
+            assert host==glm.HOST and timeout==12
+            events.append("new")
+        def connect(self):
+            events.append("connect")
+            if phase=="connect": raise TimeoutError(KEY)
+        def request(self,method,path,body,headers):
+            events.append("send")
+            assert method=="POST" and path==glm.PATH
+            assert headers["Authorization"]=="Bearer "+KEY
+            if phase=="send": raise TimeoutError(KEY)
+        def getresponse(self):
+            events.append("headers")
+            if phase=="headers": raise TimeoutError(KEY)
+            return Response()
+        def close(self):
+            events.append("close")
+    monkeypatch.setattr(glm.http.client,"HTTPSConnection",Connection)
+    if code:
+        with pytest.raises(glm.ProbeError,match="^"+code+"$") as exc:
+            glm._https(b"{}",KEY)
+        assert probe.diagnostic(exc.value)[0]==code
+        assert KEY not in str(exc.value)
+    else:
+        assert glm._https(b"{}",KEY)==response()
+    assert events.count("new")==1 and events.count("close")==1
+    assert events.count("send") <= 1
+    if phase=="connect":
+        assert "send" not in events
+    else:
+        assert ("timeout",90) in events

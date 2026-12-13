@@ -1,7 +1,7 @@
 // 小程序 HTTP 客户端：与网页端同一套 /api 契约，使用 Taro.request + Bearer JWT。
 import Taro from '@tarojs/taro'
 
-import type { Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
+import type { Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
 
 const API_BASE = (process.env.TARO_APP_API_BASE || '').replace(/\/+$/, '')
 const TOKEN_KEY = 'sf_token'
@@ -119,7 +119,7 @@ export const api = {
     request<TaskCollection>(`/collections/${id}`, { method: 'PUT', data: { name } }),
   deleteCollection: (id: number) => request<void>(`/collections/${id}`, { method: 'DELETE' }),
 
-  // ---- 任务（A 阶段不调用 complete，不写学习事件） ----
+  // ---- 任务（F3-03B 起调用 complete：服务端同事务写入学习事件，clientId=task:{id} 去重） ----
   listTasks: (query: { status?: 'todo' | 'done'; collectionId?: number } = {}) => {
     const params = [
       query.status ? `status=${query.status}` : '',
@@ -132,5 +132,15 @@ export const api = {
   createTask: (input: TaskInput) => request<number>('/tasks', { method: 'POST', data: input }),
   updateTask: (id: number, patch: TaskPatch) =>
     request<Task>(`/tasks/${id}`, { method: 'PUT', data: patch }),
-  deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' })
+  deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
+  completeTask: (id: number, actualSeconds: number) =>
+    request<Task>(`/tasks/${id}/complete`, { method: 'POST', data: { actualSeconds } }),
+
+  // ---- 学习事件（study_events 唯一时长来源；clientId 幂等，重复返回原记录 id） ----
+  addSession: (subjectId: number | null, duration: number, notes: string | null, clientId: string) =>
+    request<number>('/sessions', {
+      method: 'POST',
+      data: { subjectId, duration, notes, clientId }
+    }),
+  getSessions: () => request<Session[]>('/sessions')
 }

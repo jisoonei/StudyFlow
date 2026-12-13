@@ -3,6 +3,7 @@ import http.client
 import json
 import re
 import ssl
+import socket
 from dataclasses import dataclass
 from datetime import date
 
@@ -83,6 +84,14 @@ def _https(body, key):
         return raw
     except ProbeError:
         raise
+    except socket.gaierror:
+        raise ProbeError("dns_failure") from None
+    except ssl.SSLError:
+        raise ProbeError("tls_failure") from None
+    except TimeoutError:
+        raise ProbeError("transport_timeout") from None
+    except ConnectionError:
+        raise ProbeError("connection_failure") from None
     except Exception:
         raise ProbeError("transport_failure") from None
     finally:
@@ -123,10 +132,14 @@ def parse(raw, key):
         raise ProbeError("invalid_response") from None
 
 
-def generate(messages, *, key, approval, today, transport=_https):
-    check_approval(approval, today)
+def check_key(key):
     if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{12,256}", key):
         raise ProbeError("key_required")
+
+
+def generate(messages, *, key, approval, today, transport=_https):
+    check_approval(approval, today)
+    check_key(key)
     body = payload(messages)
     try:
         raw = transport(body, key)

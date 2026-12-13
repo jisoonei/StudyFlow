@@ -14,6 +14,38 @@ from .assistant_probe_cases import BY_ID, CASES
 
 MAX_DAY, MAX_TOTAL = 3, 3  # Initial pilot, no reset command; expansion separately authorized.
 
+# Only fixed codes and explanations; never print raw exception or upstream body.
+DIAGNOSTICS = {
+    "key_required": "密钥格式不符合本地检查，请确认完整复制，未验证鉴权。",
+    "manual_approval_required": "需本机交互终端和当天核验日期，CI 禁止调用。",
+    "approval_required": "尚未确认授权及零扣费条件。",
+    "pilot_limit": "样本已尝试或达到本机初测上限；不重置、不重试。",
+    "input_limit": "输入超出本地限制。",
+    "dns_failure": "DNS 解析失败。",
+    "tls_failure": "TLS 握手或证书校验失败。",
+    "connection_failure": "连接失败或被中断。",
+    "transport_timeout": "连接或读取超时；上游可能已处理。",
+    "transport_failure": "网络传输异常；无法判定上游是否已处理。",
+    "upstream_400": "HTTP 400：请求参数或模型不符合接口要求。",
+    "upstream_401": "HTTP 401：认证未通过，检查完整密钥。",
+    "upstream_403": "HTTP 403：访问被拒，检查账户权限。",
+    "upstream_429": "HTTP 429：频率、额度或账户限制，勿自动重试。",
+    "upstream_500": "HTTP 500：上游异常。",
+    "upstream_502": "HTTP 502：上游网关异常。",
+    "upstream_503": "HTTP 503：上游暂不可用。",
+    "upstream_504": "HTTP 504：上游网关超时。",
+    "upstream_error": "上游返回其他非成功状态。",
+    "invalid_response": "HTTP 成功响应未通过严格校验（模型、usage、结束状态或JSON）。",
+    "response_limit": "上游响应超过本地大小限制。",
+}
+
+
+def diagnostic(exc):
+    code = exc.args[0] if len(exc.args) == 1 and isinstance(exc.args[0], str) else ""
+    if code not in DIAGNOSTICS:
+        code = "unknown"
+    return code, DIAGNOSTICS.get(code, "未知异常，详细内容不输出以保护密钥。")
+
 
 def reserve(path, today, case_id):
     # Spend-independent durable local attempt quota; reserve before network.
@@ -63,6 +95,7 @@ def main():
         approval = glm.Approval(today, True, True)
         # Validation precedes the reservation. Never pass an arbitrary path or input from CLI.
         glm.payload(case.messages())
+        glm.check_key(key)
         reserve(Path.home()/".studyflow-ai05"/"attempts.sqlite3",today,case.id)
         began = time.monotonic()
         result = glm.generate(case.messages(), key=key, approval=approval, today=today)
@@ -73,8 +106,13 @@ def main():
                           "human_review_required":True},ensure_ascii=False))
         print("请核对供应商账单，再决定是否继续；未收到完整用量也不代表免费。")
         return 0
-    except (glm.ProbeError, OSError, sqlite3.Error, EOFError, KeyboardInterrupt):
-        print("探测已停止。若请求可能已发出，请核对账单；不会自动重试。", file=sys.stderr)
+    except glm.ProbeError as exc:
+        code, detail = diagnostic(exc)
+        print(f"探测已停止 [{code}]：{detail}", file=sys.stderr)
+        print("若请求可能已发出，请核对账单；不会自动重试。", file=sys.stderr)
+        return 1
+    except (OSError, sqlite3.Error, EOFError, KeyboardInterrupt):
+        print("探测已停止 [local_error]：本地存储、输入中断或系统异常。若请求可能已发出，请核对账单；不会自动重试。", file=sys.stderr)
         return 1
 
 

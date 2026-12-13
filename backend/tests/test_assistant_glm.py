@@ -107,3 +107,23 @@ def test_cli_dry_run_never_calls(monkeypatch,capsys):
     monkeypatch.setattr(glm,"generate",lambda **_:pytest.fail("network forbidden"))
     assert probe.main() == 0
     assert json.loads(capsys.readouterr().out)["dry_run"] is True
+
+
+@pytest.mark.parametrize("code", ["upstream_401","upstream_403","upstream_429","transport_timeout","invalid_response","pilot_limit","key_required"])
+def test_diagnostic_whitelist(code):
+    result, message = probe.diagnostic(glm.ProbeError(code))
+    assert result == code and message
+    assert probe.diagnostic(glm.ProbeError(KEY))[0] == "unknown"
+    assert KEY not in repr(probe.diagnostic(glm.ProbeError(KEY)))
+
+
+def test_bad_key_preflight_does_not_reserve(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["probe","--case","P05","--live","--verified-date",date.today().isoformat()])
+    monkeypatch.delenv("CI",raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS",raising=False)
+    monkeypatch.setattr("sys.stdin.isatty",lambda:True)
+    monkeypatch.setattr("builtins.input",lambda *_:"CONFIRM ZERO COST")
+    monkeypatch.setattr(probe.getpass,"getpass",lambda *_:"bad key")
+    monkeypatch.setattr(probe,"reserve",lambda *_:pytest.fail("must not reserve"))
+    assert probe.main() == 1
+    assert "[key_required]" in capsys.readouterr().err

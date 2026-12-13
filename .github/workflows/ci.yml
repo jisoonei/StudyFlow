@@ -127,7 +127,7 @@ jobs:
   ai04-web:
     name: AI-04 隔离浏览器联合验收
     if: github.event_name == 'pull_request' && github.head_ref == 'feat/ai-04-session'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

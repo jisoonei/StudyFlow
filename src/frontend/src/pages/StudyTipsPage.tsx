@@ -1,3 +1,6 @@
+import { companionActionsEnabled as actionsEnabled } from "../lib/reminderWrite";
+import { command, reminderPreview, perform, type Receipt } from "../lib/companion/actions";
+import { toast } from "sonner";
 import type { Prefill } from "../lib/companion/parse";
 import { current, resolve, sameTask, type Context, type Preview } from "../lib/companion/resolve";
 import { getToken } from "../lib/authToken";
@@ -219,6 +222,13 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   const append=(message:Omit<Message,"id"|"type">)=>{
     setMessages(prev=>[...prev,{id:msgId++,type:"ai",...message}]);
   };
+  function showReceipt(receipt:Receipt){
+    if (receipt.navigate) {
+      toast.success(receipt.text);
+      return onNavigate(receipt.navigate);
+    }
+    append({text:receipt.text,action:receipt.page ? {page:receipt.page,label:"返回计时"} : undefined});
+  }
   async function askLocal(question:string){
     const owner = getActiveAccount();
     if (!owner) return append({text:"请登录后继续。"});
@@ -235,6 +245,14 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       const reply = await resolve(question,now,previous,api,getActiveTimer());
       if (!valid()) return;
       if (!reply) return append({text:getResponse(question)});
+      const action = actionsEnabled && command(question, now, reply);
+      if (action) {
+        if (action.kind==="reminder") append({text:reminderPreview(action)});
+        const receipt = await perform(action, owner, () => valid() &&
+          (action.kind!=="existing" || !previous?.choices || !!current(previous,owner,Date.now())));
+        if (valid()) showReceipt(receipt);
+        return;
+      }
       const editing = previous?.draft && reply.pending?.title===previous.draft.title;
       if (editing && previous.turns >= 5) {
         return append({text:"草稿已到对话轮数上限，请重新告诉我完整的任务名和时长。"});
@@ -273,7 +291,12 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       if (!current(context.current,owner ?? "",Date.now()) || !rows.some(t=>sameTask(task,t)))
         return append({text:"这项待办已经变化，请重新查看待办。"});
       latest.current=0;
-      startTask(task.id);
+      if (actionsEnabled && owner) {
+        const valid=()=>id===request.current && owner===getActiveAccount() && token===getToken();
+        const receipt=await perform({kind:"existing",id:task.id},owner,
+          ()=>valid() && !!current(context.current,owner,Date.now()));
+        if(valid()) showReceipt(receipt);
+      } else startTask(task.id);
     } catch {
       if (request.current===id && owner===getActiveAccount() && token===getToken())
         append({text:"暂时无法核对待办，未启动计时。"});

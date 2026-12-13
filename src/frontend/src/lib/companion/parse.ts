@@ -76,6 +76,8 @@ const duration = new RegExp(
   "g",
 );
 
+export const durationPattern = duration.source;
+
 function minutesOf(m: RegExpMatchArray) {
   const sub = m[3] || m[5];
   return (

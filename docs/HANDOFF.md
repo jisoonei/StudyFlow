@@ -21,6 +21,7 @@
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 待 Trae 认领，指令交用户转发 | feature/backend@d993f21；建议 feat/f3-03b-miniapp-focus | 仅 miniapp/；专注计时恢复、完成及记录、去重与账号隔离 | 复用现有契约，真机验收另记；不部署 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
+| AI-03 | 已认领，隔离实现与联合验收 / GPT Chat（L3） | feat/ai-02-mock@2b28197（#37）；feat/ai-03-context | 按需显式选择 plan/recap，JWT 当前账号、确定性聚合、只读、保留 Mock 与额度门槛；契约/类型/定向测试 | 联合 AI-02/03 测试，生产 SHA 未明；不合并、不部署、不真实调用、不改 UI/miniapp |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
@@ -96,6 +97,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-03 认领 · GPT Chat
+- 用户明确要求完成 AI-03 与联合验收。核对 ad26cc6、#37 仍草案、feat/ai-02-mock@2b28197、feature/backend@d993f21；独立分支 feat/ai-03-context，以 AI-02 原型为父提交。仅按需当前账号学习数据摘要与确定性结果，默认无数据，保留 Mock 安全边界和额度，不做 AI-04、不碰 F3、正式站或真实模型。无本地 Git 远端网络，使用 GitHub 接口，CI 及隔离测试证据分开记录。
 
 ### 2026-12-13 · AI-02 隔离原型与 F3-03B 分工 · GPT Work
 

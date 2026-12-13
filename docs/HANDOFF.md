@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| B1-ENV | GPT Work 进行中（L2） | main@69cdb36、feature/backend@de9af6f、collab/ledger@a15361f | docs/b1-main、docs/b1-backend、docs/b1-ledger；仅 AGENTS.md、协作入口与交接历史归档 | 独立文档 PR，不合并、不部署，保留移动端新记录 |
+| B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |
 | F2-MOBILE-01 | 修复候选已提交，待构建/预览及微信真机验收 / GPT Chat（L1） | main@69cdb36 ← fix/mobile-overlay-compat@a3b996d | 仅 sonner.tsx 有效不透明 A1 颜色、index.css 普通 Dialog/AlertDialog 实色 fallback；保留小票纸质样式 | 已回读并核对仅2文件；尚未构建/浏览器/真机复现，不能宣称故障闭环；未合并未部署 |
 | F2-MOBILE-02 | 待 Work 认领（L3），优先于 AI-02 | main@69cdb36；独立分支待认领 | 网页计时刷新/回收/恢复、保存中断、账号隔离；与 F3-03B 共享恢复语义 | 不承诺后台常驻；本地持久化、幂等与重开复测，未授权部署 |
 | F3-00 小程序接入调研 | 已选 B，暂不开通 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 微信云托管 callContainer 路线已由用户选择；身份能力见 F3-01 | F3-04 再核实平台规则、可信入口及费用；开通/迁移另行授权 |
@@ -96,6 +96,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · B1-ENV · GPT Work 提交审阅
+- 后端 [#29](https://github.com/jisoonei/StudyFlow/pull/29) 481856b、前端 [#30](https://github.com/jisoonei/StudyFlow/pull/30) 036d84a 更新工程入口与分级授权。共享簿 [#31](https://github.com/jisoonei/StudyFlow/pull/31) 802baca 保存 56cf627 完整原件，原表 35 项保留 31 项，4 项转索引。保留 F2-MOBILE-01/02、AI-02 暂缓、F3-03A 和现有五节规则。
+- 备份校验与隔离演练通过，远端文件回读一致。均未合并、未部署，业务代码不变。若弃用直接关闭草稿。合并前如有新日志须保留，禁止以快照覆盖当前共享簿。
 
 ### 2026-12-13 · F2-MOBILE-01 修复候选交接 · GPT Chat
 - fix/mobile-overlay-compat@a3b996d，基线 main@69cdb36，两个提交仅改 src/frontend/src/components/ui/sonner.tsx 和 src/frontend/src/index.css；Toast 使用已有 A1 #FCFAFF/#49345F/#E6DAF5，普通 Dialog/AlertDialog 加不透明 fallback，排除 desk-receipt。仅静态核对，成就透明根因仍待实机确认；未跑构建、未预览、未合并、未发布。后续 Work/Trae 按认领协议补 PC/微信 H5 真机（任务完成 Toast、专注短时确认、成就、集合/普通确认弹窗，检查计算样式和层级）；仅证实问题才继续修。F2-MOBILE-02 独立执行，避免改到 AI/F3，用户确认后再决定发布。

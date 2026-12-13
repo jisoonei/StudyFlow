@@ -22,6 +22,7 @@
 | F3-03B | 待 Trae 认领，指令交用户转发 | feature/backend@d993f21；建议 feat/f3-03b-miniapp-focus | 仅 miniapp/；专注计时恢复、完成及记录、去重与账号隔离 | 复用现有契约，真机验收另记；不部署 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
+| AI-04 | 已认领，隔离开发 / GPT Chat（L3） | 后端 feat/ai-03-context@2e63e14 → feat/ai-04-session；网页 main@723e069 → feat/ai-04-web | 短期服务端会话、现有学伴最小接入、显式数据请求、Mock标识、取消/降级、账号隔离；分支独立 | 定向联合测试，默认关闭；不合并、不部署、不调用真实模型、不影响 F3 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
@@ -97,6 +98,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-04 认领 · GPT Chat
+- 用户要求继续；核对 31bff95、#38@2e63e14 与 main@723e069、feature/backend@d993f21。后端候选内网页仍为旧版本，禁止覆盖正式网页；采用独立后端短期会话分支和基于最新 main 的网页分支，类型契约同步。Mock 默认关闭，现有本地学伴功能保留；不碰小程序、计时、PWA 或其他视觉，不调用真实模型、不部署。联合测试仅隔离环境，生产后端 SHA 未知。
 
 ### 2026-12-13 · AI-03 学习数据联动与 AI-02/03 Mock 联合验收 · GPT Chat
 - [草案 #38](https://github.com/jisoonei/StudyFlow/pull/38)，feat/ai-03-context@2e63e14，以 #37@2b28197 为父，feature/backend@d993f21 为 PR 目标，仅审阅与 CI。相对 AI-02 增量7文件：assistant.py、assistant_context.py、test_assistant.py、conftest.py、API_CONTRACT.md、前端契约类型及 CI。无新增迁移、UI/miniapp 改动。原 AI-02 分支不变。

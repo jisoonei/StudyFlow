@@ -125,7 +125,7 @@
 
 旧版创建可能忽略未知字段，故将 V2.1 的可选键方案收紧到专用路由。旧 POST /tasks 与数字响应不变。以下只挂 /api/v1，均需本人登录。新版不存在或能力未确认时仅预填，禁止降级向旧接口直写。
 
-- GET /api/v1/task-requests/capability 每次新指令核对 `taskCreateIdempotencyV1` 布尔值，禁止缓存。
+- GET /api/v1/task-requests/capability 每次新指令核对 `taskCreateIdempotencyV1` 布尔值，禁止缓存。能力和 POST 均按当前用户 ID 独立校验试用名单，未列入时返回 false、拒绝新建，仍可回查本人旧回执。
 - POST /api/v1/task-requests 仅收 `{clientRequestId: UUIDv4, title: string, plannedMinutes: integer}`。首版只建无集合、无描述的单项任务。标题去首尾空白，1–255 字，时长 1–1440 分钟。只限制新入口。新建 201，同键同参数重放 200，异参 409，关闭 403，非法 422。
 - GET /api/v1/task-requests 用 X-Task-Request-Id 头传 UUID，避免路径和查询日志泄露。无权与未知均 404。回查及创建均返回 `{taskId: int|null, status: "todo"|"done"|"deleted", replayed: boolean}`，回查视为重放。已删除返回 null，永不重建。禁止缓存回执、记录认证头、请求键和正文。
 - task_create_receipts 专表按账号与 UUID 唯一，动作由表限定。规范参数 HMAC、任务引用、毫秒时间与任务在同一事务提交。删除任务仅置空引用。试点保留回执，不自动清理，至少 48h。客户端最长 24h 人工同键重试；未知结果只查，重放、刷新或状态变化不自动计时。计时和学习事件仍走已有流程。

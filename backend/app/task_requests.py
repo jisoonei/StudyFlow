@@ -36,7 +36,16 @@ class Result(BaseModel):
     replayed: bool
 
 
-def secret():
+def secret(user_id: int):
+    allowed = [
+        value.strip() for value in os.getenv("TASK_CREATE_USER_IDS", "").split(",")
+    ]
+    if not all(
+        v.isascii() and v.isdecimal() and not v.startswith("0") for v in allowed
+    ):
+        return None
+    if str(user_id) not in allowed:
+        return None
     key = os.getenv("TASK_RECEIPT_SECRET", "")
     return (
         key.encode()
@@ -48,7 +57,7 @@ def secret():
 @router.get("/capability")
 def capability(owner: Owner, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    return {"taskCreateIdempotencyV1": bool(secret())}
+    return {"taskCreateIdempotencyV1": bool(secret(owner.id))}
 
 
 def existing(db, key, digest=None):
@@ -80,7 +89,7 @@ def lookup(
 @router.post("", status_code=201)
 def create(payload: Create, owner: Owner, db: DB, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    signing_key = secret()
+    signing_key = secret(owner.id)
     if not signing_key:
         raise HTTPException(403, "creation disabled")
     key = (owner.id, payload.clientRequestId.hex)

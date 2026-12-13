@@ -4,13 +4,22 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import event
 
-from app.models import Task
+from app.models import Task, User
+from app.database import SessionLocal
 
 url = "/api/v1/task-requests"
 
 
+def account_id(user):
+    with SessionLocal() as db:
+        return str(db.query(User).filter_by(username=user[1]).one().id)
+
+
 @pytest.fixture
-def request_data(monkeypatch):
+def request_data(monkeypatch, user, user2):
+    monkeypatch.setenv(
+        "TASK_CREATE_USER_IDS", account_id(user) + "," + account_id(user2)
+    )
     monkeypatch.setenv("TASK_CREATE_V1", "true")
     monkeypatch.setenv("TASK_RECEIPT_SECRET", uuid4().hex)
     return {"clientRequestId": str(uuid4()), "title": "  读书  ", "plannedMinutes": 30}
@@ -116,3 +125,23 @@ def test_rollback_after_flush(client, user, request_data):
     assert read(client, h, request_data).status_code == 404
     assert not client.get("/api/v1/tasks", headers=h).json()
     assert client.post(url, headers=h, json=request_data).status_code == 201
+
+
+def test_pilot_fail_closed(client, user, user2, request_data, monkeypatch):
+    h, _ = user
+    other, _ = user2
+    good = account_id(user)
+    monkeypatch.setenv("TASK_CREATE_USER_IDS", good)
+    assert client.get(url + "/capability", headers=h).json()["taskCreateIdempotencyV1"]
+    assert not client.get(url + "/capability", headers=other).json()[
+        "taskCreateIdempotencyV1"
+    ]
+    assert client.post(url, headers=other, json=request_data).status_code == 403
+    assert client.post(url, headers=h, json=request_data).status_code == 201
+    for bad in ("", "*", good + ",*", good + ",", "0" + good, account_id(user2)):
+        monkeypatch.setenv("TASK_CREATE_USER_IDS", bad)
+        assert not client.get(url + "/capability", headers=h).json()[
+            "taskCreateIdempotencyV1"
+        ]
+        assert client.post(url, headers=h, json=request_data).status_code == 403
+        assert read(client, h, request_data).json()["status"] == "todo"

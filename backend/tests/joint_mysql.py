@@ -62,6 +62,12 @@ def main():
             return {"Authorization": "Bearer " + response.json()["token"]}
 
         a, b = register(), register()
+        with engine.connect() as conn:
+            ids_in_fixture = (
+                conn.execute(text("SELECT id FROM users ORDER BY id")).scalars().all()
+            )
+        assert len(ids_in_fixture) == 2
+        os.environ["TASK_CREATE_USER_IDS"] = str(ids_in_fixture[0])
         data = {
             "title": "学习计划",
             "plannedMinutes": 30,

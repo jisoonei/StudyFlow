@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| B1-ENV | GPT Work 进行中（L2） | main@69cdb36、feature/backend@de9af6f、collab/ledger@a15361f | docs/b1-main、docs/b1-backend、docs/b1-ledger；仅 AGENTS.md、协作入口与交接历史归档 | 独立文档 PR，不合并、不部署，保留移动端新记录 |
 | ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；合并前及合并后 CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | ECS-SEC-01 只读验收已通过，无需 apply |
@@ -88,6 +89,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · B1-ENV · GPT Work 认领
+- 已获准分级执行。备份与隔离回退验证通过。本轮仅修订工程入口和整理交接记录，按独立 PR 提交，保留协作分工、合并、发布、费用与安全约束。不接管移动端或 AI 工作。
 
 ### 2026-12-13 · 移动端体验优先修复 · GPT Chat
 - 用户报告微信 H5 完成任务/成就弹窗透明叠字、后台久置被回收、浏览器入口不便。main@69cdb36：PlanPage 完成提示使用 Sonner，sonner.tsx 直接把 OKLCH 数字三元组 var(--popover/foreground/border) 作为 CSS 颜色，静态确认无效；普通 Dialog/AlertDialog 已有 A1 实色规则，成就弹窗依赖 compact-dialog.css，真机根因未复现。先独立修正 Toast 颜色，核验实际弹窗背景/层级，不改其他配色或小窝纸质小票。

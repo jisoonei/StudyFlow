@@ -26,7 +26,7 @@
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
 | AI-05 | GLM 隔离适配、离线验收通过；首次试验失败，脱敏诊断修复CI通过；第二次试验超时，第三次等待响应头超时；智谱初测结束，暂停接入，供应商试验暂停；V2.0 改为本地任务优先 / GPT Chat（L3） | feat/ai-05-glm@69096e4（#41），父 #39@649f5d0；网页 #40@35c7551 不变 | 固定免费模型、34合成场景、保守输入/输出/用量校验、本机手动3次初测；公共 chat 仍 Mock | 上一版本CI 49128478066 四项通过，SQLite138；当前CI 49129202665 success；3次预占全部保留；腾讯云TokenHub/百炼为待选方案；真实模型质量及实际账单待核；不合并、不部署、不充值 |
 | AI-ARCH-21 | GPT Work 方案已归档并回读 | [V2.1](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md) · [路线图 v1.6](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/ROADMAP.md#sf21) · [验收说明](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/ai-v21/README.md) | docs/ai-architecture-v2-1@f6cfc60，保留 V2.0 功能边界 | 仅设计，未开发、未合并、未部署 |
-| AI-05B2 | GPT Work 已认领 | feat/ai-05b1-local@a15fb52 → feat/ai-05b2-local | 网页本机计时回执、暂停继续及提醒保存，B3 待契约评审 | 独立草案不部署 |
+| AI-05B2 | GPT Work 隔离实现及回归完成 | feat/ai-05b1-local@a15fb52 → feat/ai-05b2-local@9f94474（草案 [#44](https://github.com/jisoonei/StudyFlow/pull/44)） | 既有待办与独立计时、暂停继续、提醒读回；下一步 B3 契约评审 | 双开关默认关，未合并未部署 |
 | AI-05B | GPT Work B1 隔离实现与回归完成，B2 见上，B3 待认领 | main@723e069 → feat/ai-05b1-local@a15fb52（草案 #43）；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
 | AI-05C | 待B / L2 | 复用现有统计及学伴UI | 数据驱动动态陪伴、复盘与规则计划 | 4–6h；不调用模型、不改原视觉 |
 | AI-06A | 待B/C / L3 | 独立网页本地学伴集成 | 定向端到端验收及发布准备 | 4–6h；正式发布另授权，不夹带F3 |
@@ -108,6 +108,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · GPT Work · AI-05B2 本机动作
+- 复核 #43 后从 a15fb52 分出 [#44](https://github.com/jisoonei/StudyFlow/pull/44)@9f94474，已回读树一致。网页复用原计时槽，核对账号、快照与提醒写入结果，编辑和触发同锁。[复现和回退](https://github.com/jisoonei/StudyFlow/blob/9f94474/docs/AI-05B2.md)。
+- 通过类型、构建、B1 80+20 预览、B2 动作、账号隔离、计时恢复。隔离 FastAPI/SQLite + Chromium 320/1280，动作开启与关闭两态均通过，含刷新、双标签提醒、模拟写满、无锁退回、无新增学习事件。
+- 未测物理真机、通知送达、旧版混开及盲测。未合并、未部署，无模型与后端改动。关闭 ACTIONS 重建退回 B1。下一步评审 B3 任务创建幂等和结果回查，不提前启用写入。
 
 ### 2026-12-13 · AI-05B1 · GPT Work
 

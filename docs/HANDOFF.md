@@ -20,8 +20,8 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 待 Trae 认领，指令交用户转发 | feature/backend@d993f21；建议 feat/f3-03b-miniapp-focus | 仅 miniapp/；专注计时恢复、完成及记录、去重与账号隔离 | 复用现有契约，真机验收另记；不部署 |
-| AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
-| AI-03 | 已认领，隔离实现与联合验收 / GPT Chat（L3） | feat/ai-02-mock@2b28197（#37）；feat/ai-03-context | 按需显式选择 plan/recap，JWT 当前账号、确定性聚合、只读、保留 Mock 与额度门槛；契约/类型/定向测试 | 联合 AI-02/03 测试，生产 SHA 未明；不合并、不部署、不真实调用、不改 UI/miniapp |
+| AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
+| AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
@@ -97,6 +97,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-03 学习数据联动与 AI-02/03 Mock 联合验收 · GPT Chat
+- [草案 #38](https://github.com/jisoonei/StudyFlow/pull/38)，feat/ai-03-context@2e63e14，以 #37@2b28197 为父，feature/backend@d993f21 为 PR 目标，仅审阅与 CI。相对 AI-02 增量7文件：assistant.py、assistant_context.py、test_assistant.py、conftest.py、API_CONTRACT.md、前端契约类型及 CI。无新增迁移、UI/miniapp 改动。原 AI-02 分支不变。
+- 请求 contextMode 默认 none，不读业务表；显式 plan 取最多5项真实待办/所属集合，recap 取上海自然日今日与近7日截至当前的有效 sessions、完成/待办数及最多8科目分组。单 SQL 一致快照；时长不叠加任务 actualMinutes，软删除/未来事件/他人关联排除，描述及备注不读。只读且不传外部模型。保留 AI-02 白名单、用途、额度、熔断；模式参与幂等指纹，重放不重复占额且实时读取当前快照，不保存个人上下文。
+- 最终 [CI 49117388468](https://github.com/jisoonei/StudyFlow/actions/runs/49117388468) 四项 success：SQLite 全套106 passed（81 warnings），CI 专用临时 MySQL 库 AI-02/03 专项50 passed（3 warnings）；MySQL upgrade/downgrade base/upgrade、HTTP smoke、容器启动、前端 typecheck/build 均通过。新增实际任务完成、时长修正、软删除联动及所有权、日期边界、限额和重放回归。MySQL 定向 fixture 仅允许 GitHub-hosted CI 的固定本地测试库，非生产连接；未使用真实模型或凭证。
+- 限制：原 /stats 采用运行时本地时区且未排除未来记录，AI-03 采用明确北京时间及截至时刻口径；未擅改原接口，AI-04 显示前需核对口径。服务端短期多轮会话/历史仍未实现，待独立评审，不能称真实 AI 上下文连续性已验收。AI-04 仅可在隔离候选上接入现有 UI；真实模型、生产基线及公开合规另验，零付费原则不变。回退仅关闭草案或弃用独立分支，未合并未部署，无生产数据或服务器操作。
 
 ### 2026-12-13 · AI-03 认领 · GPT Chat
 - 用户明确要求完成 AI-03 与联合验收。核对 ad26cc6、#37 仍草案、feat/ai-02-mock@2b28197、feature/backend@d993f21；独立分支 feat/ai-03-context，以 AI-02 原型为父提交。仅按需当前账号学习数据摘要与确定性结果，默认无数据，保留 Mock 安全边界和额度，不做 AI-04、不碰 F3、正式站或真实模型。无本地 Git 远端网络，使用 GitHub 接口，CI 及隔离测试证据分开记录。

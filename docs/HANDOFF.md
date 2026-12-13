@@ -18,7 +18,9 @@
 | F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
 | F3-03A | 实现完成，待验收 / Trae（L2，隔离 L3） | feature/backend@de9af6f ← feat/f3-03a-miniapp-plans@d602805 | 仅 miniapp 科目（查询/创建/删除）、集合 CRUD、任务 CRUD/状态展示、关联专注入口；沿用 API 与 A1 品牌，实际计时/完成记账留 B | 已推送独立分支（未合并、未部署）；tsc/weapp/H5 构建 exit 0；本地 SQLite+真实 API 19/19；浏览器端 UI 流程因浏览器 SDK capacity 不可用未测、窄屏未测，见 2026-12-10 记录 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
-| AI-02 | 待 GPT Work 自行认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
+| AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
+| F2-MOBILE-01 | GPT Chat 认领，待隔离修复/预览（L1） | main@69cdb36；fix/mobile-overlay-compat | 微信任务完成 Toast、成就及普通弹窗透明/文字叠加；只改证实的颜色兼容问题，保留 A1/小票 | 真实微信及桌面回归后用户确认，未授权发布 |
+| F2-MOBILE-02 | 待 Work 认领（L3），优先于 AI-02 | main@69cdb36；独立分支待认领 | 网页计时刷新/回收/恢复、保存中断、账号隔离；与 F3-03B 共享恢复语义 | 不承诺后台常驻；本地持久化、幂等与重开复测，未授权部署 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -86,6 +88,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · 移动端体验优先修复 · GPT Chat
+- 用户报告微信 H5 完成任务/成就弹窗透明叠字、后台久置被回收、浏览器入口不便。main@69cdb36：PlanPage 完成提示使用 Sonner，sonner.tsx 直接把 OKLCH 数字三元组 var(--popover/foreground/border) 作为 CSS 颜色，静态确认无效；普通 Dialog/AlertDialog 已有 A1 实色规则，成就弹窗依赖 compact-dialog.css，真机根因未复现。先独立修正 Toast 颜色，核验实际弹窗背景/层级，不改其他配色或小窝纸质小票。
+- PlanPage 与 FocusPage 的活动计时和 timer.ts 互斥仅模块 Map，刷新/进程回收丢失；现有时间戳算法可复用。F2-MOBILE-02 由 Work 先核对持久化、冷启动认证、同账号双标签互斥、保存中的快照与固定幂等键、任务完成400后回查、倒计时到点封顶、暂停/正计时异常间隔确认；不因恢复重复写 study_events；存储失败明确提示。F3-03B 同步采用相同恢复语义，避免重复实现。手机入口优先推进小程序；可评估浏览器添加桌面快捷方式/PWA，非后台保活方案，不新增云资源。
+- F3-03A 已实现待验收，优先补 H5 窄屏/真机可行范围，F3-03B 接续恢复设计；AI-02 暂缓至移动端关键修复验收。未修改线上、未操作 ECS、未新购资源。
 
 ### 2026-12-10 · F3-03A 实现完成，待验收 · Trae
 - 认领并开工：回读本簿 `collab/ledger@0981f57`（首个读取为本簿 e8f1723，追平至 0981f57 后写入），基线 feature/backend@de9af6f，独立分支 [feat/f3-03a-miniapp-plans@d602805](https://github.com/jisoonei/StudyFlow/commit/d602805)，仅改 miniapp/src 9 个文件（+781/−13）；未合并不部署，网页/后端/main 未动。

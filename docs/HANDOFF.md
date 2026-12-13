@@ -21,6 +21,7 @@
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
 | PWA-TEMP | GPT Work 临时入口 | main@69cdb36；feat/pwa-family | 仅安装清单、图标和入口元数据，保留原页面与在线模式 | 独立可撤回，待小程序可用后移除，未授权部署 |
+| F3-03A-ISO | GPT Work 定向修复 | d602805；fix/mini-focus-owner | 窄屏 H5 模拟确认退出甲再登录乙仍显示甲关联任务；隔离关联任务和计划页账号状态 | 独立草案，保留 Trae 分支，不合并不发布 |
 | MOBILE-QA | GPT Work 补验 | a3b996d、d602805 | 仅隔离验证，保留原执行者 | 微信实机另核 |
 | F2-MOBILE-01 | 修复候选已提交，待构建/预览及微信真机验收 / GPT Chat（L1） | main@69cdb36 ← fix/mobile-overlay-compat@a3b996d | 仅 sonner.tsx 有效不透明 A1 颜色、index.css 普通 Dialog/AlertDialog 实色 fallback；保留小票纸质样式 | 已回读并核对仅2文件；尚未构建/浏览器/真机复现，不能宣称故障闭环；未合并未部署 |
 | F2-MOBILE-02 | GPT Work 进行中（L3），优先于 AI-02 | main@69cdb36；fix/mobile-timer-recovery | 网页计时刷新/回收/恢复、保存中断、账号隔离；与 F3-03B 共享恢复语义 | 不承诺后台常驻；本地持久化、幂等与重开复测，未授权部署 |

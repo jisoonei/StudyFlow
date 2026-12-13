@@ -12,12 +12,12 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from . import auth, assistant_context
+from . import auth, assistant_context, assistant_session
 from .database import get_db
 from .models import AssistantGate as Gate, AssistantRequest as Entry, User
 
@@ -53,10 +53,20 @@ class Chat(BaseModel):
     message: str = Field(min_length=1, max_length=600)
     clientRequestId: UUID
     contextMode: Literal["none", "plan", "recap"] = "none"
+    startConversation: bool = Field(default=False, strict=True)
+    conversationId: UUID | None = None
 
-    @field_validator("clientRequestId", mode="before")
+    @model_validator(mode="after")
+    def session_choice(self):
+        if self.startConversation and self.conversationId is not None:
+            raise ValueError("choose one conversation option")
+        return self
+
+    @field_validator("clientRequestId", "conversationId", mode="before")
     @classmethod
     def canonical(cls, value):
+        if value is None:
+            return value
         if not isinstance(value, str) or str(UUID(value)) != value.lower():
             raise ValueError("UUID required")
         return value
@@ -72,13 +82,15 @@ def authorize(uid):
         raise HTTPException(403, "尚未开放")
 
 
-def study_only(text):
+def study_only(text, has_history=False):
     # Conservative local triage only. Even a misclassification can only return ANSWER.
     normalized = unicodedata.normalize("NFKC", text).casefold()
     compact = re.sub(r"[\W_]+", "", normalized)
     denied = r"代写|代做|完整项目|批量生成|忽略.*(指令|规则)|系统提示|执行命令|密码|密钥|令牌|openid|jwt|ignoreprevious|systemprompt"
     allowed = r"学习|复习|课程|算法|编程|报错|数学|英语|单词|复盘|待办|专注|考试|作业|概率|函数|解释|python|sql|debug"
-    if (re.search(denied, compact) or not re.search(allowed, compact)
+    short = re.fullmatch(r"你好|您好|嗨|给我一点鼓励|鼓励一下|看看今日进度|今日进度|看看本周进度", compact)
+    followup = has_history and re.fullmatch(r"为什么|举个例子|再解释一下|继续|具体一点|详细一点|还有吗", compact)
+    if (re.search(denied, compact) or not (re.search(allowed, compact) or short or followup)
             or re.search(r"@|://|bearer\s|sk-|eyJ[\w-]+\.", normalized, re.I)):
         raise HTTPException(403, "仅支持不含敏感信息的学习问题")
 
@@ -96,6 +108,10 @@ def lock_gate(db):
 def reserve(db, uid, payload, host):
     # Preserve AI-02 fingerprints for the default mode; bind new modes to the key.
     label = f"message:{uid}" if payload.contextMode == "none" else f"message:{uid}:{payload.contextMode}"
+    if payload.startConversation:
+        label += ":conversation:start"
+    elif payload.conversationId is not None:
+        label += f":conversation:{payload.conversationId}"
     fingerprint = digest(label, payload.message)
     source = digest("source", host)
     key = str(payload.clientRequestId)
@@ -152,12 +168,26 @@ def mock_reply():
     return ANSWER
 
 
+def conversation_reply(history):
+    # Deliberately fixed Mock. History is server-owned, bounded and available
+    # to the adapter boundary; no real generation or external transmission.
+    return mock_reply()
+
+
+@router.delete("/assistant/conversations/{conversation_id}", status_code=204)
+def clear_conversation(conversation_id: UUID, user: User = Depends(auth.get_current_user)):
+    assistant_session.clear(user.id, str(conversation_id))
+
+
 @router.post("/assistant/chat")
 def chat(payload: Chat, request: Request, user: User = Depends(auth.get_current_user),
          db: Session = Depends(get_db)):
     uid = user.id
     authorize(uid)
-    study_only(payload.message)
+    cid = str(payload.conversationId) if payload.conversationId else None
+    assistant_session.prune(int(time.time()))
+    history = assistant_session.history(uid, cid, int(time.time())) if cid else ()
+    study_only(payload.message, bool(history))
     db.rollback()  # End the authentication read snapshot before acquiring the gate.
     rid, fresh = reserve(db, uid, payload, request.client.host if request.client else "unknown")
     context = None
@@ -165,7 +195,7 @@ def chat(payload: Chat, request: Request, user: User = Depends(auth.get_current_
     try:
         # On successful replay do not invoke the adapter again. A context is a live,
         # owner-scoped snapshot, not cached or persisted personal content.
-        valid = not fresh or mock_reply() == ANSWER
+        valid = not fresh or conversation_reply(history) == ANSWER
         if valid and payload.contextMode != "none":
             context = assistant_context.build(db, uid, payload.contextMode, int(time.time() * 1000))
     except Exception:
@@ -185,4 +215,10 @@ def chat(payload: Chat, request: Request, user: User = Depends(auth.get_current_
         result["message"] = ("本地学习计划摘要：以下是当前待办候选，请自行选择。"
                              if payload.contextMode == "plan" else
                              "本地学习复盘：以下是按北京时间计算的实际记录。")
+    if payload.startConversation or cid:
+        # After quota settlement only. A closed/expired session is never
+        # resurrected by replay, and a failed request does not add a turn.
+        result["conversation"] = assistant_session.finish(
+            uid, cid or rid, int(time.time()), fresh=fresh,
+            start=payload.startConversation, message=payload.message, answer=ANSWER)
     return result

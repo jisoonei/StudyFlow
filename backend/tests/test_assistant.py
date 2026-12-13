@@ -375,3 +375,72 @@ def test_context_uses_real_task_completion_and_session_mutations(send, client, u
     second = send("学习复盘", contextMode="recap").json()["context"]
     assert second["weekMinutes"] == 40 and second["pending"] == 0
     assert sum(row["minutes"] for row in second["subjects"]) + second["otherMinutes"] == 40
+
+
+# AI-04: bounded process-local conversation state; no raw history in DB.
+def test_short_conversation_history_owner_replay_and_clear(send, client, user, user2, monkeypatch):
+    key = str(uuid4())
+    first = send("学习概率论", key=key, startConversation=True)
+    assert first.status_code == 200, first.text
+    conv = first.json()["conversation"]
+    cid = conv["id"]
+    assert conv["turns"] == 1 and cid == first.json()["requestId"]
+    assert send("学习概率论", key=key, startConversation=True).json()["conversation"] == conv
+    assert send("学习概率论", key=key).status_code == 409
+    assert send("为什么", second=True, conversationId=cid).status_code == 409
+    assert client.delete(f"/api/v1/assistant/conversations/{cid}", headers=user2[0]).status_code == 204
+    seen = []
+    def capture(history):
+        seen.extend(history)
+        return ai.ANSWER
+    monkeypatch.setattr(ai, "conversation_reply", capture)
+    second_key = str(uuid4())
+    second = send("为什么", key=second_key, conversationId=cid)
+    assert second.status_code == 200, second.text
+    assert second.json()["conversation"]["turns"] == 2
+    assert seen == [("学习概率论", ai.ANSWER)]
+    assert "context" not in second.json()
+    assert send("为什么", key=second_key, conversationId=cid).json()["conversation"]["turns"] == 2
+    assert len(seen) == 1 and len(entries()) == 2
+    assert all("概率论" not in repr(vars(row)) for row in entries())
+    assert send("学习代写完整项目", conversationId=cid).status_code == 403
+    assert client.delete(f"/api/v1/assistant/conversations/{cid}", headers=user[0]).status_code == 204
+    assert send("为什么", conversationId=cid).status_code == 409
+    assert send("学习概率论", key=key, startConversation=True).status_code == 409
+    assert len(entries()) == 2
+
+
+def test_short_conversation_expiration_and_no_inherited_context(send, monkeypatch):
+    from types import SimpleNamespace
+    now = int(ai.time.time())
+    monkeypatch.setattr(ai, "time", SimpleNamespace(time=lambda: now))
+    first = send("安排学习", startConversation=True, contextMode="plan").json()
+    cid = first["conversation"]["id"]
+    assert first["context"]["mode"] == "plan"
+    next_turn = send("举个例子", conversationId=cid).json()
+    assert "context" not in next_turn
+    assert send("学习", conversationId=cid, startConversation=True).status_code == 422
+    assert send("学习", startConversation="true").status_code == 422
+    now += ai.assistant_session.TTL
+    assert send("学习", conversationId=cid).status_code == 409
+    assert len(entries()) == 2
+
+
+def test_short_conversation_bound_and_eviction():
+    from app import assistant_session as sessions
+    from uuid import uuid4
+    uid = 987654321
+    now = 10000000000
+    ids = [str(uuid4()) for _ in range(3)]
+    for cid in ids:
+        sessions.finish(uid, cid, now, fresh=True, start=True, message="学习", answer=ai.ANSWER)
+    with pytest.raises(ai.HTTPException) as exc:
+        sessions.history(uid, ids[0], now)
+    assert exc.value.status_code == 409
+    for i in range(8):
+        meta = sessions.finish(uid, ids[2], now, fresh=True, start=False,
+                               message=f"学习{i}", answer=ai.ANSWER)
+    assert meta["turns"] == 6
+    assert [row[0] for row in sessions.history(uid, ids[2], now)] == [f"学习{i}" for i in range(2, 8)]
+    for cid in ids:
+        sessions.clear(uid, cid)

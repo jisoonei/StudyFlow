@@ -172,11 +172,13 @@ export interface Api {
   me(): Promise<{ username: string }>;
 }
 
-// AI-02/03 隔离原型，尚未接入页面。
+// AI-02/03/04 隔离 Mock 契约。
 export interface AssistantChatRequest {
   message: string;
   clientRequestId: string;
   contextMode?: "none" | "plan" | "recap";
+  startConversation?: boolean;
+  conversationId?: string;
 }
 
 export type AssistantContext =
@@ -193,4 +195,5 @@ export interface AssistantMockResponse {
   requestId: string;
   aiGenerated: false;
   context?: AssistantContext;
+  conversation?: { id: string; turns: number; expiresAt: number };
 }

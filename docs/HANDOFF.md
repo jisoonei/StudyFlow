@@ -20,7 +20,7 @@
 | F3-03A | 实现完成，待验收 / Trae（L2，隔离 L3） | feature/backend@de9af6f ← feat/f3-03a-miniapp-plans@d602805 | 仅 miniapp 科目（查询/创建/删除）、集合 CRUD、任务 CRUD/状态展示、关联专注入口；沿用 API 与 A1 品牌，实际计时/完成记账留 B | 已推送独立分支（未合并、未部署）；tsc/weapp/H5 构建 exit 0；本地 SQLite+真实 API 19/19；浏览器端 UI 流程因浏览器 SDK capacity 不可用未测、窄屏未测，见 2026-12-10 记录 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
-| F2-MOBILE-01 | GPT Chat 认领，待隔离修复/预览（L1） | main@69cdb36；fix/mobile-overlay-compat | 微信任务完成 Toast、成就及普通弹窗透明/文字叠加；只改证实的颜色兼容问题，保留 A1/小票 | 真实微信及桌面回归后用户确认，未授权发布 |
+| F2-MOBILE-01 | 修复候选已提交，待构建/预览及微信真机验收 / GPT Chat（L1） | main@69cdb36 ← fix/mobile-overlay-compat@a3b996d | 仅 sonner.tsx 有效不透明 A1 颜色、index.css 普通 Dialog/AlertDialog 实色 fallback；保留小票纸质样式 | 已回读并核对仅2文件；尚未构建/浏览器/真机复现，不能宣称故障闭环；未合并未部署 |
 | F2-MOBILE-02 | 待 Work 认领（L3），优先于 AI-02 | main@69cdb36；独立分支待认领 | 网页计时刷新/回收/恢复、保存中断、账号隔离；与 F3-03B 共享恢复语义 | 不承诺后台常驻；本地持久化、幂等与重开复测，未授权部署 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
@@ -89,6 +89,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · F2-MOBILE-01 修复候选交接 · GPT Chat
+- fix/mobile-overlay-compat@a3b996d，基线 main@69cdb36，两个提交仅改 src/frontend/src/components/ui/sonner.tsx 和 src/frontend/src/index.css；Toast 使用已有 A1 #FCFAFF/#49345F/#E6DAF5，普通 Dialog/AlertDialog 加不透明 fallback，排除 desk-receipt。仅静态核对，成就透明根因仍待实机确认；未跑构建、未预览、未合并、未发布。后续 Work/Trae 按认领协议补 PC/微信 H5 真机（任务完成 Toast、专注短时确认、成就、集合/普通确认弹窗，检查计算样式和层级）；仅证实问题才继续修。F2-MOBILE-02 独立执行，避免改到 AI/F3，用户确认后再决定发布。
 
 ### 2026-12-13 · B1-ENV · GPT Work 认领
 - 已获准分级执行。备份与隔离回退验证通过。本轮仅修订工程入口和整理交接记录，按独立 PR 提交，保留协作分工、合并、发布、费用与安全约束。不接管移动端或 AI 工作。

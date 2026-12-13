@@ -1,6 +1,8 @@
 // 小程序 HTTP 客户端：与网页端同一套 /api 契约，使用 Taro.request + Bearer JWT。
 import Taro from '@tarojs/taro'
 
+import type { Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
+
 const API_BASE = (process.env.TARO_APP_API_BASE || '').replace(/\/+$/, '')
 const TOKEN_KEY = 'sf_token'
 const USERNAME_KEY = 'sf_username'
@@ -25,9 +27,12 @@ export async function getUsername(): Promise<string> {
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** 迟到的响应：请求发出后账号已切换/登出，结果必须丢弃 */
+  stale: boolean
+  constructor(status: number, message: string, stale = false) {
     super(message)
     this.status = status
+    this.stale = stale
   }
 }
 
@@ -62,6 +67,12 @@ async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' 
     }
   })
 
+  // 晚到响应：请求期间已退出或切换账号，丢弃结果，避免污染新会话
+  const latestToken = await getToken()
+  if (latestToken !== token) {
+    throw new ApiError(0, '会话已切换，已丢弃过期响应', true)
+  }
+
   if (res.statusCode === 401) {
     await clearSession()
     emitUnauthorized()
@@ -92,5 +103,34 @@ export const api = {
   wechatLogin: (code: string) =>
     request<WechatAuthResult>('/auth/wechat/login', { method: 'POST', data: { code } }),
   bindWechat: (code: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code } }),
-  me: () => request<{ username: string }>('/auth/me')
+  me: () => request<{ username: string }>('/auth/me'),
+
+  // ---- 科目：仅查询/创建/删除（不提供编辑接口） ----
+  listSubjects: () => request<Subject[]>('/subjects'),
+  createSubject: (name: string, color: string) =>
+    request<number>('/subjects', { method: 'POST', data: { name, color } }),
+  deleteSubject: (id: number) => request<void>(`/subjects/${id}`, { method: 'DELETE' }),
+
+  // ---- 集合 ----
+  listCollections: () => request<TaskCollection[]>('/collections'),
+  createCollection: (name: string) =>
+    request<number>('/collections', { method: 'POST', data: { name } }),
+  renameCollection: (id: number, name: string) =>
+    request<TaskCollection>(`/collections/${id}`, { method: 'PUT', data: { name } }),
+  deleteCollection: (id: number) => request<void>(`/collections/${id}`, { method: 'DELETE' }),
+
+  // ---- 任务（A 阶段不调用 complete，不写学习事件） ----
+  listTasks: (query: { status?: 'todo' | 'done'; collectionId?: number } = {}) => {
+    const params = [
+      query.status ? `status=${query.status}` : '',
+      typeof query.collectionId === 'number' ? `collectionId=${query.collectionId}` : ''
+    ]
+      .filter(Boolean)
+      .join('&')
+    return request<Task[]>(`/tasks${params ? `?${params}` : ''}`)
+  },
+  createTask: (input: TaskInput) => request<number>('/tasks', { method: 'POST', data: input }),
+  updateTask: (id: number, patch: TaskPatch) =>
+    request<Task>(`/tasks/${id}`, { method: 'PUT', data: patch }),
+  deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' })
 }

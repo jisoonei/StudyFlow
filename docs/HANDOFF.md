@@ -19,7 +19,8 @@
 | F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
-| AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
+| F3-03B | 待 Trae 认领，指令交用户转发 | feature/backend@d993f21；建议 feat/f3-03b-miniapp-focus | 仅 miniapp/；专注计时恢复、完成及记录、去重与账号隔离 | 复用现有契约，真机验收另记；不部署 |
+| AI-02 | GPT Work 已认领 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |

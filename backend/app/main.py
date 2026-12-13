@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, models, schemas, wechat
+from . import assistant, auth, models, schemas, wechat
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
@@ -743,4 +743,5 @@ def set_summary_preference(payload: schemas.PreferenceSummary, db: Session = Dep
 # ---- 路由挂载 ----
 # 契约路径统一 /api/v1；旧 /api/* 为过渡期兼容，保留但不进入 OpenAPI 文档
 app.include_router(router, prefix="/api/v1")
+app.include_router(assistant.router, prefix="/api/v1")
 app.include_router(router, prefix="/api", include_in_schema=False)

@@ -171,3 +171,16 @@ export interface Api {
   register(username: string, password: string): Promise<AuthResult>;
   me(): Promise<{ username: string }>;
 }
+
+// AI-02 隔离原型，尚未接入页面。
+export interface AssistantChatRequest {
+  message: string;
+  clientRequestId: string;
+}
+
+export interface AssistantMockResponse {
+  status: "mock";
+  message: string;
+  requestId: string;
+  aiGenerated: false;
+}

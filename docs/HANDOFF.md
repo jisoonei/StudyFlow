@@ -17,15 +17,15 @@
 | F3-00 小程序接入调研 | 已选 B，暂不开通 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 微信云托管 callContainer 路线已由用户选择；身份能力见 F3-01 | F3-04 再核实平台规则、可信入口及费用；开通/迁移另行授权 |
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
 | F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
-| F3-03A | 实现完成，待验收 / Trae（L2，隔离 L3） | feature/backend@de9af6f ← feat/f3-03a-miniapp-plans@d602805 | 仅 miniapp 科目（查询/创建/删除）、集合 CRUD、任务 CRUD/状态展示、关联专注入口；沿用 API 与 A1 品牌，实际计时/完成记账留 B | 已推送独立分支（未合并、未部署）；tsc/weapp/H5 构建 exit 0；本地 SQLite+真实 API 19/19；已补 H5 320/390px；切号残留见 #34，待真机 |
+| F3-03A | 已集成，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
-| MOBILE-RELEASE | GPT Work 验收发布 | main@69cdb36 + a3b996d、#32、#33；小程序 #34 | 用户授权验收通过后正式部署，网页独立发布，小程序仅集成合格候选，不发布未完成产品；不改 ECS 或计费 | 待验收回读 |
-| PWA-TEMP | 仅亲友过渡 / GPT Work | feat/pwa-family@1874cf3，草案 #32 → main | 安装清单、原图标、入口元数据及移除说明；不做离线、推送或引导弹窗 | 未合并未发布；小程序可用后撤回，不阻塞主线 |
-| F3-03A-ISO | GPT Work 已修复，待实机 | fix/mini-focus-owner@a330b34 → Trae 候选 d602805，草案 #34 | 关联任务按账号隔离，切换重建计划及专注状态，忽略无归属旧键 | H5 双账号复现及回归通过，待微信真机，未合并未发布 |
-| MOBILE-QA | GPT Work 已补 H5，真机待办 | a3b996d、d602805、a330b34 | 网页弹层、计划窄屏与切号 | 详见最近记录；不代替微信验收 |
-| F2-MOBILE-01 | 已补构建和部分模拟验收，待微信真机验收 / GPT Chat（L1） | main@69cdb36 ← fix/mobile-overlay-compat@a3b996d | 仅 sonner.tsx 有效不透明 A1 颜色、index.css 普通 Dialog/AlertDialog 实色 fallback；保留小票纸质样式 | 已核对2文件；短时确认与成功提示实色，成就与微信真机未闭环；未合并未部署 |
-| F2-MOBILE-02 | GPT Work 已实现候选，待联合验收（L3） | fix/mobile-timer-recovery@dc62b36，草案 #33 → main | 账号隔离、刷新恢复、保存中断、任务回查和倒计时封顶 | 模拟接口通过，待实机及真实后端断网验证，未合并未部署 |
+| MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
+| PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
+| F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
+| MOBILE-QA | 模拟与隔离服务通过 / GPT Work | 723e069、d993f21 | 网页上线回读正常，微信与手机桌面实机另核 | 见最近记录 |
+| F2-MOBILE-01 | 已发布，待微信真机反馈 | a3b996d 经 #35 → main@723e069 | 保留配色和小票，短时确认及成功提示模拟通过 | 微信成就弹层尚未实测 |
+| F2-MOBILE-02 | 已发布 / GPT Work | #33 经 #35 → main@723e069 | 隔离 FastAPI 模拟丢响应，通过刷新、暂停、重试与去重 | 微信回收待实测，不承诺后台常驻 |
 | F2-FREEZE / MINIAPP-PREP | F2 已冻结 / — | main@69cdb36；feature/backend@863a7df | F2 不改 UI、不加功能、不新增付费资源 | 备份双链路与巡检已补齐；小程序只做本地 UI 适配，不接真实后端 | 见 F3-00 / F3-01 |
 | F2-06 | 前端已提交、后端注册规则已同步 / GPT Chat + Trae；待联合验收 | ui/f2-06-login@31da5d5；后端 feat/f2-06-registration-rules@467acd7 ← feature/backend@12ec0d2 | 桌面左表单右品牌，Logo局部去白底；新注册用户名1–10码点、密码8–16码点含ASCII字母数字，旧登录兼容；后端同规则落地，已有账号不受影响 | #22 草稿；Pages成功；Vercel成功；[预览](https://20197215.studyflow-bpt.pages.dev)；后端 pytest 42 passed；Mock注册规则协调、真实网页/真机及前后端联合回归待做；不合并不发布 |
 | F2-07 | 对话状态重构已提交 / GPT Chat；待验收 | ui/f2-07-companion-lite@f0c6119 ← a803d59 ← ui/f2-06-login@31da5d5 | 统一限宽工作台/身份栏/输入区，助手正文、用户短气泡、紧凑回合及滚动优化；原水獭/A1/业务请求不变 | #23 草稿；Pages成功；Vercel成功；[预览](https://7a0c33d7.studyflow-bpt.pages.dev)；代表性Chromium36/36；真实应用/真机待测；QA需独立审查，不合并不发布 |
@@ -93,6 +93,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · 正式网页上线及小程序集成 · GPT Work
+
+- 用户本轮授权验收后正式部署。#35 合并 main@723e069，树与联合候选 a915b7d 一致。首次访问尚为旧版，发布完成后无参数访问 https://studyflow.linnai.online/ 首页、主 JS/CSS、清单和三张图标均 HTTP 200、类型正确，逐字节匹配本地真实 API 生产构建。JS 包含正式 API 地址和恢复键，/api/v1/health 返回 ok。未写入生产测试数据。
+- 隔离 SQLite + Alembic + FastAPI 后端 56 passed。Chromium 测试中专注和任务分别在服务写入后中断响应，专注重试、任务回查，最终 sessions 共 2 条。小程序 #34、#36 已合入 feature/backend@d993f21，与 a330b34 树一致，仅 miniapp 10 文件；未部署后端或提审微信。下一步真机验证，再推进 B，AI-02 暂缓。
+- 如需回退网页，基于最新 main 执行 git revert -m 1 723e069，走 PR 并核对目标 69cdb36。仅移除临时入口按 docs/PWA-TEMP.md。小程序如需整批回退在 feature/backend 撤销合并 d993f21（主父 de9af6f），保留隔离缺陷修复需求。
+- 用户核实 12-10 16 时至 12-13 21 时共 77 小时消耗 23.07 元，非中国公网流量 0.029 G。按此速度约 7.19 元/日。剩余额度、现金账单与到期策略未提供；不据此推算保证免费天数。未改变云资源或续费设置。
 
 ### 2026-12-13 · 移动端补验与亲友临时入口 · GPT Work
 

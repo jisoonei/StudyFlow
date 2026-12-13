@@ -23,7 +23,10 @@ type Action =
   | Exclude<Prefill, { kind: "task" }>
   | { kind: "existing"; id: number }
   | { kind: "pause" | "resume" };
-export type Receipt = Reply & { navigate?: "plan" | "focus" };
+export type Receipt = Reply & {
+  retry?: { id: string; draft: Extract<Prefill, { kind: "task" }> };
+  navigate?: "plan" | "focus";
+};
 
 // The read-only parser deliberately accepts partial sentences. Only a complete,
 // explicit command (or a revalidated task button) may authorize a local write.

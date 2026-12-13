@@ -1,3 +1,5 @@
+import { createEnabled, explicit, hasPending, submit } from "../lib/companion/create";
+import { useQueryClient } from "@tanstack/react-query";
 import { companionActionsEnabled as actionsEnabled } from "../lib/reminderWrite";
 import { command, reminderPreview, perform, type Receipt } from "../lib/companion/actions";
 import { toast } from "sonner";
@@ -129,6 +131,7 @@ const keywordMap: Record<string, string> = {
 
 const localEnabled = import.meta.env.VITE_COMPANION_LOCAL === "true";
 interface Message {
+  retry?:Receipt["retry"];
   id:number;
   type:"user"|"ai";
   text:string;
@@ -175,6 +178,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   const [busy,setBusy]=useState(false);
   const [hint, setHint] = useState("");
   const welcome = messages.length === 0;
+  const queryClient=useQueryClient();
   const request=useRef(0);
   const locked=useRef(false);
   const messageListRef=useRef<HTMLDivElement>(null);
@@ -229,7 +233,11 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     }
     append({text:receipt.text,action:receipt.page ? {page:receipt.page,label:"返回计时"} : undefined});
   }
-  async function askLocal(question:string){
+  useEffect(()=>{
+    const owner=getActiveAccount();
+    if(owner && hasPending(owner)) void askLocal("核对上次创建");
+  },[]);
+  async function askLocal(question:string,retry?:Receipt["retry"]){
     const owner = getActiveAccount();
     if (!owner) return append({text:"请登录后继续。"});
     const token = getToken();
@@ -242,8 +250,30 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     locked.current = true;
     setBusy(true);
     try {
-      const reply = await resolve(question,now,previous,api,getActiveTimer());
+      if (createEnabled && question==="继续启动刚才的任务") {
+        if (!previous?.fromCreation || previous.choices?.length!==1)
+          return append({text:"没有可继续的创建结果，请先查看待办。"});
+        question="开始第1个";
+      }
+      const recovery=createEnabled && (retry || question==="核对上次创建" || question==="已核对并放弃重试");
+      const reply = recovery ? undefined : await resolve(question,now,previous,api,getActiveTimer());
       if (!valid()) return;
+      const task=reply?.draft?.kind==="task" ? reply.draft : undefined;
+      if (recovery || (createEnabled && task && explicit(question,task))) {
+        const result=await submit(owner,valid,retry?.draft??task,retry?.id,question==="已核对并放弃重试");
+        if (!valid()) return;
+        void queryClient.invalidateQueries({queryKey:[owner,"tasks"]});
+        if(result?.navigate)return showReceipt(result);
+        if(result){
+          context.current={owner,at:+now,turns:0,choices:result.tasks?.rows,fromCreation:!!result.tasks};
+          const messageId=++msgId;
+          latest.current=messageId;
+          setMessages(prev=>[...prev,{id:messageId,type:"ai",text:result.text,tasks:result.tasks,
+            retry:result.retry,action:result.page?{page:result.page,label:"查看计划"}:undefined}]);
+          return;
+        }
+        if(recovery)return append({text:"暂时无法核对，请先查看待办。"});
+      }
       if (!reply) return append({text:getResponse(question)});
       const action = actionsEnabled && command(question, now, reply);
       if (action) {
@@ -384,6 +414,10 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
                       <p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
                     </div>:<div className="sf-companion-bubble"><p>{msg.text}</p>
+                      {msg.retry&&<button type="button" className="sf-companion-inline-link"
+                        onClick={()=>{if(validCard(msg.id))void askLocal("重试上次创建",msg.retry);}}>
+                        核对并重试同一任务 <ArrowRight size={15}/>
+                      </button>}
                       {msg.draft&&<button type="button" className="sf-companion-inline-link"
                         onClick={()=>{if(validCard(msg.id) && msg.draft) {latest.current=0;onPrefill(msg.draft);}}}>
                         {msg.draft.kind==="task"?"预填待办":msg.draft.kind==="focus"?"设置专注":"预填提醒"} <ArrowRight size={15}/>

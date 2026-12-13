@@ -234,3 +234,8 @@
   .sf-companion-message,.sf-companion-art-stage img {animation:none;}
   .sf-companion button,.sf-companion-form {transition:none!important;}
 }
+
+/* AI-04: labels only; no changes to existing palette, spacing or animation. */
+.sf-companion-mock-label { display:block; font-size:.72rem; color:var(--dim); margin:0 0 4px; }
+.sf-companion[data-assistant-mock=true] .sf-companion-note { min-width:0; flex-wrap:wrap; }
+.sf-companion[data-assistant-mock=true] .sf-companion-recap p { overflow-wrap:anywhere; }

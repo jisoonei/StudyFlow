@@ -17,7 +17,7 @@
 | F3-00 小程序接入调研 | 已选 B，暂不开通 / Trae | feature/backend@863a7df；ROADMAP §15.5 | 微信云托管 callContainer 路线已由用户选择；身份能力见 F3-01 | F3-04 再核实平台规则、可信入口及费用；开通/迁移另行授权 |
 | F3-01 微信身份 | 复审通过，已合并 / Trae | feature/backend@5dc601f（merge 01dea40） | 信任边界、绑定会话化、唯一约束/FK/并发、MySQL 往返 | 默认忽略 X-WX-OPENID（需 `WECHAT_CONTAINER_TRUSTED=true`）；bind 仅绑当前账号、无 replace、越权 409/422；`unique(user_id,provider)`+`utf8mb4_bin`；pytest 56 passed；MySQL 8 迁移往返与约束核验通过 | 未部署（线上仍无该表）；云端联调前需再验公网头伪造隔离 |
 | F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
-| F3-03A | 已集成，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
+| F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
@@ -93,6 +93,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · F3-03A 补验 · GPT Work
+
+- 核对 feature/backend@d993f21（#36，含 #34）及交接簿 f95744b，Trae 的 d50aedc 为合并前记录。已核对本地测试源码与合入版一致。
+- Chromium H5 320px、390px 两档均通过。隔离 FastAPI + SQLite，注入首次任务请求 503 后点击重试，验证待办及已完成空态、集合和未分组筛选、已完成任务点击不进入编辑且无删除或去专注操作；注入 401 后令牌清除并出现登录页。操作时页面无横向溢出。
+- 未改业务代码或部署。保留微信真机冷启动、切号、授权与布局验收。F3-03B 负责计时记账，AI-02 仍暂停，未调用模型。
 
 ### 2026-12-13 · 正式网页上线及小程序集成 · GPT Work
 

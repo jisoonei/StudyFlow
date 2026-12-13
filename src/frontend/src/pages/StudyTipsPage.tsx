@@ -337,7 +337,7 @@ function StudyTipsSession({onNavigate,onStartTask}:Props){
     }catch{if(current())append({text:"暂时无法核对任务，请稍后重试。"});}
     finally{taskBusy.current=false;}
   };
-  return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
+  return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page" data-assistant-mock={assistantMockEnabled}>
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
         <h1 className="page-title">学习搭子</h1>
@@ -368,7 +368,7 @@ function StudyTipsSession({onNavigate,onStartTask}:Props){
                     <span className="sr-only">{msg.type==="ai"?"小水獭学伴":"我"}</span>
                     {msg.mock&&<span className="sf-companion-mock-label">模拟联调 · 非真实 AI</span>}
                     {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div>
-                      <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
+                      <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>{msg.mock?"今日完成":"完成任务"}</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
                       <p>{msg.mock?msg.text:msg.text.startsWith("模拟服务")?msg.text:msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p>
                       {msg.recap.week!==undefined&&<p>近七日累计 {msg.recap.week} 分钟{msg.recap.subjects?.length?(" · "+msg.recap.subjects.map(s=>(s.name??"未分科")+" "+s.minutes+" 分钟").join("、")):""}{msg.recap.other?(" · 其余 "+msg.recap.other+" 分钟"):""}</p>}<button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
                     </div>:<div className="sf-companion-bubble"><p>{msg.text}</p>

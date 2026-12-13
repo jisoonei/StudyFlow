@@ -237,5 +237,5 @@
 
 /* AI-04: labels only; no changes to existing palette, spacing or animation. */
 .sf-companion-mock-label { display:block; font-size:.72rem; color:var(--dim); margin:0 0 4px; }
-.sf-companion-note { min-width:0; flex-wrap:wrap; }
-.sf-companion-recap p { overflow-wrap:anywhere; }
+.sf-companion[data-assistant-mock=true] .sf-companion-note { min-width:0; flex-wrap:wrap; }
+.sf-companion[data-assistant-mock=true] .sf-companion-recap p { overflow-wrap:anywhere; }

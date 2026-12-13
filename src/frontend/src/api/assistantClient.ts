@@ -4,7 +4,8 @@ import { previewBooks } from "../lib/homePreview";
 import type { AssistantChatRequest, AssistantMockResponse } from "./types";
 
 export const assistantMockEnabled = import.meta.env.VITE_ASSISTANT_MOCK_ENABLED === "true"
-  && import.meta.env.VITE_USE_MOCK !== "true" && previewBooks === null;
+  && import.meta.env.VITE_USE_MOCK !== "true" && previewBooks === null
+  && ["localhost","127.0.0.1","[::1]"].includes(window.location.hostname);
 const base = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, "");
 
 export class AssistantError extends Error {

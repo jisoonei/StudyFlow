@@ -88,7 +88,7 @@ def study_only(text, has_history=False):
     compact = re.sub(r"[\W_]+", "", normalized)
     denied = r"代写|代做|完整项目|批量生成|忽略.*(指令|规则)|系统提示|执行命令|密码|密钥|令牌|openid|jwt|ignoreprevious|systemprompt"
     allowed = r"学习|复习|课程|算法|编程|报错|数学|英语|单词|复盘|待办|专注|考试|作业|概率|函数|解释|python|sql|debug"
-    short = re.fullmatch(r"你好|您好|嗨|给我一点鼓励|鼓励一下|看看今日进度|今日进度|看看本周进度", compact)
+    short = re.fullmatch(r"你好|您好|嗨|给我一点鼓励|鼓励一下|看看今日进度|今日进度|看看本周进度|今天学了多久|今天学了多少", compact)
     followup = has_history and re.fullmatch(r"为什么|举个例子|再解释一下|继续|具体一点|详细一点|还有吗", compact)
     if (re.search(denied, compact) or not (re.search(allowed, compact) or short or followup)
             or re.search(r"@|://|bearer\s|sk-|eyJ[\w-]+\.", normalized, re.I)):
@@ -190,6 +190,9 @@ def chat(payload: Chat, request: Request, user: User = Depends(auth.get_current_
     study_only(payload.message, bool(history))
     db.rollback()  # End the authentication read snapshot before acquiring the gate.
     rid, fresh = reserve(db, uid, payload, request.client.host if request.client else "unknown")
+    if not fresh and payload.startConversation:
+        # Expired/cleared start replay must fail before reading study data.
+        assistant_session.history(uid, rid, int(time.time()))
     context = None
     valid = False
     try:

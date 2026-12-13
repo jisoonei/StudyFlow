@@ -208,3 +208,142 @@ def test_shared_source_recovers(send, monkeypatch):
     assert send(second=True).status_code == 429
     now += 61
     assert send(second=True).status_code == 200
+
+
+# AI-03: retain the exact AI-02 suite above, add owner/data boundary regressions.
+def _owner(db, fixture):
+    return db.scalar(select(User.id).filter_by(username=fixture[1]))
+
+
+def test_context_opt_in_and_gate(send, monkeypatch):
+    calls = []
+    def forbidden(*args):
+        calls.append(1)
+        raise AssertionError("private-context")
+    monkeypatch.setattr(ai.assistant_context, "build", forbidden)
+    assert "context" not in send().json()
+    assert send(contextMode="invalid").status_code == 422
+    assert send("学习密码", contextMode="plan").status_code == 403
+    monkeypatch.setenv("AI_ENABLED", "false")
+    assert send(contextMode="plan").status_code == 503
+    assert not calls
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setattr(ai, "DAY_USER", 1)
+    assert send(contextMode="recap").status_code == 429
+    assert not calls
+
+
+def test_plan_owner_bound_and_live_replay(send, user, user2, monkeypatch):
+    from app.models import Collection, Task
+    with SessionLocal.begin() as db:
+        a, b = _owner(db, user), _owner(db, user2)
+        ca = Collection(user_id=a, name="A集合", created_at=1)
+        cb = Collection(user_id=b, name="B秘密集合", created_at=1)
+        db.add_all([ca, cb])
+        db.flush()
+        tasks = [Task(user_id=a, title="任务" + str(i), description="隐私备注",
+                      planned_minutes=i, status="todo", created_at=1,
+                      collection_id=ca.id if i != 1 else cb.id)
+                 for i in range(1, 8)]
+        db.add_all(tasks + [Task(user_id=b, title="B秘密任务", planned_minutes=0,
+                                status="todo", created_at=1),
+                            Task(user_id=a, title="已完成", planned_minutes=0,
+                                 status="done", created_at=1)])
+        db.flush()
+        first_id = tasks[0].id
+    key = str(uuid4())
+    first = send("安排学习", key=key, contextMode="plan")
+    assert first.status_code == 200, first.text
+    data = first.json()
+    assert data["status"] == "mock" and data["aiGenerated"] is False
+    ctx = data["context"]
+    assert ctx["pending"] == 7 and len(ctx["tasks"]) == 5
+    assert [r["plannedMinutes"] for r in ctx["tasks"]] == [1, 2, 3, 4, 5]
+    assert ctx["tasks"][0]["id"] == first_id and ctx["tasks"][0]["collectionName"] is None
+    assert ctx["tasks"][1]["collectionName"] == "A集合"
+    assert "秘密" not in first.text and "隐私备注" not in first.text and "已完成" not in first.text
+    assert send("安排学习", key=key, contextMode="recap").status_code == 409
+    with SessionLocal.begin() as db:
+        db.execute(update(Task).where(Task.id == first_id).values(title="更新任务"))
+    monkeypatch.setattr(ai, "mock_reply", lambda: (_ for _ in ()).throw(AssertionError("replay invoked mock")))
+    replay = send("安排学习", key=key, contextMode="plan").json()
+    assert replay["requestId"] == data["requestId"]
+    assert replay["context"]["tasks"][0]["title"] == "更新任务"
+    assert len(entries()) == 1
+    assert "更新任务" not in repr(vars(entries()[0]))
+    with SessionLocal() as db:
+        assert db.get(Task, first_id).status == "todo"
+    monkeypatch.setattr(ai, "mock_reply", lambda: ai.ANSWER)
+    other = send("安排学习", second=True, contextMode="plan").json()["context"]
+    assert other["pending"] == 1 and other["tasks"][0]["title"] == "B秘密任务"
+
+
+def test_recap_exact_window_owner_and_soft_delete(send, user, user2, monkeypatch):
+    from datetime import datetime, timedelta
+    from types import SimpleNamespace
+    from app.models import StudySession, Subject, Task
+    now = datetime(2026, 12, 13, 12, tzinfo=ai.SHANGHAI)
+    monkeypatch.setattr(ai, "time", SimpleNamespace(time=lambda: now.timestamp()))
+    today = int(now.replace(hour=0).timestamp() * 1000)
+    start = int((now.replace(hour=0) - timedelta(days=6)).timestamp() * 1000)
+    now_ms = int(now.timestamp() * 1000)
+    with SessionLocal.begin() as db:
+        a, b = _owner(db, user), _owner(db, user2)
+        sa, sb = Subject(user_id=a, name="数学"), Subject(user_id=b, name="B秘密科目")
+        db.add_all([sa, sb])
+        db.flush()
+        sid = sa.id
+        def event(uid, ts, duration, subject=None, deleted=None):
+            return StudySession(user_id=uid, timestamp=ts, duration=duration, subject_id=subject,
+                                deleted_at=deleted, notes="秘密备注", title="秘密标题")
+        db.add_all([
+            event(a, today, 30, sid), event(a, start, 20, sid),
+            event(a, today + 1, 7, sb.id), event(a, now_ms, 8),
+            event(a, today, 500, sid, now_ms), event(a, start - 1, 1000, sid),
+            event(a, now_ms + 1, 2000, sid), event(b, today, 3000, sb.id),
+            Task(user_id=a, title="完成", planned_minutes=99, actual_minutes=999,
+                 status="done", created_at=start, completed_at=today),
+            Task(user_id=a, title="待办", planned_minutes=10, status="todo", created_at=start),
+            Task(user_id=b, title="B任务", planned_minutes=10, status="done",
+                 created_at=start, completed_at=today),
+        ])
+    result = send("今日学习复盘", contextMode="recap")
+    assert result.status_code == 200, result.text
+    ctx = result.json()["context"]
+    assert (ctx["date"], ctx["windowStart"], ctx["asOf"]) == ("2026-12-13", "2026-12-07", now_ms)
+    assert (ctx["todayMinutes"], ctx["weekMinutes"], ctx["completedToday"], ctx["pending"]) == (45, 65, 1, 1)
+    assert ctx["subjects"] == [{"subjectId": sid, "name": "数学", "minutes": 50},
+                               {"subjectId": None, "name": None, "minutes": 15}]
+    assert ctx["otherMinutes"] == 0 and "秘密" not in result.text
+    with SessionLocal() as db:
+        assert db.scalar(select(ai.Entry).where(ai.Entry.user_id == a)).reserved == 4800
+        assert len(db.scalars(select(StudySession).where(StudySession.user_id == a)).all()) == 7
+
+
+def test_recap_empty_and_bounded_groups(send, user):
+    from app.models import StudySession, Subject
+    empty = send("学习复盘", contextMode="recap").json()["context"]
+    assert empty["todayMinutes"] == empty["weekMinutes"] == empty["otherMinutes"] == 0
+    assert empty["subjects"] == []
+    now_ms = int(ai.time.time() * 1000) - 100
+    with SessionLocal.begin() as db:
+        uid = _owner(db, user)
+        for i in range(1, 11):
+            subject = Subject(user_id=uid, name="科目" + str(i))
+            db.add(subject)
+            db.flush()
+            db.add(StudySession(user_id=uid, subject_id=subject.id, duration=i, timestamp=now_ms))
+    ctx = send("学习复盘", contextMode="recap").json()["context"]
+    assert ctx["weekMinutes"] == 55 and ctx["otherMinutes"] == 3
+    assert [r["minutes"] for r in ctx["subjects"]] == list(range(10, 2, -1))
+
+
+def test_context_failure_charged_and_no_leak(send, monkeypatch):
+    def fail(*args):
+        raise RuntimeError("private-context")
+    monkeypatch.setattr(ai.assistant_context, "build", fail)
+    key = str(uuid4())
+    for _ in range(2):
+        r = send("学习计划", contextMode="plan", key=key)
+        assert r.status_code == 503 and "private-context" not in r.text
+    assert len(entries()) == 1 and entries()[0].state == "failed"

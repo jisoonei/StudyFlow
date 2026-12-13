@@ -1,10 +1,11 @@
-"""AI-02: isolated fixed-response adapter. No network, tools or learning data."""
+"""AI-02/03: isolated mock adapter and opt-in, owner-scoped read-only context."""
 import hmac
 import os
 import re
 import time
 import unicodedata
 from datetime import datetime
+from typing import Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -16,7 +17,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from . import auth
+from . import auth, assistant_context
 from .database import get_db
 from .models import AssistantGate as Gate, AssistantRequest as Entry, User
 
@@ -51,6 +52,7 @@ class Chat(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     message: str = Field(min_length=1, max_length=600)
     clientRequestId: UUID
+    contextMode: Literal["none", "plan", "recap"] = "none"
 
     @field_validator("clientRequestId", mode="before")
     @classmethod
@@ -92,7 +94,9 @@ def lock_gate(db):
 
 
 def reserve(db, uid, payload, host):
-    fingerprint = digest(f"message:{uid}", payload.message)
+    # Preserve AI-02 fingerprints for the default mode; bind new modes to the key.
+    label = f"message:{uid}" if payload.contextMode == "none" else f"message:{uid}:{payload.contextMode}"
+    fingerprint = digest(label, payload.message)
     source = digest("source", host)
     key = str(payload.clientRequestId)
     with db.begin():
@@ -156,11 +160,29 @@ def chat(payload: Chat, request: Request, user: User = Depends(auth.get_current_
     study_only(payload.message)
     db.rollback()  # End the authentication read snapshot before acquiring the gate.
     rid, fresh = reserve(db, uid, payload, request.client.host if request.client else "unknown")
+    context = None
+    valid = False
+    try:
+        # On successful replay do not invoke the adapter again. A context is a live,
+        # owner-scoped snapshot, not cached or persisted personal content.
+        valid = not fresh or mock_reply() == ANSWER
+        if valid and payload.contextMode != "none":
+            context = assistant_context.build(db, uid, payload.contextMode, int(time.time() * 1000))
+    except Exception:
+        valid = False
+    finally:
+        # End context read transaction before settling the gate; do not hold a lock
+        # while aggregating learning data, and never leak exception details.
+        db.rollback()
     if fresh:
-        try:
-            valid = mock_reply() == ANSWER
-        except Exception:
-            valid = False
         if not settle(db, rid, valid):
             raise HTTPException(503, UNAVAILABLE)
-    return {"status": "mock", "message": ANSWER, "requestId": rid, "aiGenerated": False}
+    elif not valid:
+        raise HTTPException(503, UNAVAILABLE)
+    result = {"status": "mock", "message": ANSWER, "requestId": rid, "aiGenerated": False}
+    if context is not None:
+        result["context"] = context
+        result["message"] = ("本地学习计划摘要：以下是当前待办候选，请自行选择。"
+                             if payload.contextMode == "plan" else
+                             "本地学习复盘：以下是按北京时间计算的实际记录。")
+    return result

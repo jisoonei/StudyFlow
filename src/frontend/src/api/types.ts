@@ -172,15 +172,25 @@ export interface Api {
   me(): Promise<{ username: string }>;
 }
 
-// AI-02 隔离原型，尚未接入页面。
+// AI-02/03 隔离原型，尚未接入页面。
 export interface AssistantChatRequest {
   message: string;
   clientRequestId: string;
+  contextMode?: "none" | "plan" | "recap";
 }
+
+export type AssistantContext =
+  | { mode: "plan"; pending: number; asOf: number;
+      tasks: { id: number; title: string; plannedMinutes: number; collectionName: string | null }[] }
+  | { mode: "recap"; date: string; windowStart: string; todayMinutes: number;
+      weekMinutes: number; completedToday: number; pending: number; asOf: number;
+      subjects: { subjectId: number | null; name: string | null; minutes: number }[];
+      otherMinutes: number };
 
 export interface AssistantMockResponse {
   status: "mock";
   message: string;
   requestId: string;
   aiGenerated: false;
+  context?: AssistantContext;
 }

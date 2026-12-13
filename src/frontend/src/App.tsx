@@ -23,6 +23,11 @@ import { loadCountdowns, daysLeft } from "./lib/countdowns";
 import { validReminderLink, type Reminder, type ReminderLink, type ReminderDraftRequest } from "./lib/reminders";
 
 export default function App() {
+  useLayoutEffect(() => {
+    const warn = () => toast.error("本机存储不可用，刷新或关闭页面可能丢失本次计时");
+    window.addEventListener("studyflow:timer-storage-error", warn);
+    return () => window.removeEventListener("studyflow:timer-storage-error", warn);
+  }, []);
   const { token, username, isInitializing } = useAuth();
   const isAuthenticated = !!token;
 
@@ -102,8 +107,8 @@ export default function App() {
   const showProfileSetup =
     isAuthenticated && !profileLoading && isFetched && profile === null;
 
-  const handleStartTask = (id: number) => {
-    if (startTaskTimer(id)) navigate("plan");
+  const handleStartTask = async (id: number) => {
+    if (await startTaskTimer(id)) navigate("plan");
   };
 
   const scheduleReminder=(request:ReminderDraftRequest)=>{navigate("reminders");setReminderDraft(request);};

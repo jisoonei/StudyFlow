@@ -12,9 +12,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
+          // Sonner expects complete CSS colors, not bare OKLCH component tuples.
+          "--normal-bg": "var(--sf-a1-card, #FCFAFF)",
+          "--normal-text": "#49345F",
+          "--normal-border": "#E6DAF5",
         } as React.CSSProperties
       }
       {...props}

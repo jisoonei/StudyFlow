@@ -1,3 +1,4 @@
+import type { Prefill } from "../lib/companion/parse";
 import ReminderTimePicker from "../components/ReminderTimePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ const defaultDraft=()=>{
 const modes=[["once","仅一次"],["daily","每天"],["weekdays","工作日"],["custom","自定义"]] as const;
 function displayDate(at:number){return new Date(at).toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"short"});}
 function displayTime(at:number){return new Date(at).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});}
-export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
+export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefill:Extract<Prefill,{kind:"reminder"}>|null;initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
   const {username}=useAuth();
   const tasks=useGetTasks("todo");
   const collections=useGetCollections();
@@ -60,8 +61,15 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     setOpen(true);
   };
   useEffect(()=>{
-    if(initialDraft){setEditing(null);setDraft({...defaultDraft(),title:initialDraft.title,link:initialDraft.link,mode:"once"});setOpen(true);}
-  },[initialDraft]);
+    if(prefill){
+      const {title,time,date,weekday}=prefill;
+      const base=defaultDraft();
+      setEditing(null);
+      setDraft({...base,title,time,date:date ?? base.date,mode:weekday===undefined?"once":"custom",
+        days:weekday===undefined?base.days:[DAYS[weekday]]});
+      setOpen(true);
+    } else if(initialDraft){setEditing(null);setDraft({...defaultDraft(),title:initialDraft.title,link:initialDraft.link,mode:"once"});setOpen(true);}
+  },[initialDraft,prefill]);
   const targetText=(r:Reminder)=>{
     const link=r.link;
     if(!link)return "自由安排";

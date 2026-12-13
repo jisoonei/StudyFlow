@@ -100,7 +100,7 @@ function beginTask(taskId: number) {
 const UNGROUPED = "__none";
 const ALL_TASKS = "__all";
 
-export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
+export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{title:string;minutes:number}|null;onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
   const {username}=useAuth();
   const { data: tasks, isFetchedAfterMount, isFetching, isLoading, isError, refetch } = useGetTasks("todo");
   const collectionsQuery = useGetCollections();
@@ -127,11 +127,11 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   const [, forceTick] = useState(0);
 
   // 新建/编辑任务表单
-  const [taskOpen, setTaskOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(!!prefill);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(prefill?.title ?? "");
   const [description, setDescription] = useState("");
-  const [minutesStr, setMinutesStr] = useState("45");
+  const [minutesStr, setMinutesStr] = useState(String(prefill?.minutes ?? 45));
   const [collectionId, setCollectionId] = useState<string>(UNGROUPED);
 
   // 新建集合表单

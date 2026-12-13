@@ -1,3 +1,4 @@
+import type { Prefill } from "./lib/companion/parse";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -48,7 +49,17 @@ export default function App() {
   currentUser.current=username;
   const [reminderDraft,setReminderDraft]=useState<ReminderDraftRequest|null>(null);
   const [reminderLaunch,setReminderLaunch]=useState<ReminderLink|null>(null);
+  const [prefill,setPrefill]=useState<{owner:string; value:Prefill}|null>(null);
+  const draft = prefill && prefill.owner===username ? prefill.value : null;
+  useLayoutEffect(()=>{setPrefill(null);},[username, token]);
+  function showDraft(value:Prefill) {
+    if (!username) return;
+    navigate(value.kind==="task"?"plan":value.kind==="focus"?"focus":"reminders");
+    setPrefill({owner:username,value});
+    if (value.kind==="focus") setReminderLaunch({kind:"focus",mode:"free",minutes:value.minutes,description:""});
+  }
   function navigate(page: Page, detail?: CalendarState) {
+    setPrefill(null);
     setReminderDraft(null);
     setReminderLaunch(null);
     history.replaceState(
@@ -66,7 +77,7 @@ export default function App() {
   }
   useLayoutEffect(() => {
     const restore = (e: PopStateEvent) => {
-      setReminderDraft(null);setReminderLaunch(null);
+      setPrefill(null);setReminderDraft(null);setReminderLaunch(null);
       setCurrentPage(
         e.state?.page === "me" ? "dashboard" : (e.state?.page ?? "dashboard"),
       );
@@ -162,7 +173,7 @@ export default function App() {
           </div>
         );
       case "plan":
-        return <PlanPage onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
+        return <PlanPage prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
       case "history":
         return (
           <HistoryPage
@@ -175,9 +186,9 @@ export default function App() {
       case "focus":
         return <FocusPage onSchedule={scheduleReminder} reminderLaunch={reminderLaunch?.kind==="task"?null:reminderLaunch} />;
       case "reminders":
-        return <RemindersPage initialDraft={reminderDraft} onOpenTarget={openReminderTarget} />;
+        return <RemindersPage prefill={draft?.kind==="reminder"?draft:null} initialDraft={reminderDraft} onOpenTarget={openReminderTarget} />;
       case "study-tips":
-        return <StudyTipsPage onNavigate={navigate} onStartTask={handleStartTask} />;
+        return <StudyTipsPage key={username} onPrefill={showDraft} onNavigate={navigate} onStartTask={handleStartTask} />;
     }
   };
 

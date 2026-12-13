@@ -1,7 +1,10 @@
 import { cn } from "@/lib/utils";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
+import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine, Square } from "lucide-react";
 import { api } from "../api/client";
+import { assistantMockEnabled, assistantContextMode, assistantRequestId, AssistantError, chatAssistant, clearAssistantConversation } from "../api/assistantClient";
+import { getToken } from "../lib/authToken";
+import { useAuth } from "../hooks/useAuth";
 import { getActiveAccount } from "../lib/account";
 import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 import { getActiveTimer } from "../lib/timer";
@@ -126,7 +129,8 @@ interface Message {
   id:number;
   type:"user"|"ai";
   text:string;
-  recap?:{minutes:number;done:number;pending:number};
+  recap?:{minutes:number;done:number;pending:number;week?:number;subjects?:{name:string|null;minutes:number}[];other?:number};
+  mock?:boolean;
   tasks?:{rows:TaskPreview[];total:number};
   action?:{page:Page;label:string};
 }
@@ -159,7 +163,11 @@ function CompanionAvatar({className}:{className:string}){
   return <span aria-hidden="true" className={cn("sf-companion-avatar",className)}><img src={portrait} alt="" width={1024} height={1024}/></span>;
 }
 type Props={onNavigate:(page:Page)=>void;onStartTask:(id:number)=>void};
-export default function StudyTipsPage({onNavigate,onStartTask}:Props){
+export default function StudyTipsPage(props:Props){
+  const {token,username}=useAuth();
+  return <StudyTipsSession key={JSON.stringify([username,token])} {...props}/>;
+}
+function StudyTipsSession({onNavigate,onStartTask}:Props){
   const [messages,setMessages]=useState<Message[]>([]);
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
@@ -167,10 +175,19 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   const welcome = messages.length === 0;
   const request=useRef(0);
   const locked=useRef(false);
+  const activeRequest=useRef<AbortController|null>(null);
+  const conversation=useRef<string|null>(null);
+  const taskBusy=useRef(false);
+  const mountedToken=useRef(getToken());
   const messageListRef=useRef<HTMLDivElement>(null);
   const followLatest=useRef(true);
   const inputRef=useRef<HTMLInputElement>(null);
-  useEffect(()=>()=>{request.current++;locked.current=false;},[]);
+  const clearConversation=()=>{
+    const id=conversation.current;
+    conversation.current=null;
+    if(id&&mountedToken.current)void clearAssistantConversation(id,mountedToken.current);
+  };
+  useEffect(()=>()=>{request.current++;locked.current=false;activeRequest.current?.abort();clearConversation();},[]);
   // Only the chat shell adapts to an actually reduced visual viewport.
   useEffect(()=>{
     const inputEl=inputRef.current;
@@ -212,6 +229,12 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   const append=(message:Omit<Message,"id"|"type">)=>{
     setMessages(prev=>[...prev,{id:msgId++,type:"ai",...message}]);
   };
+  const resetConversation=(stopped=false)=>{
+    request.current++;locked.current=false;activeRequest.current?.abort();activeRequest.current=null;
+    clearConversation();setBusy(false);followLatest.current=true;
+    if(stopped){append({text:"已停止本次请求；已提交的请求可能计入额度。下一次将开启新对话。"});}
+    else{setMessages([]);setInput("");setHint("");}
+  };
   async function ask(raw:string, fromShortcut=false){
     const question=raw.trim();
     if(!question||locked.current)return;
@@ -219,28 +242,72 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
     setHint("");
     if (!fromShortcut) setInput("");
     setMessages(prev=>[...prev,{id:msgId++,type:"user",text:question}]);
-    const intent=getIntent(question);
-    if(intent==="local"){append({text:getResponse(question)});return;}
+    const originalIntent=getIntent(question);
+    const mode=assistantMockEnabled?assistantContextMode(question):"none";
+    const intent=assistantMockEnabled
+      ? originalIntent==="focus"?"focus":mode==="plan"?"tasks":mode==="recap"?"recap":"local"
+      : originalIntent;
     if(intent==="focus"){
       const active=getActiveTimer();
       append({text:active?"你还有一项计时正在进行，可以返回继续。":"准备好了就开始专注吧。",action:{page:active==="task"?"plan":"focus",label:active?"返回计时":"进入专注"}});
       return;
     }
-    const owner=getActiveAccount();
-    if(!owner){append({text:"请登录后查看你的学习数据。"});return;}
+    if(!assistantMockEnabled&&intent==="local"){append({text:getResponse(question)});return;}
+    const owner=getActiveAccount(), token=getToken();
+    if(!owner||!token){append({text:"请登录后继续。"});return;}
     const id=++request.current;
-    const isCurrent=()=>request.current===id&&getActiveAccount()===owner;
+    const isCurrent=()=>request.current===id&&getActiveAccount()===owner&&getToken()===token;
     locked.current=true;setBusy(true);
+    let degraded=false;
     try{
+      if(assistantMockEnabled){
+        const controller=new AbortController();
+        activeRequest.current=controller;
+        const timeout=window.setTimeout(()=>controller.abort(),15000);
+        try{
+          const cid=conversation.current;
+          const result=await chatAssistant({message:question,clientRequestId:assistantRequestId(),contextMode:mode,
+            ...(cid?{conversationId:cid}:{startConversation:true})},token,controller.signal);
+          if(!isCurrent())return;
+          conversation.current=result.conversation!.id;
+          const c=result.context;
+          if(c?.mode==="plan"){
+            append({text:result.message,mock:true,tasks:{total:c.pending,rows:c.tasks}});
+          }else if(c?.mode==="recap"){
+            append({text:result.message,mock:true,recap:{minutes:c.todayMinutes,done:c.completedToday,pending:c.pending,
+              week:c.weekMinutes,subjects:c.subjects,other:c.otherMinutes}});
+          }else append({text:result.message,mock:true});
+          return;
+        }catch(error){
+          if(!isCurrent())return;
+          if(error instanceof AssistantError && (error.status===401||error.status===499))return;
+          if(error instanceof AssistantError && error.status===403){
+            append({text:"学习搭子目前仅支持获准的学习场景，且不能处理敏感信息或代做完整项目。"});return;
+          }
+          if(error instanceof AssistantError && error.status===409){
+            clearConversation();append({text:"短期对话已失效，请重新提问以开启新对话。"});return;
+          }
+          // No model retry, no paid fallback. If a request may have reached the
+          // server, abandon its context so an invisible turn cannot be reused.
+          clearConversation();degraded=true;
+        }finally{
+          window.clearTimeout(timeout);
+          if(activeRequest.current===controller)activeRequest.current=null;
+        }
+      }
+      const prefix=degraded?"模拟服务暂不可用，已切换本地功能。":"";
+      if(intent==="local"){
+        if(isCurrent())append({text:prefix+getResponse(question)});return;
+      }
       if(intent==="tasks"){
         const rows=(await api.getTasks("todo")).filter(t=>t.status==="todo");
         if(!isCurrent())return;
-        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在学习计划中添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
+        append({text:prefix+(rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在学习计划中添加一项。"),tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
       }else{
         const [sessions,tasks]=await Promise.all([api.getSessions(),api.getTasks()]);
         if(!isCurrent())return;
         const result=buildDashboardAnalytics(sessions,tasks,[],Date.now());
-        append({text:"今日学习小结（北京时间）",recap:{minutes:result.todayMinutes,done:result.plan.done,pending:tasks.filter(t=>t.status==="todo").length}});
+        append({text:prefix+"今日学习小结（北京时间）",recap:{minutes:result.todayMinutes,done:result.plan.done,pending:tasks.filter(t=>t.status==="todo").length}});
       }
     }catch{
       if(isCurrent())append({text:"学习数据暂时读取失败，可以稍后再问一次。"});
@@ -253,18 +320,30 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
     if (document.activeElement === inputRef.current) e.preventDefault();
   };
   const handleSubmit=(e:React.FormEvent)=>{e.preventDefault();void ask(input);};
-  const startTask=(id:number)=>{
+  const startTask=async(id:number)=>{
+    if(taskBusy.current)return;
+    const owner=getActiveAccount(),token=getToken(),generation=request.current;
+    if(!owner||!token)return;
+    const current=()=>getActiveAccount()===owner&&getToken()===token&&request.current===generation;
     const active=getActiveTimer();
     if(active){append({text:"已有计时正在进行，请先结束它。",action:{page:active==="task"?"plan":"focus",label:"返回计时"}});return;}
-    onStartTask(id);
+    taskBusy.current=true;
+    try{
+      const tasks=await api.getTasks("todo");
+      if(!current())return;
+      if(!tasks.some(t=>t.id===id&&t.status==="todo")){append({text:"该任务已完成或删除，请查看最新待办。",action:{page:"plan",label:"查看学习计划"}});return;}
+      if(getActiveTimer()){append({text:"已有计时正在进行，请先结束它。"});return;}
+      onStartTask(id);
+    }catch{if(current())append({text:"暂时无法核对任务，请稍后重试。"});}
+    finally{taskBusy.current=false;}
   };
   return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
         <h1 className="page-title">学习搭子</h1>
         {!welcome && (
-          <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
-            onClick={() => { followLatest.current = true; setMessages([]); setInput(""); }}>
+          <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy&&!assistantMockEnabled}
+            onClick={() => resetConversation()}>
             <PencilLine size={16}/>新对话
           </button>
         )}
@@ -287,9 +366,11 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
                   {msg.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
                   <div className="sf-companion-message-content">
                     <span className="sr-only">{msg.type==="ai"?"小水獭学伴":"我"}</span>
+                    {msg.mock&&<span className="sf-companion-mock-label">模拟联调 · 非真实 AI</span>}
                     {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div>
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
-                      <p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
+                      <p>{msg.mock?msg.text:msg.text.startsWith("模拟服务")?msg.text:msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p>
+                      {msg.recap.week!==undefined&&<p>近七日累计 {msg.recap.week} 分钟{msg.recap.subjects?.length?(" · "+msg.recap.subjects.map(s=>(s.name??"未分科")+" "+s.minutes+" 分钟").join("、")):""}{msg.recap.other?(" · 其余 "+msg.recap.other+" 分钟"):""}</p>}<button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
                     </div>:<div className="sf-companion-bubble"><p>{msg.text}</p>
                       {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">当前待办 · {msg.tasks.total} 项</div>
                         {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>startTask(t.id)}>开始 <ArrowRight size={14}/></button></div>)}
@@ -299,7 +380,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
                     </div>}
                   </div>
                 </div>)}
-                {busy&&<div className="sf-companion-message is-companion"><CompanionAvatar className="sf-companion-message-avatar"/><div className="sf-companion-message-content"><div className="sf-companion-bubble" role="status">正在读取你的学习数据…</div></div></div>}
+                {busy&&<div className="sf-companion-message is-companion"><CompanionAvatar className="sf-companion-message-avatar"/><div className="sf-companion-message-content"><div className="sf-companion-bubble" role="status">{assistantMockEnabled?"正在处理学习请求…":"正在读取你的学习数据…"}</div></div></div>}
               </div>
             </div>}
           </div>
@@ -307,13 +388,14 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
               <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
               <div className="sf-companion-note">
-                <span>本地陪伴中</span>预设互动
+                <span>{assistantMockEnabled?"模拟联调":"本地陪伴中"}</span>{assistantMockEnabled?"学习计划/复盘按需读取数据":"预设互动"}
               </div>
+              {assistantMockEnabled&&busy?<button type="button" aria-label="停止生成" onPointerDown={keepInputFocus} onClick={()=>resetConversation(true)}><Square size={18}/></button>:
               <button type="submit" disabled={!input.trim() || busy} aria-label="发送消息"
                 data-ocid="study_tips.submit_button"
                 onPointerDown={keepInputFocus}>
                 <ArrowUp size={20}/>
-              </button>
+              </button>}
             </form>
             <div className="sf-companion-starters">
               {starters.map(({ label, short, hint, Icon }) => (

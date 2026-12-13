@@ -122,3 +122,29 @@ export interface Api {
   register(username: string, password: string): Promise<AuthResult>;
   me(): Promise<{ username: string }>;
 }
+
+// AI-02/03/04 隔离 Mock 契约。
+export interface AssistantChatRequest {
+  message: string;
+  clientRequestId: string;
+  contextMode?: "none" | "plan" | "recap";
+  startConversation?: boolean;
+  conversationId?: string;
+}
+
+export type AssistantContext =
+  | { mode: "plan"; pending: number; asOf: number;
+      tasks: { id: number; title: string; plannedMinutes: number; collectionName: string | null }[] }
+  | { mode: "recap"; date: string; windowStart: string; todayMinutes: number;
+      weekMinutes: number; completedToday: number; pending: number; asOf: number;
+      subjects: { subjectId: number | null; name: string | null; minutes: number }[];
+      otherMinutes: number };
+
+export interface AssistantMockResponse {
+  status: "mock";
+  message: string;
+  requestId: string;
+  aiGenerated: false;
+  context?: AssistantContext;
+  conversation?: { id: string; turns: number; expiresAt: number };
+}

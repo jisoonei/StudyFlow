@@ -20,6 +20,7 @@
 | F3-03A | 实现完成，待验收 / Trae（L2，隔离 L3） | feature/backend@de9af6f ← feat/f3-03a-miniapp-plans@d602805 | 仅 miniapp 科目（查询/创建/删除）、集合 CRUD、任务 CRUD/状态展示、关联专注入口；沿用 API 与 A1 品牌，实际计时/完成记账留 B | 已推送独立分支（未合并、未部署）；tsc/weapp/H5 构建 exit 0；本地 SQLite+真实 API 19/19；已补 H5 320/390px；切号残留见 #34，待真机 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | AI-02 | 暂缓，移动端修复后由 GPT Work 认领 / L3 | 生产后端精确 SHA 待核对；网页 main@69cdb36；参考独立方案 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；验收后再推进 AI-03/04；未授权部署或合并 |
+| MOBILE-RELEASE | GPT Work 验收发布 | main@69cdb36 + a3b996d、#32、#33；小程序 #34 | 用户授权验收通过后正式部署，网页独立发布，小程序仅集成合格候选，不发布未完成产品；不改 ECS 或计费 | 待验收回读 |
 | PWA-TEMP | 仅亲友过渡 / GPT Work | feat/pwa-family@1874cf3，草案 #32 → main | 安装清单、原图标、入口元数据及移除说明；不做离线、推送或引导弹窗 | 未合并未发布；小程序可用后撤回，不阻塞主线 |
 | F3-03A-ISO | GPT Work 已修复，待实机 | fix/mini-focus-owner@a330b34 → Trae 候选 d602805，草案 #34 | 关联任务按账号隔离，切换重建计划及专注状态，忽略无归属旧键 | H5 双账号复现及回归通过，待微信真机，未合并未发布 |
 | MOBILE-QA | GPT Work 已补 H5，真机待办 | a3b996d、d602805、a330b34 | 网页弹层、计划窄屏与切号 | 详见最近记录；不代替微信验收 |

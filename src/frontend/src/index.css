@@ -127,4 +127,7 @@
 .sf-a1-card-translucent { background-color: color-mix(in srgb, var(--sf-a1-card) 60%, transparent); }
 /* Ordinary dialog surfaces only; the honor-room receipt retains its own paper treatment. */
 [data-slot="dialog-content"]:not(.desk-receipt),
-[data-slot="alert-dialog-content"] { background-color: var(--sf-a1-card); }
+[data-slot="alert-dialog-content"] {
+  background-color: #FCFAFF;
+  background-color: var(--sf-a1-card, #FCFAFF);
+}

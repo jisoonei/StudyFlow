@@ -1,5 +1,6 @@
 /** 计时器共享工具：学习计划任务计时与开始专注计时共用。 */
 
+import { snapshot } from "./timerRecovery";
 import { getActiveAccount } from "./account";
 
 export type ActiveTimerKind = "focus" | "task";
@@ -14,7 +15,7 @@ function accountKey(account: string | null = getActiveAccount()): string {
 /** 尝试为指定账号（默认当前账号）占用计时器；该账号已有计时占用时返回 false。 */
 export function claimTimer(kind: ActiveTimerKind, account: string | null = getActiveAccount()): boolean {
   const key = accountKey(account);
-  if (claims.has(key)) return false;
+  if (getActiveTimer(account)) return false;
   claims.set(key, kind);
   return true;
 }
@@ -27,7 +28,7 @@ export function releaseTimer(kind: ActiveTimerKind, account: string | null = get
 
 /** 指定账号（默认当前账号）占用计时器的类型，null 表示空闲。 */
 export function getActiveTimer(account: string | null = getActiveAccount()): ActiveTimerKind | null {
-  return claims.get(accountKey(account)) ?? null;
+  return snapshot(account)?.kind ?? claims.get(accountKey(account)) ?? null;
 }
 
 /** 保存失败后的恢复：先确认该账号仍空闲并重新占用互斥，成功后才允许写入。
@@ -50,7 +51,7 @@ export function elapsedOf(
   resumedAt: number | null,
 ): number {
   return Math.floor(
-    accumulatedSec + (resumedAt ? (Date.now() - resumedAt) / 1000 : 0),
+    accumulatedSec + (resumedAt ? Math.max(0, Date.now() - resumedAt) / 1000 : 0),
   );
 }
 

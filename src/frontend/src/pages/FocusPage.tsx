@@ -1,3 +1,4 @@
+import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type FocusTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -80,22 +81,12 @@ const DURATION_PRESETS = [25, 45, 60];
 const MAX_DURATION = 180;
 const clampDuration = (value: number) => Math.max(1, Math.min(MAX_DURATION, Math.round(value)));
 
-// ---- 专注计时器（模块级：切页不丢失，账号切换即失效） ----
-interface FocusTimer {
-  mode: FocusMode;
-  description: string;
-  targetSec: number | null; // null = 不限时，正向计时
-  accumulatedSec: number;
-  resumedAt: number | null; // null = 暂停中
-  clientId?: string; // 幂等键：重试保存时复用，避免重复记录
-}
-const focusStores = new Map<string, FocusTimer>();
-
 // 同一账号只允许一个保存中的专注记录，避免重复提交与互相覆盖。
 const savingFocus = new Set<string>();
 
 function focusFor(account: string | null): FocusTimer | null {
-  return focusStores.get(account ?? "") ?? null;
+  const saved = snapshot(account);
+  return saved?.kind === "focus" ? saved.timer : null;
 }
 
 function currentFocus(): FocusTimer | null {
@@ -103,9 +94,9 @@ function currentFocus(): FocusTimer | null {
 }
 
 function saveFocusFor(account: string | null, timer: FocusTimer | null) {
-  const key = account ?? "";
-  if (timer) focusStores.set(key, timer);
-  else focusStores.delete(key);
+  storeTimer(account, timer ? { kind: "focus", timer } : null);
+  // 写入后由快照本身持有互斥，释放同步启动时的临时占用。
+  releaseTimer("focus", account);
 }
 
 function saveFocus(timer: FocusTimer | null) {
@@ -160,6 +151,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   };
 
   const [timer, setTimer] = useState<FocusTimer | null>(() => currentFocus());
+  useEffect(() => watchTimer(() => setTimer(currentFocus())), []);
   const [, forceTick] = useState(0);
   const [askRecord, setAskRecord] = useState<AskRecord | null>(null);
 
@@ -194,7 +186,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       forceTick((n) => n + 1);
       const f = currentFocus();
       if (
-        f &&
+        f && f.resumedAt !== null &&
         f.targetSec !== null &&
         elapsedOf(f.accumulatedSec, f.resumedAt) >= f.targetSec
       ) {
@@ -205,25 +197,27 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timer]);
 
-  const startFocus = () => {
-    if (currentFocus()) return;
+  const startFocus = () => startExclusive(() => {
+    if (currentFocus()) return false;
     if (!claimTimer("focus")) {
       toast.error("已有进行中的计时，请先结束它");
-      return;
+      return false;
     }
     saveFocus({
       mode,
+      clientId: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
       description: description.trim(),
       targetSec: targetMin ? targetMin * 60 : null,
       accumulatedSec: 0,
       resumedAt: Date.now(),
     });
     setTimer(currentFocus());
-  };
+    return true;
+  });
 
   const pauseFocus = () => {
     const f = currentFocus();
-    if (!f || f.resumedAt === null) return;
+    if (!f || f.clientId !== timer?.clientId || f.resumedAt === null) return;
     saveFocus({
       ...f,
       accumulatedSec: elapsedOf(f.accumulatedSec, f.resumedAt),
@@ -234,7 +228,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
 
   const resumeFocus = () => {
     const f = currentFocus();
-    if (!f || f.resumedAt !== null) return;
+    if (!f || f.clientId !== timer?.clientId || f.resumedAt !== null) return;
     saveFocus({ ...f, resumedAt: Date.now() });
     setTimer(currentFocus());
   };
@@ -249,7 +243,13 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   ) => {
     const ownerKey = owner ?? "";
     if (savingFocus.has(ownerKey)) return;
+    if (focusFor(owner)?.clientId !== clientId) return;
     savingFocus.add(ownerKey);
+    const clear = checkpoint(owner, {
+      kind: "focus",
+      timer: { mode: recMode, description: recDescription, targetSec: null,
+        accumulatedSec: seconds, resumedAt: null, clientId },
+    });
     const cfg = MODE_CONFIG[recMode];
     const notes = recDescription.trim()
       ? `${cfg.label}：${recDescription.trim()}`
@@ -274,6 +274,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       );
     try {
       if (getActiveAccount() !== owner) {
+        clear();
         restore();
         return;
       }
@@ -287,6 +288,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         toast.success(`已记录 ${minutes} 分钟专注`);
       }
     } catch {
+      clear();
       const restored = restore();
       if (getActiveAccount() === owner) {
         toast.error(
@@ -296,6 +298,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         );
       }
     } finally {
+      clear();
       savingFocus.delete(ownerKey);
     }
   };
@@ -308,23 +311,20 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       return;
     }
     const f = currentFocus();
-    if (!f) return;
-    const seconds = Math.max(1, elapsedOf(f.accumulatedSec, f.resumedAt));
-    const clientId =
-      f.clientId ??
-      (typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`);
-    saveFocus(null);
-    releaseTimer("focus");
+    if (!f || f.clientId !== timer?.clientId) return;
+    const elapsed = elapsedOf(f.accumulatedSec, f.resumedAt);
+    const seconds = Math.max(1, Math.min(elapsed, f.targetSec ?? elapsed));
+    const clientId = f.clientId;
     setTimer(null);
     if (auto) playChime();
     if (seconds < 60) {
+      saveFocus(null);
       if (getActiveAccount() === owner) toast("时间过短，本次不予记录");
       return;
     }
     const minutes = Math.max(1, Math.round(seconds / 60));
     if (seconds < 300) {
+      saveFocus({ ...f, accumulatedSec: seconds, resumedAt: null });
       setAskRecord({
         owner,
         mode: f.mode,
@@ -575,7 +575,14 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       {/* 1~5 分钟询问是否记录 */}
       <AlertDialog
         open={askRecord !== null}
-        onOpenChange={(open) => !open && setAskRecord(null)}
+        onOpenChange={(open) => {
+          if (open) return;
+          const current = currentFocus();
+          if (askRecord && current?.clientId === askRecord.clientId && current.resumedAt === null) {
+            saveFocus(null);
+          }
+          setAskRecord(null);
+        }}
       >
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>

@@ -23,6 +23,7 @@
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
+| AI-05 | 已认领，免费模型适配及离线验收 / GPT Chat（L3） | #39@649f5d0 → feat/ai-05-glm；#40@35c7551 保持不变 | 固定免费 GLM-4.7-Flash、合成样本、独立本地验证入口、费用/用途/输出门槛；先不开放真实网页路由 | 无专用密钥及账户许可证据，真调用/实际用量/回答质量待验；不充值、不部署、不合并、不动 F3 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
@@ -98,6 +99,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-05 认领 · GPT Chat
+- 用户同意继续，核对 #39@649f5d0、#40@35c7551、main@723e069、feature/backend@d993f21；F3-03B 已由 Trae 实现待验，避免重叠。官方定价仍为 GLM-4.7-Flash 输入/输出免费；账号授权、零扣费保护与真实连通性未核。仅实现隔离真实传输适配、合成评测和假上游测试；正式 chat 保持 Mock，未提供专用密钥，禁止真实调用、生产操作、付费、合并。真实网页开放另验。
 
 ### 2026-12-13 · F3-03B 小程序专注计时与记账实现完成 · Trae
 - 认领自交接簿 1fb721d→908b1a0，基线 feature/backend@d993f21（含 F3-03A #36 与 #34 隔离修复），新建独立分支 [feat/f3-03b-miniapp-focus@1d83115](https://github.com/jisoonei/StudyFlow/tree/feat/f3-03b-miniapp-focus)，仅改 miniapp/，未碰后端、AI、网页端；不合并、不部署。契约核实无缺口（POST /sessions 重复 clientId 返回原记录 id、POST /tasks/{id}/complete 重复返回 400、GET /tasks 不传 status 含 done 可回查），未新增接口。

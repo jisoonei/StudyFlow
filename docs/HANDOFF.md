@@ -23,7 +23,7 @@
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
-| AI-05 | GLM 隔离适配、离线验收通过；真实试验待用户 / GPT Chat（L3） | feat/ai-05-glm@008317f（#41），父 #39@649f5d0；网页 #40@35c7551 不变 | 固定免费模型、34合成场景、保守输入/输出/用量校验、本机手动3次初测；公共 chat 仍 Mock | CI 49121089939 success，SQLite130/MySQL原专项53；真实模型、授权、零扣费、连通性/质量待核；不合并、不部署、不充值 |
+| AI-05 | GLM 隔离适配、离线验收通过；首次试验失败，脱敏诊断补修中 / GPT Chat（L3） | feat/ai-05-glm@008317f（#41），父 #39@649f5d0；网页 #40@35c7551 不变 | 固定免费模型、34合成场景、保守输入/输出/用量校验、本机手动3次初测；公共 chat 仍 Mock | CI 49121089939 success，SQLite130/MySQL原专项53；真实模型、授权、零扣费、连通性/质量待核；不合并、不部署、不充值 |
 | MOBILE-RELEASE | GPT Work 已验收发布 | main@723e069（#35）；feature/backend@d993f21（#36） | 正式网页与本地生产构建 7 文件逐字节一致，API 健康正常；小程序仅源码集成 | 未部署 ECS，微信未提审，真机体验待核 |
 | PWA-TEMP | 亲友临时入口已上线 | #32 经 #35 → main@723e069 | 仅在线，原域名；桌面安装见 docs/PWA-TEMP.md | 小程序可用后单独撤回 1874cf3，不回退其他稳定性修复 |
 | F3-03A-ISO | 已集成 / GPT Work | #34 → #36 → d993f21 | 关联任务按用户名隔离，旧键不认领 | H5 双账号通过，微信真机待核 |
@@ -99,6 +99,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-05 本机探测诊断补修 · GPT Chat
+- 用户报告 Q01 本地预占1次，探测失败，旧Key仍未使用、账户显示0元；curl HTTPS 200，Python 无认证 HEAD /api/paas/v4/chat/completions 返回401，证明目前网络可达但不证明鉴权或模型成功。旧Key未保存，建议删除后另建专用Key。剩余2次，不重置计数；仅改探测诊断及密钥格式预检，保留零费用前提、不真实调用、不部署。
 
 ### 2026-12-13 · AI-05 GLM 隔离适配及离线验收 · GPT Chat
 - [#41@008317f](https://github.com/jisoonei/StudyFlow/pull/41) 相对 #39@649f5d0 新增5文件，含 assistant_glm/assistant_probe/assistant_probe_cases、test_assistant_glm、[本机操作说明](https://github.com/jisoonei/StudyFlow/blob/008317f/docs/AI05_GLM_PROBE.md)。官方价格/模型/协议本日核实，GLM-4.7-Flash 目前免费、FlashX 收费；免费政策可变、账户授权和上游零扣费保护未核。固定 TLS 主机/模型、禁重定向/工具/自动重试，3500字节输入代理（非精确 tokenizer）、800输出Token、usage/结构/基本泄密校验；真实传输尚未调用。12秒 socket timeout 非总时限，格式检查非语义审核。

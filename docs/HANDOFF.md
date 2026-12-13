@@ -19,7 +19,7 @@
 | F3-02 小程序骨架 | 基本验收通过并修复，已合并 / Trae | feature/backend@266abf6（merge 1eae416 ← 9fc05ba） | Taro 4.3.3 + React + TS；四 tab + 登录分流；公共组件；契约与资产复用 | tsc/weapp/h5 全通过；H5 实测分流选择区、密码登录自动进首页、失效 token 401 清会话回登录页；`.npmrc` 固化 legacy-peer-deps | 已合并；F3-03A 见新登记；未部署、未开云托管、未改网页 |
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
-| F3-03B | 待 Trae 认领，指令交用户转发 | feature/backend@d993f21；建议 feat/f3-03b-miniapp-focus | 仅 miniapp/；专注计时恢复、完成及记录、去重与账号隔离 | 复用现有契约，真机验收另记；不部署 |
+| F3-03B | 实现完成待验收 / Trae | feat/f3-03b-miniapp-focus@1d83115 ← feature/backend@d993f21 | 仅 miniapp/；独立专注、关联任务计时、暂停继续、后台/重开恢复、去重与账号隔离 | API 契约 16/16；typecheck/weapp/H5 构建通过；H5 端到端与窄屏审查通过；微信真机未测；不合并、不部署 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
@@ -98,6 +98,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · F3-03B 小程序专注计时与记账实现完成 · Trae
+- 认领自交接簿 1fb721d→908b1a0，基线 feature/backend@d993f21（含 F3-03A #36 与 #34 隔离修复），新建独立分支 [feat/f3-03b-miniapp-focus@1d83115](https://github.com/jisoonei/StudyFlow/tree/feat/f3-03b-miniapp-focus)，仅改 miniapp/，未碰后端、AI、网页端；不合并、不部署。契约核实无缺口（POST /sessions 重复 clientId 返回原记录 id、POST /tasks/{id}/complete 重复返回 400、GET /tasks 不传 status 含 done 可回查），未新增接口。
+- 实现：独立专注（自由/背诵/刷题/真题模拟）与关联任务计时（复用计划页 focusTaskKey）；暂停/继续；切后台墙钟补算 + 重开按账号恢复（owner 持久化、同账号互斥、checkpoint 保留进行中暂停快照）；倒计时封顶只记目标时长；短时确认（<60s 不记、60–300s 页面内弹窗、≥300s 直记；H5 下用页面内弹窗替代 Taro.showModal）；401 清会话并保留原账号时长待重试。
+- 去重与回查：独立记录重试复用固定 clientId（addSession 幂等）；关联任务完成传 actualSeconds，complete 失败（400/网络/迟到响应）先回查 listTasks + getSessions，任务 done 且有对应 taskId 事件即视为成功，避免重复记账；账号切换的迟到响应丢弃，时长留在原账号快照。
+- 验证：隔离临时 SQLite + FastAPI 跑 API 契约脚本 16/16——切号隔离（B 看不到 A 任务/会话、B 完成 A 任务 404）、无效 token 401、clientId 重试同 id 且无重复事件、重复 complete→400 无重复 study_event、complete 写事件且 actualMinutes 换算正确；typecheck 与 build:weapp、build:h5 均 exit 0（H5 仅 2 条体积告警）；浏览器 H5 端到端（登录 f3bG→专注 UI→自定义 1 分钟→倒计时到点自动结束→短时确认弹窗→记录成功）；窄屏 320/390 经 rpx 响应式审查（圆环 380rpx、弹窗 max-width 86%、chips flex-wrap）无横向溢出。微信真机未测（单列）：真机冷启动恢复、切号、后台回收、布局与震动待核。回退点 d993f21（弃用独立分支即可，业务基线未改）。
 
 ### 2026-12-13 · AI-04 网页接入及短期会话联合验收 · GPT Chat
 - 后端 [#39@649f5d0](https://github.com/jisoonei/StudyFlow/pull/39) 基于 AI-03@2e63e14，增量7文件；网页 [#40@35c7551](https://github.com/jisoonei/StudyFlow/pull/40) 基于正式 main@723e069，仅 StudyTipsPage、assistantClient、契约类型、标签样式4文件。两端契约后缀逐字一致；正式 main 和 feature/backend@d993f21 不变，不覆盖 PWA/计时修复，不改 miniapp。两 PR 仍草案，网页 Vercel 自动预览检查成功，未正式发布。

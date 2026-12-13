@@ -288,3 +288,12 @@ AI-03 再引入服务端会话和学习数据，当前拒绝客户端指定身�
 - 同账号同键 48 小时内重放不重复预占。成功返回同一标识，失败保持失败。按上海自然日每人 20 次、全站 200 次，每人每分钟 3 次，同来源每分钟 12 次，全站同时仅 1 次。每次按输入 4000、输出 800 的上限保守预留，失败不退。模拟阶段无实际模型用量。
 - 开发库先执行 Alembic upgrade head。默认关闭。仅 STUDYFLOW_SECRET 已配置至少 32 字节的独立随机值、AI_ENABLED=true、AI_PROVIDER=mock（默认）、AI_ALLOW_USER_IDS 为最多十个逗号分隔的正整数用户 ID 时可用。无真实供应商实现。仅持久化账号编号、不可逆摘要、随机请求号、时间、状态及预留量，不存正文。超过 48 小时的记录在后续请求时清理。
 - 关闭 AI_ENABLED 并重启隔离进程即可停用。仅对本次隔离库测试回退至 d4b8f1c7a2e9，会删除模拟额度记录。勿在生产库执行。
+
+## AI-03 · 学习数据只读上下文（隔离原型）
+
+沿用 AI-02 的 JWT、白名单、用途判断、限流、请求编号和错误码。请求新增可选 `contextMode: "none" | "plan" | "recap"`，默认 `none`；由用户明确选择/请求，未来 AI-04 UI 应告知读取范围，不能默认读取。仍拒绝客户端提供 userId、任意 ID 列表、历史、系统提示、工具、模型或 URL。普通问答不查询学习业务表。
+- `none` 保持原 200 响应完全兼容。
+- `plan` 返回附加 `context: { "mode":"plan", "pending":int, "tasks":[{"id":int,"title":str,"plannedMinutes":int,"collectionName":str|null}],"asOf":int }`；按计划分钟升序、ID 升序取最多5项当前用户待办，标题/集合名最多80字符；仅关联当前用户拥有的集合，描述不读取。只是确定性候选，非 AI 智能排序，不自动开始/完成。
+- `recap` 返回附加 `context: { "mode":"recap", "date":"YYYY-MM-DD", "windowStart":"YYYY-MM-DD", "todayMinutes":int, "weekMinutes":int,"completedToday":int,"pending":int,"subjects":[{"subjectId":int|null,"name":str|null,"minutes":int}],"otherMinutes":int,"asOf":int }`。北京时间今天及最近7自然日截至 asOf（毫秒，含该时刻）；仅当前用户未软删除 sessions 汇总，不叠加任务 actualMinutes。任务完成数按当前任务 status=done 且 completedAt 当日计，独立于时长；历史已删除/缺失/他人科目均归为 null，科目名最多80字符；近7天按分钟降序、科目ID升序取最多8组，otherMinutes 为未展示组之和。旧 /stats 未改；其运行时本地时区及未来记录处理与该严格窗口可能不同，后续需单独统一。
+- contextMode 非 none 纳入幂等指纹；同键不同模式或内容返回409。成功重放保留 requestId、无新增 Mock 调用或配额消耗；上下文为当前账号的实时只读快照（可能反映任务编辑/删除/时间变化，不保证原快照），不存正文、标题或上下文。失败仍失败；拒绝或超额不读取业务数据。
+- 响应 status=mock、aiGenerated=false；context 与文字均由服务端确定性生成，未发送模型、未执行动作。无新增表、迁移、长期记忆或对话历史；服务端短期多轮会话及真实模型仍待后续独立评审实施，不接受客户端拼接历史。不改变网页和小程序当前行为。

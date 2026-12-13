@@ -21,6 +21,7 @@ export type Context = {
   turns: number;
   draft?: TaskDraft;
   choices?: Preview[];
+  fromCreation?: boolean;
 };
 
 export function current(

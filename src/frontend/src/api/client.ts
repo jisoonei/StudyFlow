@@ -24,11 +24,12 @@ const API_BASE = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, ""
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
   const res = await fetch(`${API_BASE}/api${path}`, {
+    ...init,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
     },
-    ...init,
   });
   if (res.status === 401) {
     // 旧请求的 401 不得登出新登录账号
@@ -130,3 +131,16 @@ const httpApi: Api = {
 };
 
 export const api: Api = USE_MOCK ? mockApi : httpApi;
+
+// B3 never posts an idempotency key to a legacy endpoint.
+export type TaskReceipt = {taskId:number|null;status:"todo"|"done"|"deleted";replayed:boolean};
+const path="/v1/task-requests";
+const options=():RequestInit=>({cache:"no-store",signal:AbortSignal.timeout(8000),redirect:"error"});
+export const taskRequests={
+  supported:async()=>!USE_MOCK && (await request<{taskCreateIdempotencyV1:boolean}>(path+"/capability",options())).taskCreateIdempotencyV1===true,
+  lookup:(id:string)=>request<TaskReceipt>(path,{...options(),headers:{"X-Task-Request-Id":id}}),
+  create:(id:string,title:string,plannedMinutes:number)=>request<TaskReceipt>(path,{
+    ...options(),method:"POST",body:JSON.stringify({clientRequestId:id,title,plannedMinutes})
+  }),
+  todo:()=>request<Task[]>("/tasks?status=todo",options()),
+};

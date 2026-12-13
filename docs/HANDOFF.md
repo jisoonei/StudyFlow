@@ -26,7 +26,7 @@
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
 | AI-05 | GLM 隔离适配、离线验收通过；首次试验失败，脱敏诊断修复CI通过；第二次试验超时，第三次等待响应头超时；智谱初测结束，暂停接入，供应商试验暂停；V2.0 改为本地任务优先 / GPT Chat（L3） | feat/ai-05-glm@69096e4（#41），父 #39@649f5d0；网页 #40@35c7551 不变 | 固定免费模型、34合成场景、保守输入/输出/用量校验、本机手动3次初测；公共 chat 仍 Mock | 上一版本CI 49128478066 四项通过，SQLite138；当前CI 49129202665 success；3次预占全部保留；腾讯云TokenHub/百炼为待选方案；真实模型质量及实际账单待核；不合并、不部署、不充值 |
 | AI-ARCH-21 | GPT Work 方案已归档并回读 | [V2.1](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md) · [路线图 v1.6](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/ROADMAP.md#sf21) · [验收说明](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/ai-v21/README.md) | docs/ai-architecture-v2-1@f6cfc60，保留 V2.0 功能边界 | 仅设计，未开发、未合并、未部署 |
-| AI-05B | GPT Work 已认领 B1，B2/B3 待后续 / L2 | main@723e069 → feat/ai-05b1-local；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
+| AI-05B | GPT Work B1 隔离实现与回归完成，B2/B3 待认领 | main@723e069 → feat/ai-05b1-local@a15fb52（草案 #43）；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
 | AI-05C | 待B / L2 | 复用现有统计及学伴UI | 数据驱动动态陪伴、复盘与规则计划 | 4–6h；不调用模型、不改原视觉 |
 | AI-06A | 待B/C / L3 | 独立网页本地学伴集成 | 定向端到端验收及发布准备 | 4–6h；正式发布另授权，不夹带F3 |
 | AI-05D / AI-06B | 后置独立可选 / L3 | V2.0 §4 | 单一轻量模型，仅情绪支持、学习方法；限额/零费用、拒绝深度问答 | 6–10h估算，不阻塞网页或小程序；真实授权与质量另验 |
@@ -107,6 +107,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · AI-05B1 · GPT Work
+
+- [草案 #43](https://github.com/jisoonei/StudyFlow/pull/43) 基于 main@723e069，head a15fb52，9 文件远端树回读一致。仅网页与测试、[验收说明](https://github.com/jisoonei/StudyFlow/blob/a15fb52/docs/AI-05B1.md)。VITE_COMPANION_LOCAL=true 仅隔离构建显式开启，默认关闭，可撤回到原入口。未合并、未部署、未动 ECS、小程序、业务接口或外部模型。
+- 中文规则、有限追问、候选重查、真实待办与科目、北京近七日统计、原表单预填。文字不自动执行，原按钮和原确认流程保留。本机提醒不承诺跨端。80 个固定样本仅核对 B1 预期，未按 B2/B3 写入效果评分。20 条自拟输入编码前固定，首轮 19/20，修复“从现在开始专注两刻钟”后 20/20；仍需独立未见盲测。
+- 类型与两种构建通过。Chromium 模拟接口 320/390/1280px，隔离 FastAPI@10f34f1 + SQLite 320/1280px 通过，验证草稿纠正、取消及旧卡失效、复盘、科目、序号、待办/专注/提醒预填。测试账号预置后零业务写请求，任务及事件数不变，无模型调用；页面已有字体资源请求在测试中拦截。默认关闭 390px 原小结和鼓励回归通过。未测微信真机、独立盲测和后续执行链。
+- 下一步 AI-05B2 核对本机计时互斥、启动回执及提醒保存能力，B3 先评审任务去重契约。Trae 的 F3-03C 分工不变。
 
 ### 2026-12-13 · 学习搭子架构 V2.1 与路线图 v1.6 · GPT Work
 

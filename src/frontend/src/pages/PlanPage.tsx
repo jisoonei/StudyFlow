@@ -1,3 +1,5 @@
+import { api } from "../api/client";
+import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type RunningTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,17 +58,12 @@ import {
 } from "../hooks/useQueries";
 
 // ---- 任务计时器（模块级：按账号保留，切页不丢失，账号间互不可见） ----
-interface RunningTimer {
-  taskId: number;
-  accumulatedSec: number;
-  resumedAt: number | null; // null = 暂停中
-}
-const timerStores = new Map<string, RunningTimer>();
 // 同一账号只允许一个保存中的结束操作，避免重复提交与互相覆盖。
 const finishingTimers = new Set<string>();
 
 function timerFor(account: string | null): RunningTimer | null {
-  return timerStores.get(account ?? "") ?? null;
+  const saved = snapshot(account);
+  return saved?.kind === "task" ? saved.timer : null;
 }
 
 function currentTimer(): RunningTimer | null {
@@ -74,9 +71,9 @@ function currentTimer(): RunningTimer | null {
 }
 
 function saveTimerFor(account: string | null, timer: RunningTimer | null) {
-  const key = account ?? "";
-  if (timer) timerStores.set(key, timer);
-  else timerStores.delete(key);
+  storeTimer(account, timer ? { kind: "task", timer } : null);
+  // 写入后由快照本身持有互斥，释放同步启动时的临时占用。
+  releaseTimer("task", account);
 }
 
 function saveTimer(timer: RunningTimer | null) {
@@ -84,6 +81,10 @@ function saveTimer(timer: RunningTimer | null) {
 }
 
 export function startTaskTimer(taskId: number) {
+  return startExclusive(() => beginTask(taskId));
+}
+
+function beginTask(taskId: number) {
   if (currentTimer()) {
     toast.error("已有进行中的任务，请先结束它");
     return false;
@@ -101,7 +102,7 @@ const ALL_TASKS = "__all";
 
 export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
   const {username}=useAuth();
-  const { data: tasks, isLoading, isError, refetch } = useGetTasks("todo");
+  const { data: tasks, isFetchedAfterMount, isFetching, isLoading, isError, refetch } = useGetTasks("todo");
   const collectionsQuery = useGetCollections();
   const collections = collectionsQuery.data ?? [];
   const createTask = useCreateTask();
@@ -122,6 +123,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   >(null);
 
   const [timer, setTimer] = useState<RunningTimer | null>(() => currentTimer());
+  useEffect(() => watchTimer(() => setTimer(currentTimer())), []);
   const [, forceTick] = useState(0);
 
   // 新建/编辑任务表单
@@ -136,6 +138,15 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [collectionName, setCollectionName] = useState("");
 
+  // 仅在重新获取待办成功后释放已完成或已删除任务，不能用空缓存判断。
+  useEffect(() => {
+    if (!timer || !isFetchedAfterMount || isFetching || isError || !tasks) return;
+    if (!tasks.some(t => t.id === timer.taskId) && currentTimer()?.taskId === timer.taskId) {
+      saveTimer(null);
+      setTimer(null);
+    }
+  }, [timer, tasks, isFetchedAfterMount, isFetching, isError]);
+
   // 每秒刷新计时显示
   useEffect(() => {
     if (!timer || timer.resumedAt === null) return;
@@ -143,13 +154,13 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
     return () => clearInterval(iv);
   }, [timer]);
 
-  const startTimer = (taskId: number) => {
-    if (startTaskTimer(taskId)) setTimer(currentTimer());
+  const startTimer = async (taskId: number) => {
+    if (await startTaskTimer(taskId)) setTimer(currentTimer());
   };
 
   const pauseTimer = () => {
     const t = currentTimer();
-    if (!t || t.resumedAt === null) return;
+    if (!t || t.taskId !== timer?.taskId || t.resumedAt === null) return;
     saveTimer({
       taskId: t.taskId,
       accumulatedSec: elapsedOf(t.accumulatedSec, t.resumedAt),
@@ -160,7 +171,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
 
   const resumeTimer = () => {
     const t = currentTimer();
-    if (!t || t.resumedAt !== null) return;
+    if (!t || t.taskId !== timer?.taskId || t.resumedAt !== null) return;
     saveTimer({ ...t, resumedAt: Date.now() });
     setTimer(currentTimer());
   };
@@ -170,11 +181,13 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
     const ownerKey = owner ?? "";
     if (finishingTimers.has(ownerKey)) return;
     const t = currentTimer();
-    if (!t) return;
+    if (!t || t.taskId !== timer?.taskId) return;
     finishingTimers.add(ownerKey);
     const seconds = Math.max(1, elapsedOf(t.accumulatedSec, t.resumedAt));
-    saveTimer(null);
-    releaseTimer("task");
+    const clear = checkpoint(owner, {
+      kind: "task",
+      timer: { ...t, accumulatedSec: seconds, resumedAt: null },
+    });
     setTimer(null);
     // 只恢复到发起账号；先重新占用全局互斥，已有新计时时不覆盖、不双计时。
     const restore = () =>
@@ -193,6 +206,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
       );
     try {
       if (getActiveAccount() !== owner) {
+        clear();
         restore();
         return;
       }
@@ -204,6 +218,23 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
         toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
       }
     } catch {
+      // 请求可能已提交但响应丢失。只在本账号的任务状态和历史记录同时匹配时确认。
+      if (getActiveAccount() === owner) {
+        try {
+          const [all, sessions] = await Promise.all([api.getTasks(), api.getSessions()]);
+          if (all.some(item => item.id === t.taskId && item.status === "done") &&
+              sessions.some(item => item.taskId === t.taskId)) {
+            if (getActiveAccount() === owner) {
+              void refetch();
+              toast.success("已确认任务完成，学习记录已保存");
+            }
+            return;
+          }
+        } catch {
+          // 回查也失败，沿用原有的恢复路径。
+        }
+      }
+      clear();
       const restored = restore();
       if (getActiveAccount() === owner) {
         toast.error(
@@ -213,6 +244,7 @@ export default function PlanPage({onSchedule,reminderTask}:{onSchedule:(r:Remind
         );
       }
     } finally {
+      clear();
       finishingTimers.delete(ownerKey);
     }
   };

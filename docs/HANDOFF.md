@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| B1-ENV | GPT Work 进行中（L2） | main@69cdb36、feature/backend@de9af6f、collab/ledger@a15361f | docs/b1-main、docs/b1-backend、docs/b1-ledger；仅 AGENTS.md、协作入口与交接历史归档 | 独立文档 PR，不合并、不部署，保留移动端新记录 |
+| B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |
 | ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；合并前及合并后 CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |
 | F2-BETA-DEPLOY | 已闭环 / Trae | main@69cdb36；feature/backend@863a7df | 阿里云 ECS 香港 47.83.154.10：mysql:8 + FastAPI + nginx；`https://api.linnai.online`；正式站已切真实后端 | 冒烟 16/16；pytest 42 passed；生产域名注册/写入/刷新/隔离 4 项通过；测试账号按精确名单清理（15→0，删前备份）；异地备份：服务器每日 03:15 + Windows 计划任务 `StudyFlow-DailyBackup` 10:30（StartWhenAvailable 开机补跑，LastResult=0）；巡检 cron 07:45；证书余 89 天 | ECS-SEC-01 只读验收已通过，无需 apply |
@@ -89,6 +89,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-13 · B1-ENV · GPT Work 提交审阅
+- 后端 [#29](https://github.com/jisoonei/StudyFlow/pull/29) 481856b、前端 [#30](https://github.com/jisoonei/StudyFlow/pull/30) 036d84a 更新工程入口与分级授权。共享簿 [#31](https://github.com/jisoonei/StudyFlow/pull/31) 802baca 保存 56cf627 完整原件，原表 35 项保留 31 项，4 项转索引。保留 F2-MOBILE-01/02、AI-02 暂缓、F3-03A 和现有五节规则。
+- 备份校验与隔离演练通过，远端文件回读一致。均未合并、未部署，业务代码不变。若弃用直接关闭草稿。合并前如有新日志须保留，禁止以快照覆盖当前共享簿。
 
 ### 2026-12-13 · F2-MOBILE-01 修复候选交接 · GPT Chat
 - fix/mobile-overlay-compat@a3b996d，基线 main@69cdb36，两个提交仅改 src/frontend/src/components/ui/sonner.tsx 和 src/frontend/src/index.css；Toast 使用已有 A1 #FCFAFF/#49345F/#E6DAF5，普通 Dialog/AlertDialog 加不透明 fallback，排除 desk-receipt。仅静态核对，成就透明根因仍待实机确认；未跑构建、未预览、未合并、未发布。后续 Work/Trae 按认领协议补 PC/微信 H5 真机（任务完成 Toast、专注短时确认、成就、集合/普通确认弹窗，检查计算样式和层级）；仅证实问题才继续修。F2-MOBILE-02 独立执行，避免改到 AI/F3，用户确认后再决定发布。

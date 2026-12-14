@@ -88,6 +88,14 @@ function minutesOf(m: RegExpMatchArray) {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+// Names containing a correction, alternative or second clock time cannot
+// safely authorize a write. Keep these cases in the clarification flow.
+function needsClarification(title: string) {
+  return /算了|撤回|取消|作废|不用|不必|不需要|不要|不对|不能|不了|不想|不再|算啦|先别|换成|换到|改为|改到|改成|纠正|更正|还是|或|要么|好么|行么|么$|如何|怎样|可否|能否|是否|行吗|好吗|可以吗|[?？]|[0-9零一二两三四五六七八九十](?:点|时|:)|明天|后天|今天|每周|今晚|明早/.test(
+    title.replace(/\s+/g, ""),
+  );
+}
+
 function reminder(s: string, now: Date): Intent {
   const parts = s
     .replace(/^请|^帮我/, "")
@@ -100,6 +108,8 @@ function reminder(s: string, now: Date): Intent {
     return ask("请说清日期、时间和提醒内容，例如“明天下午三点提醒我背单词”。");
   const [, day, period, hour, separator, fraction, title] = parts;
   if (!day) return ask("你想在哪一天收到这条提醒？请带上日期和时间再说一次。");
+  if (needsClarification(title))
+    return ask("暂未设置提醒。请确认一个日期、时间和提醒内容。");
   let h = numberOf(hour);
   const minute = !fraction
     ? 0
@@ -163,7 +173,7 @@ function reminder(s: string, now: Date): Intent {
 }
 
 export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
-  const s = raw
+  let s = raw
     .replace(/[０-９，：！]/g, (ch) => ch.normalize("NFKC"))
     .trim()
     .replace(/[。!？?]+$/, "");
@@ -228,6 +238,24 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
   if (/^(?:请|帮我)?(?:暂停|先停一下)/.test(q)) return { kind: "pause" };
   if (/^(?:继续|恢复).*(?:计时|专注)/.test(q)) return { kind: "resume" };
   if (/^(?:请|帮我)?结束.*(?:专注|计时)/.test(q)) return { kind: "end" };
+  // Never join separated digits into a different duration in the action matcher.
+  if (
+    /[0-9零〇一二两三四五六七八九十百]\s+[0-9零〇一二两三四五六七八九十百]+(?:个)?(?:分钟?|小时|刻钟)/.test(
+      s,
+    )
+  )
+    return ask("时长里有分开的数字，请重新说明，例如 25 分钟。");
+  // Parse the same compound duration the action matcher sees. Preserve spaces
+  // inside task names and never concatenate two separated numeric tokens.
+  s = s
+    .replace(
+      /([0-9零〇一二两三四五六七八九十百半])\s+(?=(?:个半?|半)?小时|分钟?|刻钟)/g,
+      "$1",
+    )
+    .replace(
+      /小时\s+(?=(?:又)?[0-9零〇一二两三四五六七八九十百]+(?:分钟?|刻钟))/g,
+      "小时",
+    );
   const spans = [...s.matchAll(duration)];
   const minutes = spans.length ? minutesOf(spans[0]) : undefined;
   if (
@@ -295,6 +323,8 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
       .replace(/的?(?:待办|任务)$/, "")
       .replace(/^[, :]+|[, :]+$/g, "")
       .trim();
+    if (needsClarification(title))
+      return ask("暂未新建任务。请确认一项任务的名称和时长。");
     if (title.length > 255) return ask("任务名太长，请缩短后再试。");
     return { kind: "task", title, minutes, thenStart };
   }

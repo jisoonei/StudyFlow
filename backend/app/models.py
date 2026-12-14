@@ -6,7 +6,7 @@
   旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
 """
 
-from sqlalchemy import BigInteger, Boolean, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -141,3 +141,15 @@ class SummaryPreference(Base):
 
     user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+
+
+class TaskCreateReceipt(Base):
+    __tablename__ = "task_create_receipts"
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tasks.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[int] = mapped_column(BigInteger)

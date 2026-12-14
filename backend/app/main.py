@@ -13,10 +13,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, models, schemas
+from . import auth, models, schemas, task_requests
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
+app.include_router(task_requests.router)
 
 # 所有业务路由挂在 router 上，下面统一挂 /api/v1（旧 /api 兼容保留）
 router = APIRouter()

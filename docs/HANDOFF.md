@@ -31,6 +31,7 @@
 | AI-05B2 | GPT Work 隔离实现及回归完成 | feat/ai-05b1-local@a15fb52 → feat/ai-05b2-local@9f94474（草案 [#44](https://github.com/jisoonei/StudyFlow/pull/44)） | 既有待办与独立计时、暂停继续、提醒读回；B3 见上 | 双开关默认关，未合并未部署 |
 | AI-05B | GPT Work B1 隔离实现与回归完成，B2 见上，B3 见上 | main@723e069 → feat/ai-05b1-local@a15fb52（草案 #43）；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
 | AI-05C | GPT Work / 异常回归通过，待独立验收 | #50 → [#51](https://github.com/jisoonei/StudyFlow/pull/51)@bb3f50e | 只读安排、复盘、鼓励及换项恢复，详见该分支 docs/AI-05C.md | 默认关闭，草稿未合并未部署，沿用 AI-06A 现场前置条件 |
+| AI-QA-02 | GPT Work 已认领 | #51@bb3f50e → test/ai-readiness | AI-06A 盲测评分与发布回退核对、AI-05D 离线预算演算 | 仅工具、测试和文档，不启用模型、不部署 |
 | AI-06A | GPT Work / 隔离发布准备完成，待现场、真机和独立盲测 | 863a7df → feature/ai-06a-c3@18d0485；#49 → [#50](https://github.com/jisoonei/StudyFlow/pull/50)@343e700 | 仅供旧 c3 基线评估，独立于 #48，不合并两条迁移 | 未部署未合并，AI-05C 另排 |
 | AI-05D / AI-06B | 后置独立可选 / L3 | V2.0 §4 | 单一轻量模型，仅情绪支持、学习方法；限额/零费用、拒绝深度问答 | 6–10h估算，不阻塞网页或小程序；真实授权与质量另验 |
 | AI-07 | 待小程序核心验收 / L2 | 复用本地学伴契约 | 小程序自然语言入口 | 4–6h估算，不阻塞核心提审 |

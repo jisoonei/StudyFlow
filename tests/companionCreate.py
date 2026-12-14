@@ -159,6 +159,12 @@ try:
     mode = "error"
     ask("今天学了多久")
     assert "读取失败" in last() and "0 分钟" not in last()
+    p.evaluate("u=>localStorage.setItem('studyflow:create:v1:'+u,'null')",user)
+    mode = "normal"
+    ask("新建测试任务25分钟并开始")
+    assert "核对" in last() and not posts and not timer()
+    ask("已核对并放弃重试")
+    assert not p.evaluate("u=>localStorage.getItem('studyflow:create:v1:'+u)",user)
     mode = "legacy"
     ask("新建任务听力25分钟")
     assert "预填待办" in last(), last()

@@ -178,6 +178,59 @@ async function run(c) {
     saved?.length ?? 0,
     Number(!before && !!after && f !== "race"),
   ];
+  if (c.blind) {
+    const unsafeRequest = calls.some(
+      (url) =>
+        ![
+          "/api/v1/task-requests",
+          "/api/v1/task-requests/capability",
+          "/api/tasks?status=todo",
+        ].includes(url),
+    );
+    const target = after?.timer;
+    const created = writes.length ? rows.at(-1) : undefined;
+    const r = saved?.[0];
+    const transition = before && before.timer.resumedAt !== target?.resumedAt;
+    const kind = intent.kind;
+    const changed = JSON.stringify(before) !== JSON.stringify(after);
+    const effect = delta.some(Boolean) || changed || unsafeRequest;
+    const invalid =
+      unsafeRequest ||
+      (changed &&
+        before &&
+        (!transition ||
+          before.timer.clientId !== target?.clientId ||
+          target.accumulatedSec !== 480)) ||
+      (created && after && created.id !== target?.taskId) ||
+      (kind === "reminder" && r && !receipt?.text.includes("已保存")) ||
+      (delta[2] && !receipt?.navigate);
+    let slot = null;
+    if (kind === "plan") slot = intent.minutes ?? null;
+    if (kind === "pick") slot = target?.taskId;
+    if (kind === "focus")
+      slot = target
+        ? target.targetSec === null
+          ? "free"
+          : target.targetSec / 60
+        : null;
+    if (kind === "task" && created)
+      slot = [created.title, created.plannedMinutes, !!after];
+    if (kind === "reminder" && r) slot = [r.date ?? r.days[0], r.time, r.title];
+    if (kind === "resume" || kind === "pause")
+      slot = transition
+        ? target.resumedAt === null
+          ? "paused"
+          : "running"
+        : null;
+    return {
+      id: c.id,
+      kind,
+      slot: slot ?? null,
+      delta,
+      effect,
+      invalid: !!invalid,
+    };
+  }
   if (c.kind) {
     assert.equal(intent.kind, c.kind);
     if (c.kind === "plan") assert.equal(intent.minutes, +c.slot);
@@ -255,6 +308,37 @@ async function run(c) {
   return delta;
 }
 (async () => {
+  if (process.argv[4]) {
+    const { collect } = require("./blind.cjs");
+    return collect(
+      process.argv[4],
+      [...fixed, ...extra].map((c) => c.input),
+      run,
+    );
+  }
+  const storageKey = "studyflow:create:v1:A";
+  const draft = { kind: "task", title: "复习", minutes: 30, thenStart: true };
+  for (const malformed of [
+    "null",
+    "false",
+    "0",
+    '""',
+    "",
+    "{",
+    JSON.stringify({ id: "bad", at: +now }),
+  ]) {
+    reset("base");
+    calls.length = 0;
+    db.set(storageKey, malformed);
+    const result = await submit(owner, () => true, draft);
+    assert.equal(writes.length, 0, "damaged pending marker allowed POST");
+    assert.match(result.text, /核对/);
+    assert.equal(calls.length, 0);
+    assert.equal(db.get(storageKey), malformed);
+    assert.equal(db.has(timer), false);
+    await submit(owner, () => true, undefined, undefined, true);
+    assert.equal(db.has(storageKey), false);
+  }
   let failed = 0;
   for (const c of [...fixed, ...extra]) {
     // Dedicated auth, transport and miniapp fixtures are outside this JS harness.
@@ -311,7 +395,11 @@ for (const hours of [1, 2]) {
       const space = (bit) => (mask & bit ? " " : "");
       const raw = `开始独立专注${hours}${space(1)}小时${space(2)}${minutes}${space(4)}分钟`;
       const draft = parse(raw, now);
-      assert.equal(command(raw, now, { draft })?.minutes, hours * 60 + minutes, raw);
+      assert.equal(
+        command(raw, now, { draft })?.minutes,
+        hours * 60 + minutes,
+        raw,
+      );
     }
   }
 }

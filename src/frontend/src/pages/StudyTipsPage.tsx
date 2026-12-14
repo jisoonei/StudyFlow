@@ -1,3 +1,4 @@
+import { snapshot } from "../lib/timerRecovery";
 import { createEnabled, explicit, hasPending, submit } from "../lib/companion/create";
 import { useQueryClient } from "@tanstack/react-query";
 import { companionActionsEnabled as actionsEnabled } from "../lib/reminderWrite";
@@ -130,14 +131,15 @@ const keywordMap: Record<string, string> = {
 
 
 const localEnabled = import.meta.env.VITE_COMPANION_LOCAL === "true";
+const insightsEnabled = localEnabled && import.meta.env.VITE_COMPANION_INSIGHTS === "true";
 interface Message {
   retry?:Receipt["retry"];
   id:number;
   type:"user"|"ai";
   text:string;
-  recap?:{minutes:number;done:number;pending:number};
+  recap?:{minutes:number;done:number;pending:number;note?:string};
   draft?:Prefill;
-  tasks?:{rows:Preview[];total:number};
+  tasks?:{rows:Preview[];total:number;caption?:string};
   action?:{page:Page;label:string};
 }
 let msgId=0;
@@ -256,7 +258,8 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
         question="开始第1个";
       }
       const recovery=createEnabled && (retry || question==="核对上次创建" || question==="已核对并放弃重试");
-      const reply = recovery ? undefined : await resolve(question,now,previous,api,getActiveTimer());
+      const reply = recovery ? undefined : await resolve(question,now,previous,api,getActiveTimer(),
+        insightsEnabled ? {clock:Date.now,timer:()=>snapshot(owner)} : undefined);
       if (!valid()) return;
       const task=reply?.draft?.kind==="task" ? reply.draft : undefined;
       if (recovery || (createEnabled && task && explicit(question,task))) {
@@ -287,7 +290,8 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       if (editing && previous.turns >= 5) {
         return append({text:"草稿已到对话轮数上限，请重新告诉我完整的任务名和时长。"});
       }
-      context.current = {owner, at:editing ? previous.at : +now, turns:editing ? previous.turns+1 : 0,
+      const continuation = previous && (editing || reply.plan?.skipped.length);
+      context.current = {owner, at:continuation ? previous.at : +now, turns:continuation ? previous.turns+1 : 0, plan:reply.plan,
         draft:reply.pending, choices:reply.tasks?.rows};
       const page = reply.page;
       const label = page==="history" ? "查看学习记录" : page==="plan" ? "查看计划" : "进入专注";
@@ -412,7 +416,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                     <span className="sr-only">{msg.type==="ai"?"小水獭学伴":"我"}</span>
                     {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div>
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
-                      <p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
+                      <p>{msg.recap.note ?? (msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。")}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
                     </div>:<div className="sf-companion-bubble"><p>{msg.text}</p>
                       {msg.retry&&<button type="button" className="sf-companion-inline-link"
                         onClick={()=>{if(validCard(msg.id))void askLocal("重试上次创建",msg.retry);}}>
@@ -422,7 +426,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                         onClick={()=>{if(validCard(msg.id) && msg.draft) {latest.current=0;onPrefill(msg.draft);}}}>
                         {msg.draft.kind==="task"?"预填待办":msg.draft.kind==="focus"?"设置专注":"预填提醒"} <ArrowRight size={15}/>
                       </button>}
-                      {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">当前待办 · {msg.tasks.total} 项</div>
+                      {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">{msg.tasks.caption ?? "当前待办"} · {msg.tasks.total} 项</div>
                         {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.group && t.group+" · "}{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>void selectTask(msg,t)}>开始 <ArrowRight size={14}/></button></div>)}
                         <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加学习计划"} <ArrowRight size={15}/></button>
                       </div>}

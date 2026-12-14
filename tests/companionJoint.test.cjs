@@ -159,7 +159,8 @@ async function run(c) {
     getSessions: async () => [],
   };
   const intent = parse(input, now, ctx.draft);
-  const reply = await resolve(input, now, ctx, api, before?.kind ?? null);
+  const reply = await resolve(input, now, ctx, api, before?.kind ?? null,
+    process.env.VITE_COMPANION_INSIGHTS === "true" ? {clock: Date.now, timer: () => null} : undefined);
   const action = reply && command(input, now, reply);
   const draft = reply?.draft;
   const direct = draft?.kind === "task" && explicit(input, draft);

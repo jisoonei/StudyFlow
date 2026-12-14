@@ -153,6 +153,19 @@ def tasks():
 
 try:
     chat()
+    if os.getenv("VITE_COMPANION_INSIGHTS") == "true":
+        ask("我有45分钟，帮我安排一项")
+        assert "听数学课" in last() and "还剩 5 分钟" in last(), last()
+        ask("换一个")
+        assert "背单词" in last() and "听数学课" not in last(), last()
+        ask("60分钟安排两项")
+        assert "共 55 分钟，余下 5 分钟" in last(), last()
+        ask("看看今日进度")
+        assert "18" in last() and "截至北京时间" in last(), last()
+        ask("近七天科目分布")
+        assert "未绑定 18 分钟" in last(), last()
+        ask("我学不动了，鼓励我一下")
+        assert "先歇一会儿" in last() and not posts and not timer(), last()
     mode = "disconnect"
     ask("建读书任务30分钟并开始")
     assert "读取失败" in last() and not data("create") and not timer()

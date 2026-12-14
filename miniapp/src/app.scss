@@ -419,3 +419,17 @@ page {
   .study-column .sf-muted { font-size: 21rpx; }
   .study-bar { background: $brand-purple; width: 34rpx; border-radius: 10rpx 10rpx 0 0; margin: 12rpx auto; }
 }
+
+.sf-brand__logo { width: 164rpx; height: 164rpx; border-radius: 46rpx; }
+.sf-brand__name { font-size: 39rpx; color: #49345f; }
+.sf-page { background: #f7f5fb; color: #352b45; font-size: 28rpx; }
+.sf-page .sf-btn { color: #fff; font-size: 30rpx; }
+.sf-page .sf-btn--ghost { color: #6846bc; }
+.sf-page .sf-input { box-sizing:border-box; display:flex; align-items:center; }
+.sf-page .sf-input input { font-size: 28rpx; }
+.sf-page .sf-muted, .sf-page .sf-subtitle { color:#786c8b; }
+.sf-study .study-mascot { width:166rpx; height:158rpx; }
+.cal-nav {display:flex;align-items:center;gap:16rpx;font-size:26rpx}
+.cal-nav text,.cal-nav taro-text-core {color:#7856cf;font-size:42rpx;padding:0 10rpx}
+.cal-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10rpx;margin:20rpx 0;text-align:center;font-size:24rpx;line-height:60rpx;color:#8a7c9c}
+.cal-grid > * {border-radius:14rpx}

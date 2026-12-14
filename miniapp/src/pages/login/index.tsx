@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View, Text, Input, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
-import mascot from '../../assets/mascot.webp'
+import mascot from '../../assets/brand.png'
 import { AppButton, Card } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 
@@ -67,7 +67,7 @@ export default function LoginPage() {
     <View className="sf-page">
       <View className="sf-brand">
         <Image className="sf-brand__logo" src={mascot} mode="aspectFit" />
-        <Text className="sf-brand__name">StudyFlow</Text>
+        <Text className="sf-brand__name">萌爪伴学 StudyFlow</Text>
         <Text className="sf-brand__slogan">和你一起，慢慢变好</Text>
       </View>
 
@@ -76,7 +76,7 @@ export default function LoginPage() {
           <Text className="sf-title" style={{ fontSize: '32rpx' }}>
             是否已有网页账号？
           </Text>
-          <View className="sf-subtitle">已有账号请先去下方登录，登录后会自动绑定当前微信，不会新建账号。</View>
+          <View className="sf-subtitle">已有账号请先去下方登录，登录后会尝试绑定当前微信，不会新建账号。</View>
           <AppButton ghost onClick={() => setStep('idle')}>
             我有账号，去登录
           </AppButton>
@@ -100,7 +100,7 @@ export default function LoginPage() {
         <Text className="sf-title" style={{ fontSize: '32rpx' }}>
           已有账号登录
         </Text>
-        <View className="sf-subtitle">登录已有账号，并把当前微信绑定到它，避免出现两个账号</View>
+        <View className="sf-subtitle">用网页账号继续学习，登录后尝试绑定当前微信</View>
         <Input
           className="sf-input"
           placeholder="用户名"
@@ -120,7 +120,7 @@ export default function LoginPage() {
           登录并绑定微信
         </AppButton>
         <View className="sf-muted" style={{ marginTop: '16rpx' }}>
-          绑定只在微信尚未绑定其他账号时生效；已绑定的账号不会自动改绑。
+          已绑定其他账号的微信不会自动改绑。
         </View>
       </Card>
 

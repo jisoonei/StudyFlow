@@ -20,6 +20,7 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 复审通过、已集成 / Trae + GPT Chat | #42 → feature/backend@10f34f1（head 78119cf） | 仅 miniapp/ 5文件；原专注/恢复/记账契约不变 | PR CI 49136628018 四项success；复用Trae API16/16、320px与断网/丢响应15/15、weapp/H5/tsc；真机留F3-04/05；未部署 |
+| F3-AI-QA | GPT Work 已认领 | #48@ec95d8f → test/f3-ai-recovery，核对 #52/#57 | 临时库迁移恢复及本地规则回归 | 无生产、无模型、无合并 |
 | F3-04D | GPT Work / 本机体验包已交付，工具与真机待验 | #56@9e0068f → [#57](https://github.com/jisoonei/StudyFlow/pull/57)@74cb27a | 9 项 Node、320/390 H5 任务专注与回读、微信包静态检查通过 | 未开通、未合并、未部署 |
 | F3-04C | GPT Work / 离线验证完成，正式 SDK 与真机待验 | #55@ea5d5fa → [#56](https://github.com/jisoonei/StudyFlow/pull/56)@9e0068f | Taro 类型、8 项测试、模拟调用、开发包构建通过 | 仍有四项发布阻断，未开通、未合并、未部署 |
 | F3-04B | GPT Work / 单库应用层验证完成，真实通道待验 | #54@916b908 → [#55](https://github.com/jisoonei/StudyFlow/pull/55)@ea5d5fa | 绑定、双向读写、重试与切号通过，微信换码模拟 | 未开通、未合并、未部署 |

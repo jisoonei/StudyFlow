@@ -1,3 +1,4 @@
+import { Footprint } from '../../components/Footprint'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'
@@ -65,13 +66,19 @@ function History() {
             </View>
           ))}
         </View>
+        <View className="sf-row study-line">
+          <Text>科目分布</Text>
+          <Text className="sf-muted">近七天 · {data.days.filter(d=>d.minutes>0).length} 天有记录</Text>
+        </View>
         {data.subjects.map(([id, n]) => (
           <View className="sf-row study-line" key={String(id)}>
             <Text className="study-title">{subject(id)}</Text>
-            <Text>{n} 分钟</Text>
+            <View style={{width:'26%',marginRight:'8px',marginBottom:0}} className="study-track"><View style={{width: (100*n/data.seven)+'%'}} /></View>
+            <Text>{Math.round(n*100/data.seven)}% · {n} 分钟</Text>
           </View>
         ))}
       </Card>
+      <Footprint data={data} />
       <Card>
         <View className="sf-row">
           <Text>历史记录</Text>

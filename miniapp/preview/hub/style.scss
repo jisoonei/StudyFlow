@@ -1,0 +1,11 @@
+.sf-links{display:flex;background:white;border-radius:24rpx;box-shadow:0 8rpx 24rpx rgba(124,92,214,.08);margin-top:18rpx;padding:20rpx 4rpx;color:#49345f}
+.sf-links> *{width:20%;display:flex;align-items:center;flex-direction:column;gap:10rpx;font-size:24rpx}
+.sf-tile{background:#f3eefd;border-radius:24rpx;padding:12rpx;width:54rpx;height:54rpx}
+.nest{display:flex;align-items:flex-end;justify-content:space-between;margin-top:32rpx;padding:24rpx 20rpx 6rpx;background:linear-gradient(#ede7fd,#faf6ff);border-bottom:22rpx solid #d6b9aa;border-radius:34rpx;box-shadow:0 8rpx 0 #b4968a}
+.shelf{display:flex;align-items:flex-end;gap:5rpx}
+.volume{border-radius:10rpx 10rpx 2rpx 2rpx;width:58rpx;font-size:24rpx;text-align:center;padding-top:18rpx;color:#49345f;border-top:8rpx solid #fff9;border-bottom:9rpx solid #49345f22}
+.friend{width:225rpx;height:224rpx}
+.seal{width:72rpx;height:72rpx;transform:rotate(-12deg)}
+.chat-friend{display:block;width:260rpx;height:240rpx;margin:48rpx auto 15rpx}
+.greeting{text-align:center;font-size:36rpx;font-weight:600;margin-bottom:35rpx}
+.ask-chip{padding:17rpx 26rpx;background:white;color:#6a48bb;border-radius:50rpx;font-size:26rpx}

@@ -33,7 +33,11 @@ function seed(): State {
     ],
     events: [
       { id: 7, duration: 20, taskId: 6, title: '读一篇英语短文', timestamp: now },
-      { id: 8, duration: 25, subjectId: 1, timestamp: now - 86400000, notes: '复习传输层' }
+      { id: 8, duration: 25, subjectId: 1, timestamp: now - 86400000, notes: '复习传输层' },
+      { id: 9, duration: 42, subjectId: 2, timestamp: now - 2*86400000, notes: '英语阅读' },
+      { id: 10, duration: 15, subjectId: 1, timestamp: now - 3*86400000, notes: '整理错题' },
+      { id: 11, duration: 60, subjectId: 1, timestamp: now - 5*86400000, notes: '复习网络层' },
+      { id: 12, duration: 35, subjectId: 2, timestamp: now - 6*86400000, notes: '听力练习' }
     ]
   }
 }

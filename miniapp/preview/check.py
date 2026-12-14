@@ -11,8 +11,11 @@ from playwright.sync_api import sync_playwright
 root = Path(sys.argv[1]).resolve()
 wx = root / "weapp"
 manifest = json.loads((wx / "app.json").read_text())
-assert len(manifest["pages"]) == 8 and len(manifest["tabBar"]["list"]) == 4
+assert len(manifest["pages"]) == 9 and len(manifest["tabBar"]["list"]) == 4
 assert "本机体验" in manifest["window"]["navigationBarTitleText"]
+for tab in manifest["tabBar"]["list"]:
+    for key in ("iconPath", "selectedIconPath"):
+        assert (wx / tab[key]).read_bytes().startswith(b"\x89PNG")
 for page in manifest["pages"]:
     for ext in ("js", "json", "wxml"):
         assert (wx / f"{page}.{ext}").is_file()
@@ -50,6 +53,17 @@ def exercise(browser, origin, width):
         p.wait_for_timeout(350)
     p.goto(origin)
     see("还差 40 分钟")
+    click("学习小窝")
+    click("领取爪印 ›")
+    click("帮我挑一本书")
+    see("复习传输层")
+    p.go_back()
+    p.wait_for_timeout(500)
+    click("学习助手")
+    click("今日复盘")
+    see("今天已保存 20 分钟")
+    p.go_back()
+    p.wait_for_timeout(500)
     p.evaluate("localStorage.setItem('sf_token','sentinel')")
     click("计划")
     click("＋ 新建任务")
@@ -68,6 +82,7 @@ def exercise(browser, origin, width):
     p.reload()
     see("还差 33 分钟")
     click("统计与历史 ›")
+    see("学习足迹")
     see("读一篇英语短文")
     see("离线任务")
     p.go_back()
@@ -75,6 +90,12 @@ def exercise(browser, origin, width):
     click("我的")
     see("本机体验版")
     assert p.evaluate("localStorage.getItem('sf_token')") == "sentinel"
+    click("预览登录页")
+    see("仅预览")
+    assert p.locator('input[placeholder="密码"]').is_disabled()
+    click("微信一键登录")
+    click("模拟微信进入")
+    see("还差 33 分钟")
     assert not errors, errors
     print("PASS", width, "task, focus, 27 minutes, reload, history, profile, storage isolation")
     p.close()

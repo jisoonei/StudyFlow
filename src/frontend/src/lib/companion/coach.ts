@@ -322,6 +322,20 @@ async function arrange(api: Reader, plan: Plan): Promise<Reply> {
   };
 }
 
+function normalized(raw: string) {
+  return raw
+    .trim()
+    .replace(/[０-９]/g, (c) => c.normalize("NFKC"))
+    .replace(/[，。！!？?]$/, "");
+}
+
+export function isReplacement(raw: string) {
+  const q = normalized(raw);
+  return /^(?:换一(?:个|项)|换个推荐|跳过(?:第[一二三四五1-5][个项]|这项)|不想做第[一二三四五1-5][个项])$/.test(
+    q,
+  );
+}
+
 export async function coach(
   raw: string,
   cmd: Intent,
@@ -330,10 +344,7 @@ export async function coach(
   api: Reader,
   options: CoachOptions,
 ): Promise<Reply | undefined> {
-  const q = raw
-    .trim()
-    .replace(/[０-９]/g, (c) => c.normalize("NFKC"))
-    .replace(/[，。！!？?]$/, "");
+  const q = normalized(raw);
   if (cmd.kind === "encourage") {
     return {
       text: /累|学不动|没力气/.test(q)
@@ -343,11 +354,7 @@ export async function coach(
           : "不用一次做完。挑一件小事，给自己五分钟，之后再决定要不要继续。",
     };
   }
-  if (
-    /^(?:换一(?:个|项)|换个推荐|跳过(?:第[一二三四五1-5][个项]|这项)|不想做第[一二三四五1-5][个项])$/.test(
-      q,
-    )
-  ) {
+  if (isReplacement(raw)) {
     if (ctx && ctx.turns >= 5)
       return { text: "建议已到对话轮数上限，请重新告诉我时间和偏好。" };
     const plan = followup(q, ctx);

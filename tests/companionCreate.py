@@ -156,8 +156,25 @@ try:
     if os.getenv("VITE_COMPANION_INSIGHTS") == "true":
         ask("我有45分钟，帮我安排一项")
         assert "听数学课" in last() and "还剩 5 分钟" in last(), last()
+        mode = "disconnect"
+        ask("换一个")
+        assert "读取失败" in last() and not posts and not timer(), last()
+        keys = p.locator(".sf-companion-message").evaluate_all(
+            "nodes => nodes.map(n => n.dataset.ocid.split('.').pop())"
+        )
+        assert len(set(keys)) == len(keys), keys
+        mode = "normal"
         ask("换一个")
         assert "背单词" in last() and "听数学课" not in last(), last()
+        p.locator(".sf-companion-task-row button").first.click()
+        p.wait_for_timeout(150)
+        assert "过期" in last() and not timer(), last()
+        mode = "disconnect"
+        ask("换一个")
+        assert "读取失败" in last()
+        mode = "normal"
+        ask("开始第一个")
+        assert "没有有效" in last() and not timer(), last()
         ask("60分钟安排两项")
         assert "共 55 分钟，余下 5 分钟" in last(), last()
         ask("看看今日进度")
@@ -262,6 +279,13 @@ try:
         headers={"Authorization": "Bearer " + other},
         data={"name": "QB"},
     ).ok
+    if os.getenv("VITE_COMPANION_INSIGHTS") == "true":
+        ask("45分钟帮我安排学习，优先听数学课")
+        assert "听数学课" in last(), last()
+        mode = "disconnect"
+        ask("换一个")
+        assert "读取失败" in last()
+        mode = "normal"
     tab = p.context.new_page()
     tab.route("**/*", route)
     # Simulate another tab updating the shared token once. Do not seed
@@ -275,6 +299,11 @@ try:
     )
     p.wait_for_timeout(650)
     chat()
+    if os.getenv("VITE_COMPANION_INSIGHTS") == "true":
+        ask("换一个")
+        assert "没有可替换" in last() and "听数学课" not in p.locator("body").inner_text()
+        ask("看看今日进度")
+        assert "还没有已保存" in last(), last()
     ask("开始第二个")
     assert not timer() and "写提纲" not in p.locator("body").inner_text()
     mode = "unauthorized"

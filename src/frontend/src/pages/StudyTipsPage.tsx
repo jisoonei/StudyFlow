@@ -1,3 +1,4 @@
+import { isReplacement } from "../lib/companion/coach";
 import { snapshot } from "../lib/timerRecovery";
 import { createEnabled, explicit, hasPending, submit } from "../lib/companion/create";
 import { useQueryClient } from "@tanstack/react-query";
@@ -173,6 +174,8 @@ function CompanionAvatar({className}:{className:string}){
 type Props={onPrefill:(draft:Prefill)=>void;onNavigate:(page:Page)=>void;onStartTask:(id:number)=>void};
 export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   const context = useRef<Context | undefined>(undefined);
+  // Failed reads can only resume a replacement, never a click or a start command.
+  const retryPlan = useRef<Context | undefined>(undefined);
   const latest = useRef(0);
   const composing = useRef(false);
   const [messages,setMessages]=useState<Message[]>([]);
@@ -226,7 +229,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     if(list)followLatest.current=list.scrollHeight-list.scrollTop-list.clientHeight<72;
   };
   const append=(message:Omit<Message,"id"|"type">)=>{
-    setMessages(prev=>[...prev,{id:msgId++,type:"ai",...message}]);
+    setMessages(prev=>[...prev,{id:++msgId,type:"ai",...message}]);
   };
   function showReceipt(receipt:Receipt){
     if (receipt.navigate) {
@@ -246,7 +249,9 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     const id = ++request.current;
     const valid = () => id === request.current && owner === getActiveAccount() && token === getToken();
     const now = new Date();
-    const previous = current(context.current,owner,+now);
+    const replacing = insightsEnabled && isReplacement(question);
+    const previous = current(context.current ?? (replacing ? retryPlan.current : undefined),owner,+now);
+    retryPlan.current = undefined;
     context.current = undefined;
     latest.current = 0;
     locked.current = true;
@@ -300,6 +305,10 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       setMessages(prev=>[...prev,{id:messageId,type:"ai",text:reply.text,draft:reply.draft,
         tasks:reply.tasks, recap:reply.recap, action:page ? {page,label} : undefined}]);
     } catch {
+      if (valid() && replacing && previous?.plan && current(previous,owner,Date.now())) {
+        retryPlan.current = previous;
+        return append({text:"待办读取失败，未启动计时。网络恢复后，再说一次刚才的换项要求。"});
+      }
       if (valid()) append({text:"学习数据暂时读取失败，没有执行操作。请稍后再试。"});
     } finally {
       if (request.current===id) {locked.current=false;setBusy(false);}
@@ -344,7 +353,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     followLatest.current=true;
     setHint("");
     if (!fromShortcut) setInput("");
-    setMessages(prev=>[...prev,{id:msgId++,type:"user",text:question}]);
+    setMessages(prev=>[...prev,{id:++msgId,type:"user",text:question}]);
     if (localEnabled) return askLocal(question);
     const intent=getIntent(question);
     if(intent==="local"){append({text:getResponse(question)});return;}

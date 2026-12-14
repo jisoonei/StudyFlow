@@ -1,0 +1,57 @@
+// Run a copy of the checker against temporary bundles, never mutate dist.
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { spawnSync } = require('node:child_process')
+
+function fixture(t) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-pack-'))
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
+  const dist = path.join(tmp, 'dist')
+  const checker = path.join(tmp, 'tests', 'check-package.cjs')
+  fs.mkdirSync(path.dirname(checker))
+  fs.copyFileSync(path.join(__dirname, 'check-package.cjs'), checker)
+  const put = (name, body) => {
+    const file = path.join(dist, name)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, body)
+  }
+  const pages = ['index','plans','focus','profile','login','collections','subjects','history']
+    .map(n => 'pages/' + n + '/index')
+  for (const p of pages) for (const ext of ['js', 'json', 'wxml']) put(p + '.' + ext, '{}')
+  const app = { pages, tabBar: { list: pages.slice(0, 4).map(pagePath => ({ pagePath })) } }
+  put('app.json', JSON.stringify(app))
+  put('project.config.json', JSON.stringify({ appid: 'wx' + 'a'.repeat(16), setting: { urlCheck: true } }))
+  put('app.js', 'wx.cloud.callContainer({})')
+  function check(blocks) {
+    const r = spawnSync(process.execPath, [checker], { encoding: 'utf8' })
+    assert.equal(r.status, blocks.length ? 1 : 0, r.stderr)
+    const out = JSON.parse(r.stdout)
+    assert.deepEqual(out.blocks.sort(), blocks.sort())
+    assert.equal(out.release, 'requires_manual_verification')
+  }
+  return { put, app, check }
+}
+
+test('clean static result still requires manual verification', t => fixture(t).check([]))
+test('loopback in single quotes, IPv6, or JSON', t => {
+  const { put, check } = fixture(t)
+  for (const s of ["'http://127.0.0.2'", "'http://localhost'", "'http://[::1]:8000'"]) {
+    put('common.js', s)
+    check(['local_api_reference'])
+  }
+  put('common.js', '')
+  put('config.json', JSON.stringify({ base: 'http://localhost:8000' }))
+  check(['local_api_reference'])
+})
+test('environment file, extra page and JSON-only marker block the build', t => {
+  const { put, app, check } = fixture(t)
+  put('.env.production', '')
+  app.pages.push('pages/extra/index')
+  put('app.json', JSON.stringify(app))
+  put('app.js', '')
+  put('config.json', '{"callContainer":true}')
+  check(['review_packaged_files', 'pages_changed', 'no_callContainer_marker'])
+})

@@ -17,10 +17,10 @@ ROUTES = {
 }
 
 
-def dispatch(api, msg):
+def dispatch(api, msg, container=False):
     # Only this test's business operations. Never forward host or identity headers.
     method = msg["method"]
-    prefix = "https://fixture.invalid/api/"
+    prefix = "https://fixture.invalid/api/" + ("v1/" if container else "")
     url = msg["url"]
     path = url[len(prefix):]
     if not url.startswith(prefix) or not re.fullmatch(ROUTES[method], path):
@@ -33,7 +33,7 @@ def dispatch(api, msg):
     return {"statusCode": response.status_code, "data": response.json()}
 
 
-def exercise(api):
+def exercise(api, container):
     for target in ("https://other.invalid/api/tasks", "https://fixture.invalid/api/../tasks",
                    "https://fixture.invalid/api/tasks?status=todo&extra=1"):
         try:
@@ -46,12 +46,15 @@ def exercise(api):
     web = {"Authorization": "Bearer " + token}
     task = api.post("/api/v1/tasks", headers=web, json={"title": "网页任务", "plannedMinutes": 5})
     assert task.status_code == 201
-    with subprocess.Popen(["node", str(TESTS / "transport.cjs")], text=True,
+    args = ["node", str(TESTS / "transport.cjs")]
+    if container:
+        args.append("--container")
+    with subprocess.Popen(args, text=True,
                           encoding="utf8", stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
         try:
             print(json.dumps(cred), file=child.stdin, flush=True)
             for line in child.stdout:
-                reply = dispatch(api, json.loads(line))
+                reply = dispatch(api, json.loads(line), container)
                 print(json.dumps(reply), file=child.stdin, flush=True)
             assert child.wait(timeout=10) == 0
         finally:
@@ -64,6 +67,10 @@ def exercise(api):
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--container", action="store_true", help="simulate Taro cloud calls")
+    container = parser.parse_args().container
     if not __debug__:
         raise RuntimeError("assertions required")
     with tempfile.TemporaryDirectory() as tmp:
@@ -83,11 +90,12 @@ def main():
                  "conflict-a": "fixture-a", "login-b": "fixture-b"}
         try:
             with patch.object(wechat, "exchange_code_for_openid", side_effect=codes.pop), TestClient(app) as api:
-                exercise(api)
+                exercise(api, container)
                 assert not codes
         finally:
             engine.dispose()
-    print("PASS F3-04B shared API, binding, isolation, retries, stale 401, web readback (2 events / 5 min)")
+    print("PASS", "F3-04C simulated cloud" if container else "F3-04B direct",
+          "binding, isolation, retries, stale 401, web readback (2 events / 5 min)")
 
 
 if __name__ == "__main__":

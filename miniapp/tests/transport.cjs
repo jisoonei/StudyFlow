@@ -24,8 +24,29 @@ async function request({ url, method, data, header }) {
   }
   return response
 }
+function containerDouble() {
+  const probe = require('./load-typescript.cjs')('./container-probe.ts').probe
+  let initialized = false
+  return probe({
+    init(config) {
+      assert.equal(initialized, false)
+      assert.equal(config.env, 'offline-fixture')
+      initialized = true
+    },
+    async callContainer({ config, path, method, header, data, timeout }) {
+      assert(initialized)
+      assert.equal(config.env, 'offline-fixture')
+      assert.equal(header['X-WX-SERVICE'], 'offline-service')
+      assert.equal(header['Content-Type'], 'application/json')
+      assert.equal(timeout, 10000)
+      assert.match(path, /^\/api\/v1\/(?!v1\/)/)
+      const url = 'https://fixture.invalid' + path
+      return request({ url, method, data, header })
+    }
+  })
+}
 const taro = {
-  request,
+  request: process.argv.includes('--container') ? containerDouble() : request,
   getStorage: async ({ key }) => ({ data: storage.get(key) }),
   setStorage: async ({ key, data }) => storage.set(key, data),
   removeStorage: async ({ key }) => storage.delete(key)

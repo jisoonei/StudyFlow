@@ -18,6 +18,7 @@ const expected = [
 ].map((name) => 'pages/' + name + '/index')
 if (JSON.stringify(app.tabBar.list.map((x) => x.pagePath)) !== JSON.stringify(expected.slice(0, 4)))
   blocks.add('tabs_changed')
+if (JSON.stringify(app.pages) !== JSON.stringify(expected)) blocks.add('pages_changed')
 for (const page of expected) {
   if (
     !app.pages.includes(page) ||
@@ -41,12 +42,12 @@ function inspect(dir) {
       continue
     }
     bytes += fs.statSync(file).size
-    if (/\.(env|pem|key|map)$/i.test(f.name)) blocks.add('review_packaged_files')
-    if (!f.name.endsWith('.js')) continue
+    if (/(?:^|\.)env(?:\.|$)|\.(pem|key|map|p12|pfx)$/i.test(f.name)) blocks.add('review_packaged_files')
+    if (!/\.(js|json)$/i.test(f.name)) continue
     const js = fs.readFileSync(file, 'utf8')
-    if (/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?:[:/"]|$)/i.test(js))
+    if (/https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])(?=[:/?#"'\x60\s]|$)/i.test(js))
       blocks.add('local_api_reference')
-    if (js.includes('callContainer')) container = true
+    if (f.name.endsWith('.js') && js.includes('callContainer')) container = true
   }
 }
 inspect(root)

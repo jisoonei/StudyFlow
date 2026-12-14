@@ -109,14 +109,20 @@ function reserve(file, { owner, rid, sample, consentId, request }, now) {
 
 // Uncertain outcomes keep both the token hold and the account lock.
 // Only simulated authoritative reconciliation can clear the lock.
-function finish(file, { owner, rid, sample }, outcome) {
+function finish(file, { owner, rid, sample }, outcome, pendingOnly = false) {
   const db = open(file);
   try {
     const closed = outcome === "confirmed";
     const result = db
       .prepare(`UPDATE receipts SET state=?
       WHERE owner=? AND rid=? AND sample=? AND (state='pending' OR (state='unknown' AND ?=1))`)
-      .run(closed ? "closed" : "unknown", owner, rid, sample, Number(closed));
+      .run(
+        closed ? "closed" : "unknown",
+        owner,
+        rid,
+        sample,
+        Number(closed && !pendingOnly),
+      );
     return local(result.changes === 1 ? "recorded" : "ignored");
   } finally {
     db.close();

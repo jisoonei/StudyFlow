@@ -20,7 +20,7 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 复审通过、已集成 / Trae + GPT Chat | #42 → feature/backend@10f34f1（head 78119cf） | 仅 miniapp/ 5文件；原专注/恢复/记账契约不变 | PR CI 49136628018 四项success；复用Trae API16/16、320px与断网/丢响应15/15、weapp/H5/tsc；真机留F3-04/05；未部署 |
-| F3-04B | GPT Work 已认领 | #54@916b908 → test/f3-04b-transport | 仅隔离连接验证与接入方案，不改生产 | 不开通、不部署、不合并 |
+| F3-04B | GPT Work / 单库应用层验证完成，真实通道待验 | #54@916b908 → [#55](https://github.com/jisoonei/StudyFlow/pull/55)@ea5d5fa | 绑定、双向读写、重试与切号通过，微信换码模拟 | 未开通、未合并、未部署 |
 | F3-04 | GPT Work / 隔离双端联测完成，正式接入与真机待验 | #53@c5c0fc8 + main@723e069 → [#54](https://github.com/jisoonei/StudyFlow/pull/54)@916b908 | H5/网页双向任务、事件及重试，微信身份模拟 14 项通过 | 本地开发包阻断发布，未开通资源、未合并未部署 |
 | F3-03C | GPT Work / H5、四项 CI 通过，待微信真机 | feature/backend@10f34f1 → [#53](https://github.com/jisoonei/StudyFlow/pull/53)@c5c0fc8 | 仅 miniapp/；首页、统计历史、资料和目标 | 未合并未部署，Trae 勿重复认领 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
@@ -113,6 +113,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · F3-04B 单库契约
+- #54@916b908 → test/f3-04b-transport@ea5d5fa，草稿 #55，远端回读一致。仅 miniapp/tests/transport.py、transport.cjs 和 miniapp/F3-04B.md。无需小程序或云服务直连数据库，两端共用现有 API，生产行为不变。
+- 临时 SQLite + 真实 FastAPI 和客户端，模拟 Taro 与微信换码。网页令牌回读 120 秒任务与丢响应重试的 3 分钟独立记录，共 2 条 5 分钟。切号、401、404、409 通过，后端身份套件 14 项通过。
+- F3-04/05 仍需核实主体、备案、隐私、地域、调用许可、出流量及预算、迁移与恢复，再做真实 SDK 与真机验证。应用层通过不代表云通道可用。未开通、未合并、未部署，撤回草稿可回到 916b908，AI-02 不变。
 
 ### 2026-12-14 · GPT Work · F3-04 双端隔离验收
 - [#54 记录与复现](https://github.com/jisoonei/StudyFlow/blob/916b908/miniapp/F3-04.md) 已回读，4 个文件仅测试与文档，可回到 #53。网页 main@723e069 + H5 320/390 + 临时 FastAPI/SQLite。任务双向创建完成 6+7 分钟，网页独立 30、改 20、删除，H5 读回累计 43→33→13。H5 离线后恢复手动重试，网页及 H5 都模拟已提交后丢响应，原 clientId 重试各仅一条。双端通过切页或刷新读回。小程序历史只读，反向修正删除未测，未改变功能。

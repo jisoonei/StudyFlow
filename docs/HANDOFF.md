@@ -23,6 +23,7 @@
 | AI-05D-REPLY | GPT Work / 离线回复演练通过 | #59@0c5be0c → [#60](https://github.com/jisoonei/StudyFlow/pull/60)@5846b8b | 9 项双时区、额度回归与联合脚本通过 | 不含真实自由文本评测，无外发未部署 |
 | AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
+| F3-04E | GPT Work 已认领 | #57@74cb27a → feat/f3-04e-preview | 水獭、图标、登录与本地体验补齐 | 不接云、不发布 |
 | F3-04D | GPT Work / 本机体验包已交付，工具与真机待验 | #56@9e0068f → [#57](https://github.com/jisoonei/StudyFlow/pull/57)@74cb27a | 9 项 Node、320/390 H5 任务专注与回读、微信包静态检查通过 | 未开通、未合并、未部署 |
 | F3-04C | GPT Work / 离线验证完成，正式 SDK 与真机待验 | #55@ea5d5fa → [#56](https://github.com/jisoonei/StudyFlow/pull/56)@9e0068f | Taro 类型、8 项测试、模拟调用、开发包构建通过 | 仍有四项发布阻断，未开通、未合并、未部署 |
 | F3-04B | GPT Work / 单库应用层验证完成，真实通道待验 | #54@916b908 → [#55](https://github.com/jisoonei/StudyFlow/pull/55)@ea5d5fa | 绑定、双向读写、重试与切号通过，微信换码模拟 | 未开通、未合并、未部署 |

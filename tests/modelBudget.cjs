@@ -3,7 +3,9 @@
 const local = (reason) => ({ route: "local", capacity: 0, reason });
 const units = (n) => Number.isSafeInteger(n) && n >= 0;
 const inputMax = 1500,
-  outputMax = 300;
+  outputMax = 300,
+  dayMax = 5,
+  minuteMax = 3;
 function estimate(request, budget, now = Date.now()) {
   if (
     !["personalMethod", "studySupport"].includes(request?.intent) ||
@@ -63,9 +65,9 @@ function estimate(request, budget, now = Date.now()) {
     );
   else return local("unknown-pool");
   const capacity = Math.min(
-    5,
+    dayMax,
     accountDay,
-    3,
+    minuteMax,
     accountMinute,
     siteDay,
     allowance,
@@ -77,4 +79,4 @@ function estimate(request, budget, now = Date.now()) {
     reason: capacity ? "simulation-only" : "exhausted",
   };
 }
-module.exports = { estimate };
+module.exports = { estimate, inputMax, outputMax, dayMax, minuteMax };

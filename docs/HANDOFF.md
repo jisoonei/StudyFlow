@@ -23,7 +23,7 @@
 | AI-05D-REPLY | GPT Work / 离线回复演练通过 | #59@0c5be0c → [#60](https://github.com/jisoonei/StudyFlow/pull/60)@5846b8b | 9 项双时区、额度回归与联合脚本通过 | 不含真实自由文本评测，无外发未部署 |
 | AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
-| F3-04F | GPT Work 已认领 | #61@3463ff1 + main@723e069 → feat/f3-04f-web-continuity | 网站同源书桌、全屏登录、常驻搭子与移动布局 | 不部署、不接广告和模型 |
+| F3-04F | GPT Work 候选完成，待微信真机 | #61@3463ff1 → Draft #62@a0dae8a | 同源书桌、全屏登录、五栏搭子与移动布局 | 未合并未部署 |
 | F3-04E | GPT Work / 水獭体验包已构建，待用户及真机验收 | #57@74cb27a → [#61](https://github.com/jisoonei/StudyFlow/pull/61)@3463ff1 | 标准源码水獭、图标、月历；仅体验包有本机扩展 | 未合并未部署 |
 | F3-04D | GPT Work / 本机体验包已交付，工具与真机待验 | #56@9e0068f → [#57](https://github.com/jisoonei/StudyFlow/pull/57)@74cb27a | 9 项 Node、320/390 H5 任务专注与回读、微信包静态检查通过 | 未开通、未合并、未部署 |
 | F3-04C | GPT Work / 离线验证完成，正式 SDK 与真机待验 | #55@ea5d5fa → [#56](https://github.com/jisoonei/StudyFlow/pull/56)@9e0068f | Taro 类型、8 项测试、模拟调用、开发包构建通过 | 仍有四项发布阻断，未开通、未合并、未部署 |
@@ -120,6 +120,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · F3-04F 小程序与网页一致性
+- feat/f3-04f-web-continuity@a0dae8a（#62，回退 #61@3463ff1），按 main@723e069 移植水獭素材、七日分册与回访小票，重排首页、计划、专注、我的和登录。底栏中央学习搭子仅本地规则，未接模型、广告、手机号验证。
+- 类型检查、weapp、离线 H5、Node 10/10 通过。320/390 浏览器验证小票签收、复盘、计时回写、存储隔离与模拟登录。StudyFlow-Mobile-F.zip 仅离线体验，前台提醒和倒数日只在体验包。无正式发布。
+- 微信真机布局、软键盘、真实微信授权和绑定未验，正式包检查仍有 AppID、域名校验、本地 API 地址、callContainer 路径四项待确认。
 
 ### 2026-12-14 · GPT Work · F3-04E 小程序体验补充
 - #57 → feat/f3-04e-preview@3463ff1，草稿 #61 已回读。按用户截图修正猫咪、纯文字底栏、不可见登录及缺失入口。标准候选保留真实登录路径，换水獭、补图标和月历。体验包使用本机小窝、助手、前台提醒、倒数日与模拟登录。回退 #57。

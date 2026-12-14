@@ -1,0 +1,118 @@
+// Included only in a temporary copy of the preview project.
+import Taro from '@tarojs/taro'
+import type { Task, TaskCollection, Session, Subject, UserProfile, Goal, TaskInput, TaskPatch } from './types'
+
+export class ApiError extends Error {
+  stale = false
+  constructor(public status: number, message: string) { super(message) }
+}
+
+interface State {
+  next: number
+  profile: UserProfile
+  goal: Goal
+  tasks: Task[]
+  subjects: Subject[]
+  collections: TaskCollection[]
+  events: (Session & { clientId?: string })[]
+}
+const key = 'sf_preview_v1_data'
+function seed(): State {
+  const now = Date.now()
+  return {
+    next: 100,
+    profile: { name: '小爪', signature: '每天进步一点点' },
+    goal: { dailyMinutes: 60 },
+    subjects: [{ id: 1, name: '计算机网络', color: '#A78BDC' }, { id: 2, name: '英语', color: '#F58FA6' }],
+    collections: [{ id: 3, name: '期末复习', createdAt: now }],
+    tasks: [
+      { id: 4, title: '画一张网络分层图', status: 'todo', plannedMinutes: 15, collectionId: 3, createdAt: now },
+      { id: 5, title: '复习十个单词', status: 'todo', plannedMinutes: 10, createdAt: now },
+      { id: 6, title: '读一篇英语短文', status: 'done', plannedMinutes: 20, actualMinutes: 20,
+        createdAt: now - 1200000, completedAt: now }
+    ],
+    events: [
+      { id: 7, duration: 20, taskId: 6, title: '读一篇英语短文', timestamp: now },
+      { id: 8, duration: 25, subjectId: 1, timestamp: now - 86400000, notes: '复习传输层' }
+    ]
+  }
+}
+
+// One synchronous read/modify/write per action. A failed save must not advance the in-memory state.
+function access<T>(fn: (s: State) => T, write = false): T {
+  const raw = Taro.getStorageSync(key)
+  const state: State = raw ? JSON.parse(raw) : seed()
+  const result = fn(state)
+  if (write || !raw) Taro.setStorageSync(key, JSON.stringify(state))
+  return result
+}
+function item<T extends { id: number }>(rows: T[], id: number) {
+  const value = rows.find(x => x.id === id)
+  if (!value) throw new ApiError(404, '记录不存在')
+  return value
+}
+function pending(s: State, id: number) {
+  const task = item(s.tasks, id)
+  if (task.status === 'done') throw new ApiError(400, '任务已完成')
+  return task
+}
+export const api = {
+  getProfile: async () => access(s => s.profile),
+  getGoal: async () => access(s => s.goal),
+  updateProfile: async (data: UserProfile, _token: string) => access(s => s.profile = data, true),
+  updateGoal: async (dailyMinutes: number, _token: string) => access(s => s.goal = { dailyMinutes }, true),
+  listSubjects: async () => access(s => s.subjects),
+  createSubject: async (name: string, color: string) => access(s => {
+    const id = s.next++
+    s.subjects.push({ id, name, color })
+    return id
+  }, true),
+  deleteSubject: async (id: number) => access(s => {
+    s.subjects = s.subjects.filter(x => x.id !== id)
+    for (const e of s.events) if (e.subjectId === id) e.subjectId = null
+  }, true),
+  listCollections: async () => access(s => s.collections),
+  createCollection: async (name: string) => access(s => {
+    const id = s.next++
+    s.collections.push({ id, name, createdAt: Date.now() })
+    return id
+  }, true),
+  renameCollection: async (id: number, name: string) => access(s =>
+    Object.assign(item(s.collections, id), { name }), true),
+  deleteCollection: async (id: number) => access(s => {
+    s.collections = s.collections.filter(x => x.id !== id)
+    for (const t of s.tasks) if (t.collectionId === id) t.collectionId = null
+  }, true),
+  listTasks: async (q: { status?: Task['status']; collectionId?: number } = {}) =>
+    access(s => s.tasks.filter(t => (!q.status || q.status === t.status) &&
+      (q.collectionId === undefined || q.collectionId === t.collectionId))),
+  createTask: async (data: TaskInput) => access(s => {
+    const id = s.next++
+    s.tasks.unshift({ ...data, id, status: 'todo', createdAt: Date.now() })
+    return id
+  }, true),
+  updateTask: async (id: number, patch: TaskPatch) => access(s => Object.assign(pending(s, id), patch), true),
+  deleteTask: async (id: number) => access(s => {
+    pending(s, id)
+    s.tasks = s.tasks.filter(x => x.id !== id)
+  }, true),
+  completeTask: async (id: number, seconds: number) => access(s => {
+    const t = pending(s, id)
+    const whole = Math.floor(seconds / 60)
+    const duration = Math.max(1, seconds % 60 === 30 ? whole + whole % 2 : Math.round(seconds / 60))
+    t.status = 'done'
+    t.completedAt = Date.now()
+    t.actualMinutes = duration
+    s.events.unshift({ id: s.next++, taskId: id, duration, timestamp: t.completedAt, title: t.title })
+    return t
+  }, true),
+  addSession: async (subjectId: number | null, duration: number, notes: string | null, clientId: string) =>
+    access(s => {
+      const prior = s.events.find(e => e.clientId === clientId)
+      if (prior) return prior.id
+      const id = s.next++
+      s.events.unshift({ id, subjectId, duration, notes, clientId, timestamp: Date.now() })
+      return id
+    }, true),
+  getSessions: async () => access(s => s.events)
+}

@@ -20,7 +20,7 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 复审通过、已集成 / Trae + GPT Chat | #42 → feature/backend@10f34f1（head 78119cf） | 仅 miniapp/ 5文件；原专注/恢复/记账契约不变 | PR CI 49136628018 四项success；复用Trae API16/16、320px与断网/丢响应15/15、weapp/H5/tsc；真机留F3-04/05；未部署 |
-| F3-04 | GPT Work 已认领 | #53@c5c0fc8 + main@723e069 → test/f3-04-joint | 隔离双端联测、平台与发布核对，限定小程序测试与文档 | 不开通云服务、不部署、不合并 |
+| F3-04 | GPT Work / 隔离双端联测完成，正式接入与真机待验 | #53@c5c0fc8 + main@723e069 → [#54](https://github.com/jisoonei/StudyFlow/pull/54)@916b908 | H5/网页双向任务、事件及重试，微信身份模拟 14 项通过 | 本地开发包阻断发布，未开通资源、未合并未部署 |
 | F3-03C | GPT Work / H5、四项 CI 通过，待微信真机 | feature/backend@10f34f1 → [#53](https://github.com/jisoonei/StudyFlow/pull/53)@c5c0fc8 | 仅 miniapp/；首页、统计历史、资料和目标 | 未合并未部署，Trae 勿重复认领 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
@@ -112,6 +112,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · F3-04 双端隔离验收
+- [#54 记录与复现](https://github.com/jisoonei/StudyFlow/blob/916b908/miniapp/F3-04.md) 已回读，4 个文件仅测试与文档，可回到 #53。网页 main@723e069 + H5 320/390 + 临时 FastAPI/SQLite。任务双向创建完成 6+7 分钟，网页独立 30、改 20、删除，H5 读回累计 43→33→13。H5 离线后恢复手动重试，网页及 H5 都模拟已提交后丢响应，原 clientId 重试各仅一条。双端通过切页或刷新读回。小程序历史只读，反向修正删除未测，未改变功能。
+- 微信身份 14 项模拟通过。开发包 8 页 4 tab，游客 AppID、域名校验关闭、本机地址、无 callContainer，检查按预期阻断。保留路线 B，须先核实主体、备案、隐私、成本、可信入口与共用数据库方案；未开资源、未真机、未发布。ECS 基线、备份恢复及网页回退点仍待现场核验。
 
 ### 2026-12-14 · GPT Work · F3-03C 及现场只读预检
 - 用户指定接手 Trae 两项工作。小程序 [#53](https://github.com/jisoonei/StudyFlow/pull/53) 10f34f1 → c5c0fc8，13 个文件仅 miniapp/，已回读。首页、统计与历史、个人资料和目标。北京时间按事件汇总，本周从周一起，另列近七天。保持原四个 tab。回退用 10f34f1 小程序构建，不修改数据。

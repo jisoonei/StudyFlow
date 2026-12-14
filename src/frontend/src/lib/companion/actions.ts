@@ -60,6 +60,8 @@ export function command(
   )
     return { kind: "resume" };
   if (intent.kind === "focus" && reply.draft?.kind === "focus") {
+    const compact = parse(q, now);
+    if (compact.kind !== "focus" || compact.minutes !== intent.minutes) return;
     const countdown = new RegExp(
       "^(?:帮我)?(?:开始|启动)?(?:(?:独立)?(?:专注|计时|倒计时)(?:" +
         duration +

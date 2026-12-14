@@ -49,7 +49,11 @@ for path, data in [
         data=data,
     )
     assert result.ok, (path, result.status)
-p.add_init_script("localStorage.studyneko_token='" + tok + "';")
+p.add_init_script(
+    "if(!sessionStorage.seeded){localStorage.studyneko_token='"
+    + tok
+    + "';sessionStorage.seeded=1}"
+)
 posts = []
 errors = []
 external = []
@@ -67,6 +71,12 @@ def route(r):
     if req.method != "GET":
         posts.append(req.method)
     endpoint = req.url.split("/api/")[-1].split("?")[0]
+    if mode == "disconnect" and endpoint == "tasks":
+        return r.abort()
+    if mode == "error" and endpoint == "sessions":
+        return r.fulfill(status=503, body="{}")
+    if mode == "unauthorized" and endpoint == "tasks":
+        return r.fulfill(status=401, body="{}")
     if mode == "legacy" and endpoint.endswith("capability"):
         return r.fulfill(status=404, body="{}")
     if endpoint == "v1/task-requests":
@@ -143,6 +153,12 @@ def tasks():
 
 try:
     chat()
+    mode = "disconnect"
+    ask("建读书任务30分钟并开始")
+    assert "读取失败" in last() and not data("create") and not timer()
+    mode = "error"
+    ask("今天学了多久")
+    assert "读取失败" in last() and "0 分钟" not in last()
     mode = "legacy"
     ask("新建任务听力25分钟")
     assert "预填待办" in last(), last()
@@ -154,7 +170,14 @@ try:
         "新建任务作文25分钟然后提醒我",
     ]:
         ask(q)
-    assert not posts, posts
+    for q in [
+        "明天下午三点提醒我背单词算了",
+        "明天早上八点提醒我上课换成九点",
+        "新建任务背单词或跑步20分钟",
+        "开始专注2 5分钟",
+    ]:
+        ask(q)
+    assert not posts and not timer() and not data("reminders"), posts
     ask("新建待办，整理笔记，三十分钟")
     assert len(tasks()) == 3 and not timer(), last()
     mode = "lost"
@@ -201,6 +224,44 @@ try:
     ask("新建练字任务20分钟并开始")
     assert len(tasks()) == 8 and len(posts) == 7 and not errors, (posts, errors)
     assert len(p.request.get(root + "sessions", headers=headers).json()) == 1
+    clear_timer()
+    ask("开始独立专注1 小时 15分钟")
+    assert timer()["timer"]["targetSec"] == 4500
+    clear_timer()
+    chat()
+    ask("列出待办")
+    assert "写提纲" in last()
+    other = p.request.post(
+        root + "auth/register",
+        data={
+            "username": "qb" + secrets.token_hex(3),
+            "password": secrets.token_hex(5) + "F1",
+        },
+    ).json()["token"]
+    assert p.request.put(
+        root + "profile",
+        headers={"Authorization": "Bearer " + other},
+        data={"name": "QB"},
+    ).ok
+    tab = p.context.new_page()
+    tab.route("**/*", route)
+    # Simulate another tab updating the shared token once. Do not seed
+    # the new token on reload, which would silently sign in again after 401.
+    tab.goto(url + "env.json")
+    with p.expect_event("load"):
+        tab.evaluate("value=>localStorage.setItem('studyneko_token',value)", other)
+    tab.close()
+    p.wait_for_function(
+        "value=>localStorage.getItem('studyneko_token')===value", arg=other
+    )
+    p.wait_for_timeout(650)
+    chat()
+    ask("开始第二个")
+    assert not timer() and "写提纲" not in p.locator("body").inner_text()
+    mode = "unauthorized"
+    ask("列出待办")
+    assert not p.evaluate("localStorage.getItem('studyneko_token')") and not timer()
+    assert len(posts) == 7 and not errors, (posts, errors)
     print("PASS B3", w)
 finally:
     b.close()

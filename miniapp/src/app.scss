@@ -400,3 +400,22 @@ page {
   }
 }
 
+
+.sf-study {
+  word-break: break-all;
+
+  .study-mascot { width: 128rpx; height: 128rpx; flex-shrink: 0; }
+  .study-link { color: $brand-purple; font-size: 26rpx; padding: 12rpx 0; flex-shrink: 0; }
+  .study-amount { font-size: 68rpx; font-weight: 600; color: $brand-purple; margin: 8rpx 0 16rpx; }
+  .study-amount text { font-size: 26rpx; }
+  .study-track {
+    height: 14rpx; border-radius: 8rpx; background: $brand-purple-soft; margin-bottom: 12rpx;
+    > view { height: 100%; background: $brand-purple; border-radius: inherit; }
+  }
+  .study-line { margin-top: 20rpx; padding-top: 20rpx; border-top: 2rpx solid $bg-page; font-size: 26rpx; }
+  .study-title { flex: 1; min-width: 0; padding-right: 20rpx; line-height: 1.65; }
+  .study-chart { display: flex; align-items: flex-end; margin-top: 28rpx; }
+  .study-column { flex: 1; min-width: 0; text-align: center; font-size: 22rpx; }
+  .study-column .sf-muted { font-size: 21rpx; }
+  .study-bar { background: $brand-purple; width: 34rpx; border-radius: 10rpx 10rpx 0 0; margin: 12rpx auto; }
+}

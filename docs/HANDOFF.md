@@ -20,7 +20,7 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 复审通过、已集成 / Trae + GPT Chat | #42 → feature/backend@10f34f1（head 78119cf） | 仅 miniapp/ 5文件；原专注/恢复/记账契约不变 | PR CI 49136628018 四项success；复用Trae API16/16、320px与断网/丢响应15/15、weapp/H5/tsc；真机留F3-04/05；未部署 |
-| F3-03C | GPT Work 实现和 H5 验收完成，待 CI / 真机 | feature/backend@10f34f1 → [#53](https://github.com/jisoonei/StudyFlow/pull/53)@c5c0fc8 | 仅 miniapp/；首页、统计历史、资料和目标 | 未合并未部署，Trae 勿重复认领 |
+| F3-03C | GPT Work / H5、四项 CI 通过，待微信真机 | feature/backend@10f34f1 → [#53](https://github.com/jisoonei/StudyFlow/pull/53)@c5c0fc8 | 仅 miniapp/；首页、统计历史、资料和目标 | 未合并未部署，Trae 勿重复认领 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
@@ -31,7 +31,7 @@
 | AI-05B2 | GPT Work 隔离实现及回归完成 | feat/ai-05b1-local@a15fb52 → feat/ai-05b2-local@9f94474（草案 [#44](https://github.com/jisoonei/StudyFlow/pull/44)） | 既有待办与独立计时、暂停继续、提醒读回；B3 见上 | 双开关默认关，未合并未部署 |
 | AI-05B | GPT Work B1 隔离实现与回归完成，B2 见上，B3 见上 | main@723e069 → feat/ai-05b1-local@a15fb52（草案 #43）；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
 | AI-05C | GPT Work / 异常回归通过，待独立验收 | #50 → [#51](https://github.com/jisoonei/StudyFlow/pull/51)@bb3f50e | 只读安排、复盘、鼓励及换项恢复，详见该分支 docs/AI-05C.md | 默认关闭，草稿未合并未部署，沿用 AI-06A 现场前置条件 |
-| AI-QA-02 | GPT Work / 离线核验完成 | #51@bb3f50e → [#52](https://github.com/jisoonei/StudyFlow/pull/52)@57b04d0 | 评分校验、源码包回退演练、AI-05D 离线演算 | 未独立盲测、未接模型、未上线 |
+| AI-QA-02 | GPT Work / 离线核验完成 | #51@bb3f50e → [#52](https://github.com/jisoonei/StudyFlow/pull/52)@0ab2304 | 现场只读工具、评分校验、源码包回退演练、AI-05D 离线演算 | 未独立盲测、未接模型、未上线 |
 | AI-06A | GPT Work / 隔离发布准备完成，待现场、真机和独立盲测 | 863a7df → feature/ai-06a-c3@18d0485；#49 → [#50](https://github.com/jisoonei/StudyFlow/pull/50)@343e700 | 仅供旧 c3 基线评估，独立于 #48，不合并两条迁移 | 未部署未合并，AI-05C 另排 |
 | AI-05D / AI-06B | 后置独立可选 / L3 | V2.0 §4 | 单一轻量模型，仅情绪支持、学习方法；限额/零费用、拒绝深度问答 | 6–10h估算，不阻塞网页或小程序；真实授权与质量另验 |
 | AI-07 | 待小程序核心验收 / L2 | 复用本地学伴契约 | 小程序自然语言入口 | 4–6h估算，不阻塞核心提审 |
@@ -111,6 +111,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · F3-03C 及现场只读预检
+- 用户指定接手 Trae 两项工作。小程序 [#53](https://github.com/jisoonei/StudyFlow/pull/53) 10f34f1 → c5c0fc8，13 个文件仅 miniapp/，已回读。首页、统计与历史、个人资料和目标。北京时间按事件汇总，本周从周一起，另列近七天。保持原四个 tab。回退用 10f34f1 小程序构建，不修改数据。
+- typecheck、weapp、H5 构建和双时区测试通过。H5 webpack 有体积建议警告。Chromium 320/390/430 + 临时 FastAPI/SQLite 通过 55→51→40、暂停未记账、模拟 66 秒确认仅新增 1 分钟、历史分批、资料保留头像、目标、重试、两账号与 401。[CI 49227657689](https://github.com/jisoonei/StudyFlow/actions/runs/49227657689) 四项成功，小程序单独在本地验收。未验微信真机、正式双端。未合并未部署，Trae 无需重做。
+- ECS 健康页刷新 ok，但无 SSH 运维会话、Cloudflare 停在登录页。#52 增补 [只读脚本](https://github.com/jisoonei/StudyFlow/blob/0ab2304/tests/onsite-readonly.sh)，已在两个固定版本和异常夹具模拟通过，未在生产执行。需在部署根目录用 bash 运行，核对镜像 ID、已知文件匹配、迁移头及两表可见性、最新 gzip。不能代替部署记录、隔离恢复、异地副本或 Cloudflare 回退点。sudo 仅本人输入，保持暂停发布。
 
 ### 2026-12-14 · GPT Work · F3-03C 提交与 AI-06A 现场核验接续
 - #53 已回读，隔离 H5 三档通过，详见 miniapp/F3-03C.md。AI-06A 现场连接不可用，接续 #52@57b04d0，仅增加可在现场执行的只读核对工具，不修改服务器。

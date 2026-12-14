@@ -55,7 +55,7 @@ export function explicit(raw: string, d: Draft) {
 }
 export function hasPending(owner: string) {
   try {
-    return createEnabled && !!localStorage.getItem(slot(owner));
+    return createEnabled && localStorage.getItem(slot(owner)) !== null;
   } catch {
     return false;
   }
@@ -89,18 +89,30 @@ export async function submit(
           };
         const raw = localStorage.getItem(key);
         if (abandon) {
-          if (raw) localStorage.removeItem(key);
+          if (raw !== null) localStorage.removeItem(key);
           return { text: "已停止本机回查，未删除任何任务。" };
         }
-        const pending: Pending | undefined = raw ? JSON.parse(raw) : undefined;
-        if (
-          pending &&
-          (typeof pending.id !== "string" ||
+        // A damaged marker is not evidence of an empty slot. Never allocate
+        // another key until the account owner has reconciled the pending write.
+        let pending: Pending | undefined;
+        if (raw !== null) {
+          try {
+            pending = JSON.parse(raw);
+          } catch {
+            return check;
+          }
+          if (
+            !pending ||
+            typeof pending.id !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+              pending.id,
+            ) ||
             !Number.isSafeInteger(pending.at) ||
             Date.now() - pending.at >= 86400000 ||
-            pending.at > Date.now())
-        )
-          return check;
+            pending.at > Date.now()
+          )
+            return check;
+        }
         if (retryId && pending?.id !== retryId) return check;
         if (!pending && (!draft || retryId))
           return { text: "没有可继续的创建请求，请核对待办。", page: "plan" };

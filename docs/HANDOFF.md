@@ -30,7 +30,7 @@
 | AI-05B3 | GPT Work 隔离联调完成 / L3 | feature/backend@10f34f1 → feat/ai-05b3-api@647d174 [#45](https://github.com/jisoonei/StudyFlow/pull/45)；#44@9f94474 → feat/ai-05b3-web@9b7add9 [#46](https://github.com/jisoonei/StudyFlow/pull/46) | 已评审并实现专用任务回执、回查、同键重试和本机启动；待真实 MySQL 并发与恢复、真机和盲测 | 默认关，未合并未部署 |
 | AI-05B2 | GPT Work 隔离实现及回归完成 | feat/ai-05b1-local@a15fb52 → feat/ai-05b2-local@9f94474（草案 [#44](https://github.com/jisoonei/StudyFlow/pull/44)） | 既有待办与独立计时、暂停继续、提醒读回；B3 见上 | 双开关默认关，未合并未部署 |
 | AI-05B | GPT Work B1 隔离实现与回归完成，B2 见上，B3 见上 | main@723e069 → feat/ai-05b1-local@a15fb52（草案 #43）；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
-| AI-05C | GPT Work 已认领 / L2 | #50@343e700 → feat/ai-05c-local | 规则安排、复盘和本地陪伴，复用现有视觉及接口 | 隔离开关，不合并、不部署、不调用模型 |
+| AI-05C | GPT Work / 隔离联测通过，待独立验收 | #50 → [#51](https://github.com/jisoonei/StudyFlow/pull/51)@aec7813 | 只读安排、复盘、轻量鼓励，详见该分支 docs/AI-05C.md | 默认关闭，草稿未合并、未部署，沿用 AI-06A 现场前置条件 |
 | AI-06A | GPT Work / 隔离发布准备完成，待现场、真机和独立盲测 | 863a7df → feature/ai-06a-c3@18d0485；#49 → [#50](https://github.com/jisoonei/StudyFlow/pull/50)@343e700 | 仅供旧 c3 基线评估，独立于 #48，不合并两条迁移 | 未部署未合并，AI-05C 另排 |
 | AI-05D / AI-06B | 后置独立可选 / L3 | V2.0 §4 | 单一轻量模型，仅情绪支持、学习方法；限额/零费用、拒绝深度问答 | 6–10h估算，不阻塞网页或小程序；真实授权与质量另验 |
 | AI-07 | 待小程序核心验收 / L2 | 复用本地学伴契约 | 小程序自然语言入口 | 4–6h估算，不阻塞核心提审 |
@@ -110,6 +110,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · AI-05C 本地安排与复盘
+- [#51](https://github.com/jisoonei/StudyFlow/pull/51) feat/ai-05c-local@aec7813 以 #50@343e700 为基线，远端树回读一致。仅网页、测试和文档，未改后端、小程序、视觉或操作开关，未调用模型。建议不写入，鼓励不读取记录。
+- 类型、构建、上海及洛杉矶时区验算通过。今日/七天 55/75，修正后 50/70，进行中 8 分钟另列。INSIGHTS 开关两态固定 75 + 自编 20 增量一致。模拟另列 5 项，68/69/72/75 已由 Chromium 320/390/1280 与临时 18d0485 FastAPI + SQLite 故障联测覆盖，77 待微信端。非独立盲测或真机。
+- 默认关闭，需 LOCAL 与 VITE_COMPANION_INSIGHTS 同开。回退关闭后重建或恢复上一核验网页产物。不部署、不合并，仍缺独立盲测、物理真机、生产版本与备份恢复和前端回退点。Trae 既有分工不变。
 
 ### 2026-12-14 · GPT Work · AI-06A 发布准备
 - 旧基线独立候选 [18d0485](https://github.com/jisoonei/StudyFlow/commit/18d0485)，未引入微信身份迁移。仅适用于核对无误的 863a7df/c3 环境。b6 与 #48 的 f1 不能串行创建相同表，严禁直接互并或覆盖现网安全配置。

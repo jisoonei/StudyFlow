@@ -1,7 +1,7 @@
 // 小程序 HTTP 客户端：与网页端同一套 /api 契约，使用 Taro.request + Bearer JWT。
 import Taro from '@tarojs/taro'
 
-import type { Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
+import type { Goal, UserProfile, Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
 
 const API_BASE = (process.env.TARO_APP_API_BASE || '').replace(/\/+$/, '')
 const TOKEN_KEY = 'sf_token'
@@ -55,8 +55,11 @@ function emitUnauthorized() {
   })
 }
 
-async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown } = {}): Promise<T> {
+async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown; expectedToken?: string } = {}): Promise<T> {
   const token = await getToken()
+  if (init.expectedToken !== undefined && (!token || token !== init.expectedToken)) {
+    throw new ApiError(0, '会话已切换，请重新打开页面', true)
+  }
   const res = await Taro.request({
     url: `${API_BASE}/api${path}`,
     method: init.method || 'GET',
@@ -104,6 +107,13 @@ export const api = {
     request<WechatAuthResult>('/auth/wechat/login', { method: 'POST', data: { code } }),
   bindWechat: (code: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code } }),
   me: () => request<{ username: string }>('/auth/me'),
+
+  getProfile: () => request<UserProfile | null>('/profile'),
+  getGoal: () => request<Goal | null>('/goal'),
+  updateProfile: (data: Pick<UserProfile, 'name' | 'signature'>, expectedToken: string) =>
+    request<UserProfile>('/profile', { method: 'PUT', data, expectedToken }),
+  updateGoal: (dailyMinutes: number, expectedToken: string) =>
+    request<Goal>('/goal', { method: 'PUT', data: { dailyMinutes }, expectedToken }),
 
   // ---- 科目：仅查询/创建/删除（不提供编辑接口） ----
   listSubjects: () => request<Subject[]>('/subjects'),

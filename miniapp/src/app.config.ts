@@ -6,7 +6,8 @@ export default defineAppConfig({
     'pages/profile/index',
     'pages/login/index',
     'pages/collections/index',
-    'pages/subjects/index'
+    'pages/subjects/index',
+    'pages/history/index'
   ],
   window: {
     backgroundTextStyle: 'light',

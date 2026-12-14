@@ -1,0 +1,84 @@
+// Test double for the Taro boundary. No SDK, socket or production URL.
+const ts = require('typescript')
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+const input = require('node:readline').createInterface({ input: process.stdin })
+const lines = input[Symbol.asyncIterator]()
+const storage = new Map()
+let loseReply = false
+let beforeReply
+async function request({ url, method, data, header }) {
+  process.stdout.write(JSON.stringify({ url, method, data, header }) + '\n')
+  const { value, done } = await lines.next()
+  assert(!done)
+  const response = JSON.parse(value)
+  if (loseReply) {
+    loseReply = false
+    assert.equal(response.statusCode, 201)
+    throw Error('lost response')
+  }
+  if (beforeReply) {
+    const run = beforeReply
+    beforeReply = undefined
+    await run()
+  }
+  return response
+}
+const taro = {
+  request,
+  getStorage: async ({ key }) => ({ data: storage.get(key) }),
+  setStorage: async ({ key, data }) => storage.set(key, data),
+  removeStorage: async ({ key }) => storage.delete(key)
+}
+const source = fs.readFileSync(require.resolve('../src/api/client.ts'), 'utf8')
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
+})
+const client = {}
+new Function('exports', 'require', 'process', compiled.outputText)(client, name => {
+  assert.equal(name, '@tarojs/taro')
+  return { default: taro }
+}, { env: { TARO_APP_API_BASE: 'https://fixture.invalid' } })
+
+async function run() {
+  const { api, setSession, clearSession, getUsername } = client
+  const credentials = JSON.parse((await lines.next()).value)
+  const a = await api.login(credentials.username, credentials.password)
+  await setSession(a.token, a.username)
+  assert.equal((await api.bindWechat('bind-a')).username, a.username)
+  await clearSession()
+  const linked = await api.wechatLogin('login-a')
+  assert.equal(linked.isNew, false)
+  assert.equal(linked.username, a.username)
+  await setSession(linked.token, linked.username)
+  const todo = await api.listTasks({ status: 'todo' })
+  assert.deepEqual(todo.map(t => t.title), ['网页任务'])
+  const id = todo[0].id
+  await api.completeTask(id, 120)
+  await assert.rejects(api.completeTask(id, 120), { status: 400 })
+  const created = await api.createTask({ title: '小程序任务', plannedMinutes: 10 })
+  const save = () => api.addSession(null, 3, null, 'offline-04b')
+  loseReply = true
+  await assert.rejects(save(), /lost response/)
+  const retry = await save()
+  const events = await api.getSessions()
+  assert.equal(events.length, 2)
+  assert(events.some(e => e.id === retry && e.duration === 3))
+  await clearSession()
+  const b = await api.wechatLogin('login-b')
+  assert.equal(b.isNew, true)
+  assert.notEqual(b.username, a.username)
+  await setSession(b.token, b.username)
+  assert.deepEqual(await api.listTasks(), [])
+  assert.deepEqual(await api.getSessions(), [])
+  await assert.rejects(api.deleteTask(created), { status: 404 })
+  await assert.rejects(api.bindWechat('conflict-a'), { status: 409 })
+  await setSession('expired', a.username)
+  beforeReply = () => setSession(b.token, b.username)
+  await assert.rejects(api.me(), { stale: true })
+  assert.equal((await api.me()).username, b.username)
+  await setSession('expired', b.username)
+  await assert.rejects(api.me(), { status: 401 })
+  assert.equal(await getUsername(), '')
+}
+run().catch(e => { console.error(e.stack); process.exitCode = 1 }).finally(() => input.close())

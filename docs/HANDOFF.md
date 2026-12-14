@@ -20,7 +20,7 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 复审通过、已集成 / Trae + GPT Chat | #42 → feature/backend@10f34f1（head 78119cf） | 仅 miniapp/ 5文件；原专注/恢复/记账契约不变 | PR CI 49136628018 四项success；复用Trae API16/16、320px与断网/丢响应15/15、weapp/H5/tsc；真机留F3-04/05；未部署 |
-| AI-05D-QA | GPT Work 已认领 | #52@0ab2304 → test/ai-05d-reservations | 仅合成数据、跨进程预占与超时回归 | 不接模型、不部署、不改业务 |
+| AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
 | F3-04D | GPT Work / 本机体验包已交付，工具与真机待验 | #56@9e0068f → [#57](https://github.com/jisoonei/StudyFlow/pull/57)@74cb27a | 9 项 Node、320/390 H5 任务专注与回读、微信包静态检查通过 | 未开通、未合并、未部署 |
 | F3-04C | GPT Work / 离线验证完成，正式 SDK 与真机待验 | #55@ea5d5fa → [#56](https://github.com/jisoonei/StudyFlow/pull/56)@9e0068f | Taro 类型、8 项测试、模拟调用、开发包构建通过 | 仍有四项发布阻断，未开通、未合并、未部署 |
@@ -117,6 +117,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · AI-05D 预占与异常演练
+- #52@0ab2304 → test/ai-05d-reservations@0c5be0c，草稿 #59 远端回读一致。仅 tests 与 docs/AI-QA-02.md，撤回草稿即可。#58 保持独立。
+- 9 项合成演练三轮通过。同键、同账号、共享包与全站末次额度每组 8 个进程仅预占一次。跨日未知状态保留，单次同意不可重复，迟到确认不释放其他请求。旧预算、盲测评分器回归通过，非独立盲测成绩。
+- 仍需独立盲测、微信 77、真实供应商硬停付、真实计数、生产基线与恢复验证。智谱历史预占不变。未开通、未外发、未合并、未部署。
 
 ### 2026-12-14 · GPT Work · F3 与学习搭子恢复演练
 - #48@ec95d8f → test/f3-ai-recovery@a48efbc，草稿 #58 已远端回读。仅测试及 docs/F3-AI-RECOVERY.md，撤回草稿即可。main@723e069 与移动候选 a915b7d 树一致，不重复移植 PWA。AI-02 至 04 历史 Mock 不重复实现，按 V2.1 本地优先。

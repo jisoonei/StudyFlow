@@ -42,6 +42,7 @@ def click(s):
 
 
 def login(c):
+    click("已有账号登录")
     p.get_by_placeholder("用户名").last.fill(c["username"])
     p.get_by_placeholder("密码").last.fill(c["password"])
     click("登录并绑定微信")
@@ -149,7 +150,7 @@ p.go_back()
 p.wait_for_timeout(550)
 p.route("**/api/profile", lambda r: r.fulfill(status=401, json={}))
 click("我的")
-check("登录并绑定微信")
+check("已有账号登录")
 assert not errors, errors
 print("PASS", w)
 b.close()

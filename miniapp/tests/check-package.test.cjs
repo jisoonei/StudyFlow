@@ -18,10 +18,10 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, body)
   }
-  const pages = ['index','plans','focus','profile','login','collections','subjects','history']
+  const pages = ['index','plans','focus','profile','login','collections','subjects','desk','assistant','history']
     .map(n => 'pages/' + n + '/index')
   for (const p of pages) for (const ext of ['js', 'json', 'wxml']) put(p + '.' + ext, '{}')
-  const app = { pages, tabBar: { list: pages.slice(0, 4).map(pagePath => ({ pagePath })) } }
+  const app = { pages, tabBar: { list: [0,1,8,2,3].map(i => pages[i]).map(pagePath => ({ pagePath })) } }
   put('app.json', JSON.stringify(app))
   put('project.config.json', JSON.stringify({ appid: 'wx' + 'a'.repeat(16), setting: { urlCheck: true } }))
   put('app.js', 'wx.cloud.callContainer({})')

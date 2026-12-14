@@ -19,6 +19,7 @@ interface State {
 const key = 'sf_preview_v1_data'
 function seed(): State {
   const now = Date.now()
+  const yesterday = Math.floor((now + 28800000) / 86400000) * 86400000 - 28800000 - 86400000
   return {
     next: 100,
     profile: { name: '小爪', signature: '每天进步一点点' },
@@ -33,7 +34,8 @@ function seed(): State {
     ],
     events: [
       { id: 7, duration: 20, taskId: 6, title: '读一篇英语短文', timestamp: now },
-      { id: 8, duration: 25, subjectId: 1, timestamp: now - 86400000, notes: '复习传输层' },
+      { id: 8, duration: 10, subjectId: null, timestamp: yesterday + 9 * 3600000, notes: '刷题：复习传输层' },
+      { id: 13, duration: 15, subjectId: null, timestamp: yesterday + 19 * 3600000, notes: '刷题：复习传输层' },
       { id: 9, duration: 42, subjectId: 2, timestamp: now - 2*86400000, notes: '英语阅读' },
       { id: 10, duration: 15, subjectId: 1, timestamp: now - 3*86400000, notes: '整理错题' },
       { id: 11, duration: 60, subjectId: 1, timestamp: now - 5*86400000, notes: '复习网络层' },

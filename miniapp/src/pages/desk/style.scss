@@ -1,0 +1,35 @@
+.room{display:flex;flex-direction:column;justify-content:center;padding:48rpx 26rpx 76rpx}
+.room-title{font-size:46rpx;letter-spacing:2rpx;font-weight:bold;margin:0 0 30rpx 6rpx;color:#49345f}
+.desk{background:white;border:2rpx solid #d8cbcd;border-radius:40rpx;overflow:hidden;color:#443548;box-shadow:0 16rpx 52rpx #68476b12}
+.desk-head,.desk-control{display:flex;align-items:center;justify-content:space-between;padding:24rpx 30rpx;font-size:24rpx;color:#786676}
+.desk-title{font-size:34rpx;color:#49345f;font-weight:bold}
+.scene,.ticket-scene{position:relative;overflow:hidden;background:linear-gradient(116deg,transparent 52%,#fff8eb77 52% 65%,transparent 65%),linear-gradient(120deg,#e6ddec,#eddecf)}
+.scene{height:224rpx;border-bottom:10rpx solid #c4a286}
+.shelf{position:absolute;bottom:8rpx;left:4%;display:flex;align-items:flex-end;gap:6rpx;border-bottom:8rpx solid #9e806f;z-index:1}
+.spine{width:48rpx;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2rpx solid #74647666;border-left:7rpx double #75677788;border-radius:6rpx 9rpx 0 0;background:linear-gradient(90deg,#fff3,transparent 26%,transparent 88%,#58425416);font:bold 22rpx/1.16 serif;transform-origin:center bottom;box-shadow:2rpx 2rpx 2rpx #58425426;transition:transform .25s}
+.desk-pal{position:absolute;right:1%;bottom:-85rpx;width:300rpx;height:300rpx}
+.desk-img{width:100%;height:100%}
+.reaching{animation:reach .45s ease-in-out}
+.in-paw{position:absolute;left:22%;top:62%;transform:translate(-50%,-94%) rotate(-9deg);animation:give .38s ease-out}
+.wood{padding:26rpx 24rpx 76rpx;background:repeating-linear-gradient(177deg,transparent 0 54rpx,#bf97771a 56rpx,transparent 62rpx),linear-gradient(#e4c9ac,#ead8c4)}
+.journal{position:relative;background:#836f84;border-radius:12rpx 24rpx 24rpx 12rpx;padding:6rpx 10rpx 14rpx;box-shadow:0 12rpx 20rpx #67493630;animation:page-in .24s ease-out}
+.paper{background:#fff9ea;border-bottom:6rpx double #c4b7a1;border-radius:8rpx 20rpx 10rpx 6rpx;padding:26rpx 25rpx 40rpx;font-size:24rpx;color:#6e6265}
+.date-title{font:bold 39rpx serif;color:#413643}
+.margin-note{margin:20rpx 0;padding:16rpx 19rpx;border-left:6rpx solid #b9a1bc;background:#efe6ec;font-size:22rpx;color:#796b74}
+.quote{font:600 30rpx/1.55 serif;margin:6rpx 0;color:#443548}
+.sign{text-align:right;color:#765d81}
+.entries{max-height:294rpx}
+.entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12rpx;align-items:baseline;padding:15rpx 0;border-top:2rpx dashed #cdbfab;color:#443548;overflow-wrap:anywhere}
+.memo{color:#756a66;font-size:23rpx}
+.stub{position:absolute;bottom:-42rpx;right:8%;background:#ffebc8;border:2rpx dashed #aa8973;padding:14rpx 28rpx;transform:rotate(-4deg);font-size:26rpx;box-shadow:2rpx 4rpx 10rpx #68476b24}
+.desk-control{margin:24rpx 30rpx;border-radius:48rpx;background:#efe9fb;justify-content:center;color:#6846bc;font-size:28rpx}
+.room-foot{text-align:center;padding:36rpx;color:#7956cf}
+.ticket-scene{padding:220rpx 0 72rpx;background-color:#ead3b9}
+.holder{position:absolute;right:-2%;width:380rpx;height:380rpx;top:-12rpx}
+.ticket{position:relative;margin-left:8%;width:50%;padding:44rpx 22rpx;border-radius:12rpx;background:#fff9ea;box-shadow:0 10rpx 24rpx #68476b25;transform:rotate(-3deg);text-align:center;line-height:2;font-size:25rpx;word-break:break-all}
+.seal{width:86rpx;height:86rpx;transform:rotate(-12deg)}
+.tapped{animation:imprint .4s ease-out}
+@keyframes imprint{from{opacity:0;transform:scale(2) rotate(-20deg)}}
+@keyframes give{from{opacity:0;transform:translate(-180%,-80%)}}
+@keyframes reach{50%{transform:translateX(-70rpx)}}
+@keyframes page-in{from{opacity:.6;transform:translateX(-8rpx)}}

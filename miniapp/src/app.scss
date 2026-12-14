@@ -433,3 +433,53 @@ page {
 .cal-nav text,.cal-nav taro-text-core {color:#7856cf;font-size:42rpx;padding:0 10rpx}
 .cal-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10rpx;margin:20rpx 0;text-align:center;font-size:24rpx;line-height:60rpx;color:#8a7c9c}
 .cal-grid > * {border-radius:14rpx}
+
+/* Compact/mobile adaptation of web login and dashboard. */
+.sf-page {color:#49345f; background:linear-gradient(155deg,#f1edfc 0%,#f8f7fd 45%,#f4f3fb);padding:36rpx 32rpx 60rpx}
+.sf-page .sf-muted,.sf-page .sf-subtitle{color:#786e87}
+.sf-page .sf-card{border:2rpx solid #fff;box-shadow:0 8rpx 34rpx #5748850d;padding:28rpx 30rpx;border-radius:32rpx}
+.sf-page .sf-btn{font-weight:600}
+.sf-page .sf-input input{width:100%;line-height:1.5;height:100%}
+.sf-page.gate{display:flex;flex-direction:column;justify-content:center;padding:64rpx 44rpx;background:radial-gradient(ellipse at 88% 33%,#fce7f2,transparent 44%),linear-gradient(145deg,#f8f7ff,#ebe4fc 64%,#f8f7ff)}
+.gate-wrap{width:100%;max-width:900rpx;margin:auto}
+.gate-art{position:relative;padding:0 0 82rpx 18rpx}
+.wordmark{font-size:31rpx;font-weight:750;color:#7754c1;margin-bottom:50rpx}
+.hero-copy{font-size:47rpx;font-weight:750;line-height:1.45;position:relative;z-index:1}
+.gate-pal{position:absolute;bottom:0;right:-12rpx;width:316rpx;height:316rpx;filter:drop-shadow(0 18rpx 15rpx #7752af22)}
+.gate-panel{position:relative;background:#ffffffed;border:2rpx solid white;box-shadow:0 24rpx 90rpx #6d569323;border-radius:50rpx;padding:52rpx 40rpx 42rpx}
+.kicker{color:#795ac1;font-size:22rpx;font-weight:600;letter-spacing:2rpx}
+.gate-title,.hello{font-size:43rpx;font-weight:700;margin:14rpx 0}
+.gate-note{font-size:26rpx;line-height:1.65;color:#786d89;margin:12rpx 0 34rpx}
+.gate-panel .sf-btn{height:94rpx}
+.back,.gate-bottom{text-align:center;font-size:26rpx;color:#785bb0;padding-top:30rpx}
+.gate-bottom{color:#84799b;letter-spacing:4rpx;margin-top:18rpx}
+.gate-error{color:#9a4260;padding-top:16rpx}
+.home-top{padding:8rpx 4rpx 18rpx}
+.identity{min-width:0;flex:1;overflow-wrap:anywhere}
+.home-pal{width:184rpx;height:166rpx}
+.quick-line,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18rpx;margin:18rpx 0}
+.quick-line>*{display:flex;justify-content:center;align-items:center;background:white;border-radius:26rpx;height:84rpx;gap:14rpx;font-size:27rpx;font-weight:600}
+.quick-line image,.quick-line taro-image-core{width:44rpx;height:44rpx}
+.metric{border-radius:30rpx;padding:24rpx 30rpx;color:#534568;font-size:26rpx;line-height:1.55}
+.m0{background:#e8defc}.m1{background:#fde6ef}.m2{background:#e2f3ed}.m3{background:#fff0d9}
+.figure{font-size:48rpx;font-weight:700;letter-spacing:-1rpx}
+.sf-study .study-track{margin-top:16rpx}
+.sf-study .study-track>*{background:#7c5cd6;height:100%;border-radius:inherit}
+.sf-list-row__actions{align-items:center}
+.sf-page .sf-chip{color:#705d88}
+.sf-page .sf-chip--active{color:white}
+
+/* Mobile layouts share the dashboard's spacing, but each has its own focal point. */
+.plan-heading{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.plan-heading .sf-toolbar{margin:0;gap:12rpx}
+.plan-page .sf-list-row{display:flex;align-items:center;flex-wrap:wrap;gap:18rpx;padding:32rpx 0}
+.plan-page .sf-list-row__main{flex:1;min-width:0;overflow-wrap:anywhere}
+.plan-page .sf-list-row__actions{margin:0;gap:18rpx}
+.plan-page .sf-confirm{width:100%}
+.plan-page .begin-task{background:#f0eaff;padding:18rpx 24rpx;border-radius:40rpx;font-weight:bold}
+.plan-page .sf-card .sf-btn{margin-top:32rpx}
+.sf-focus-clock{margin:32rpx auto;width:328rpx;height:328rpx;padding:0;justify-content:center;border-radius:50%;background:radial-gradient(circle,#f5f1ff,white 70%);box-shadow:0 0 0 10rpx #eee7ff,inset 0 0 0 4rpx #cdb8f5}
+.sf-focus-clock__value{font-size:74rpx;color:#49345f}
+.sf-focus-clock__sub{font-size:22rpx;color:#786e87}
+.profile-hero{display:flex;align-items:center;justify-content:space-between;gap:12rpx;background:linear-gradient(120deg,#e8defc,#fce8f4);padding:28rpx 10rpx 28rpx 36rpx;border-radius:36rpx;overflow-wrap:anywhere}
+.profile-hero .home-pal{flex-shrink:0}

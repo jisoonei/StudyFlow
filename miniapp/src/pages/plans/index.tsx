@@ -146,7 +146,8 @@ function AccountPlans({ username }: { username: string }) {
   }
 
   return (
-    <View className="sf-page">
+    <View className="sf-page plan-page">
+      <View className="plan-heading">
       <PageHeader title="学习计划" subtitle="待办、集合与任务" />
 
       <View className="sf-toolbar">
@@ -158,6 +159,7 @@ function AccountPlans({ username }: { username: string }) {
         </View>
       </View>
 
+      </View>
       <View className="sf-tabs">
         {(['todo', 'done'] as Tab[]).map((key) => (
           <View
@@ -224,7 +226,7 @@ function AccountPlans({ username }: { username: string }) {
                 <Text className="sf-link" onClick={() => setConfirmId(task.id)}>
                   删除
                 </Text>
-                <Text className="sf-link" onClick={() => goFocus(task)}>
+                <Text className="sf-link begin-task" onClick={() => goFocus(task)}>
                   去专注
                 </Text>
               </View>

@@ -35,7 +35,7 @@ s = "import { Links } from '../hub/Links'\n" + p.read_text()
 p.write_text(s[:s.index('  const { username')] + '''  const { username, token } = useAuth()
   return (
     <View className="sf-page sf-study">
-      <PageHeader title="我的" subtitle="本机体验版 · 示例数据仅保存在本机" />
+      <View className="profile-hero"><PageHeader title="我的" subtitle="本机体验版 · 示例数据仅保存在本机" /><Image className="home-pal" src={otter} mode="aspectFit"/></View>
       <Links />
       <Personal key={token} token={token} username={username} />
       <AppButton ghost onClick={()=>Taro.navigateTo({url:'/pages/login/index'})}>预览登录页</AppButton>
@@ -45,6 +45,7 @@ p.write_text(s[:s.index('  const { username')] + '''  const { username, token } 
 
 ''' + s[s.index('async function loadPersonal'):])
 for f, old, new in [
+    ('pages/desk/index.tsx','sf_desk:v1:','sf_preview_v1_desk:'),
     ('lib/focusTask.ts', 'sf_focus_task:', 'sf_preview_v1_focus:'),
     ('lib/timerRecovery.ts', 'sf_timer:', 'sf_preview_v1_timer:'),
     ('app.config.ts', "navigationBarTitleText: 'StudyFlow'", "navigationBarTitleText: '萌爪伴学 · 本机体验'")]:

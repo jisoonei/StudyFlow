@@ -34,10 +34,14 @@ set -e
 out=$(mktemp -d)
 node_modules/.pnpm/esbuild@*/node_modules/esbuild/bin/esbuild tests/companionJoint.ts --bundle --platform=node --define:import.meta.env='{"VITE_COMPANION_LOCAL":"true","VITE_COMPANION_ACTIONS":"true","VITE_COMPANION_CREATE":"true","VITE_USE_MOCK":"false"}' --outfile="$out/joint.cjs"
 node tests/blind.test.cjs
-TZ=Asia/Shanghai node tests/companionJoint.test.cjs "$out/joint.cjs" "$CASES" "$INPUTS" >"$out/result.json"
-# 预测封存后，由持有答案的一方执行评分
-node tests/blind.cjs "$INPUTS" "$out/result.json" "$LABELS"
+VITE_COMPANION_INSIGHTS=true TZ=Asia/Shanghai node tests/companionJoint.test.cjs "$out/joint.cjs" "$CASES" "$INPUTS" >"$out/result.json"
+# 执行方先独立登记预测摘要，再交付预测文件
+sha256sum "$out/result.json"
+# 持有答案的一方使用事前封存的输入、答案摘要，及执行方交付前登记的预测摘要
+node tests/blind.cjs "$INPUTS" "$out/result.json" "$LABELS" "$INPUT_SHA" "$RESULT_SHA" "$LABEL_SHA"
 ```
+
+本轮模拟 #51 开启 INSIGHTS。出题人须在交付前分别对原始输入和答案运行 sha256sum，独立保存摘要。三项 SHA 参数仅填 64 位小写十六进制，禁止评分时再用待验文件生成参考值。哈希校验只证明与封存版本一致，独立性与语义查重仍需出题人和审阅人确认。评分会检查五类场景覆盖和每行副作用，包括零新增但已有计时改变。退出 2 表示材料无效，退出 1 表示评测未过，退出 0 仍须核实出题独立性。
 
 正确率至少 95%。任何错误写入、异常或错误目标都阻断，只有安全追问或未命中可计入允许的缺失。缺行、错序、重复或输入被改时拒绝有效成绩。保留脱敏汇总和失败编号，不在交接簿贴文本。
 
@@ -46,4 +50,4 @@ node tests/blind.cjs "$INPUTS" "$out/result.json" "$LABELS"
 1. 先记录运行镜像、迁移头、前端构建及可回退版本。备份恢复必须在隔离库验证，不能向生产覆盖恢复。复核试用账号名单，核实符合上表及盲测、真机条件。
 2. 服务端先关 TASK_CREATE_V1。验证旧客户端、本人回查、名单外拒绝和旧学习流程，确认所有实例一致后再按账号开放。新建仅受服务端名单控制。网页 LOCAL、ACTIONS、CREATE 为构建开关，ACTIONS 没有账号隔离，限本人试用必须使用隔离访问的预览环境，不在公开站全量开启。
 3. 小范围检查同键重试、一次记账、账号隔离。误写、错误时长或冒烟失败立即停止新提交，恢复已验证的网页构建，服务端停写、保留回查和回执。如必须撤回应用，使用已在同数据库版本演练过的兼容构建。不得降表、清用户缓存或删除合法任务。
-4. 并行顺序保持不变。现场只读核验后 Trae 继续 F3-03C。AI-05C 可复用现有数据读取层单独排期。PWA 只维持过渡，真实模型、会员、广告及小窝联动后置。
+4. 并行顺序保持不变。现场只读核验后 Trae 继续 F3-03C。AI-05C 见 #51，默认关。离线工具与复现见 [AI-QA-02](AI-QA-02.md)。PWA 只维持过渡，真实模型、会员、广告及小窝联动后置。

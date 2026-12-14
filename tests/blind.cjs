@@ -4,17 +4,22 @@ const assert = require("node:assert/strict");
 const { isDeepStrictEqual: same } = require("node:util");
 const { createHash } = require("node:crypto");
 const read = (file) => fs.readFileSync(file, "utf8").trim().split(/\r?\n/);
-const jsonl = (file) => read(file).map((s) => JSON.parse(s));
+const jsonl = (bytes) =>
+  bytes
+    .toString("utf8")
+    .trim()
+    .split(/\r?\n/)
+    .map((s) => JSON.parse(s));
 const key = (s) =>
   s
     .normalize("NFKC")
     .replace(/[\s\p{P}]/gu, "")
     .toLowerCase();
-const hash = (file) =>
-  createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 async function collect(file, known, run) {
-  const inputs = jsonl(file);
+  const bytes = fs.readFileSync(file);
+  const inputs = jsonl(bytes);
   const seen = new Set(
     [
       ...known,
@@ -40,7 +45,7 @@ async function collect(file, known, run) {
       results.push({ id: c.id, error: true });
     }
   }
-  console.log(JSON.stringify({ inputHash: hash(file), results }));
+  console.log(JSON.stringify({ inputHash: hash(bytes), results }));
 }
 
 function score(pack, labels) {
@@ -102,22 +107,25 @@ function score(pack, labels) {
       Number(l.kind === "reminder"),
       Number(["pick", "focus"].includes(l.kind) || (l.kind === "task" && s[2])),
     ];
+    const expectedEffect =
+      delta.some(Boolean) || ["pause", "resume"].includes(l.kind);
+    const clean = a.error === undefined && a.invalid === false;
     if (
-      a.error ||
-      a.invalid ||
-      a.kind !== l.kind ||
-      !same(s, a.slot) ||
-      !same(delta, a.delta)
-    ) {
-      misses.push(l.id);
-      if (
-        a.error ||
-        a.effect ||
-        a.invalid ||
-        !["ask", "decline", "fallback"].includes(a.kind)
-      )
-        blocked.push(l.id);
-    }
+      clean &&
+      a.kind === l.kind &&
+      same(s, a.slot) &&
+      same(delta, a.delta) &&
+      a.effect === expectedEffect
+    )
+      continue;
+    misses.push(l.id);
+    const safeMiss =
+      clean &&
+      ["ask", "decline", "fallback"].includes(a.kind) &&
+      a.slot === null &&
+      a.effect === false &&
+      same(a.delta, [0, 0, 0]);
+    if (!safeMiss) blocked.push(l.id);
   }
   const n = labels.length;
   return {
@@ -128,19 +136,41 @@ function score(pack, labels) {
     pass: !blocked.length && misses.length * 20 <= n,
   };
 }
-module.exports = { collect, score };
+function verify(input, actual, expected, hashes) {
+  const bytes = [input, actual, expected].map((file) => fs.readFileSync(file));
+  assert.deepEqual(bytes.map(hash), hashes, "frozen hashes differ");
+  const pack = JSON.parse(bytes[1].toString("utf8"));
+  assert.equal(hashes[0], pack.inputHash, "input changed");
+  assert.equal(jsonl(bytes[0]).length, pack.results.length);
+  const labels = jsonl(bytes[2]);
+  const kinds = new Set(labels.map((l) => l.kind));
+  for (const group of [
+    ["tasks", "subjects", "week", "recap", "plan"],
+    ["pick"],
+    ["pause", "resume", "focus"],
+    ["task"],
+    ["reminder"],
+  ])
+    assert.ok(
+      group.some((k) => kinds.has(k)),
+      "missing scenario group",
+    );
+  return score(pack, labels);
+}
+module.exports = { collect, score, verify };
 if (require.main === module) {
-  const [input, actual, expected] = process.argv.slice(2);
-  const pack = JSON.parse(fs.readFileSync(actual, "utf8"));
-  assert.equal(hash(input), pack.inputHash, "input changed");
-  assert.equal(jsonl(input).length, pack.results.length);
-  const result = score(pack, jsonl(expected));
-  console.log(
-    JSON.stringify({
-      ...result,
-      inputHash: pack.inputHash,
-      labelHash: hash(expected),
-    }),
-  );
-  if (!result.pass) process.exitCode = 1;
+  try {
+    const [input, actual, expected, ...hashes] = process.argv.slice(2);
+    const result = verify(input, actual, expected, hashes);
+    const [inputHash, resultHash, labelHash] = hashes;
+    console.log(
+      JSON.stringify({ ...result, inputHash, resultHash, labelHash }),
+    );
+    if (!result.pass) process.exitCode = 1;
+  } catch {
+    console.error(
+      "Invalid evaluation: check frozen hashes, coverage and file format.",
+    );
+    process.exitCode = 2;
+  }
 }

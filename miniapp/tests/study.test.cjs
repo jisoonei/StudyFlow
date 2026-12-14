@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { summarize, studyTime } = require(process.argv[2])
+const { summarize, studyTime } = process.argv[2] ? require(process.argv[2]) : require('./load-typescript.cjs')('../src/lib/study.ts')
 const now = Date.parse('2026-12-13T21:00:00+08:00')
 const day = 86400000
 const event = (id, duration, timestamp = now) => ({ id, duration, timestamp })

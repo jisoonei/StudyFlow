@@ -1,5 +1,6 @@
+import otter from "../../assets/peek.webp"
 import { useState, useRef } from 'react'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text, Input, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 
 import { api } from '../../api/client'
@@ -51,7 +52,7 @@ export default function ProfilePage() {
 
   return (
     <View className="sf-page sf-study">
-      <PageHeader title="我的" subtitle={isLoggedIn ? `当前账号：${username}` : '尚未登录'} />
+      <View className="profile-hero"><PageHeader title="我的" subtitle={isLoggedIn ? `当前账号：${username}` : '尚未登录'} /><Image className="home-pal" src={otter} mode="aspectFit"/></View>
 
       {token && <Personal key={token} token={token} username={username} />}
       <Card>

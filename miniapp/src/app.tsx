@@ -3,6 +3,7 @@ import { useLaunch } from '@tarojs/taro'
 
 import { AuthProvider } from './lib/auth'
 import './app.scss'
+if (process.env.TARO_ENV === 'h5') require('./mobile.h5.scss')
 
 function App({ children }: PropsWithChildren) {
   useLaunch(() => {

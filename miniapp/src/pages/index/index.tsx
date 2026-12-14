@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { AppButton, Card, PageHeader } from '../../components/ui'
+import { AppButton, Card } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { useVisibleData } from '../../lib/useVisibleData'
-import { summarize } from '../../lib/study'
+import { summarize, studyDay, studyTime } from '../../lib/study'
 import { snapshot } from '../../lib/timerRecovery'
 import { api } from '../../api/client'
+import deskIcon from '../../assets/tabs/desk.png'
+import chartIcon from '../../assets/tabs/chart.png'
 import mascot from '../../assets/mascot.webp'
 
 const tab = (page: string) => Taro.switchTab({ url: '/pages/' + page + '/index' })
@@ -15,11 +17,13 @@ const history = () => Taro.navigateTo({ url: '/pages/history/index' })
 async function loadHome() {
   const [events, tasks, profile, goal] = await Promise.all([
     api.getSessions(),
-    api.listTasks({ status: 'todo' }),
+    api.listTasks(),
     api.getProfile(),
     api.getGoal()
   ])
-  return { stats: summarize(events, Date.now()), tasks, profile, goal: goal?.dailyMinutes }
+  const now = Date.now()
+  const done = tasks.filter(t=>t.status==='done' && t.completedAt && t.completedAt<=now && studyDay(t.completedAt)===studyDay(now)).length
+  return { stats: summarize(events, now), done, tasks:tasks.filter(t=>t.status==='todo'), profile, goal: goal?.dailyMinutes }
 }
 
 export default function IndexPage() {
@@ -47,53 +51,27 @@ function Home({ username }: { username: string }) {
   const goal = data?.goal || 0
   return (
     <View className="sf-page sf-study">
-      <View className="sf-row">
-        <PageHeader
-          title={'你好，' + (data?.profile?.name || username)}
-          subtitle="今天也按自己的节奏来"
-        />
-        <Image src={mascot} mode="aspectFit" className="study-mascot" />
+      <View className="sf-row home-top">
+        <View className="identity">
+          <View className="kicker">学习面板　·　{studyTime(Date.now()).slice(5,10)}</View>
+          <View className="hello">{data?.profile?.name || username}，你好！</View>
+          <Text className="sf-muted">{data?.profile?.signature || '今天也按自己的节奏来'}</Text>
+        </View>
+        <Image src={mascot} className="home-pal" mode="aspectFit"/>
       </View>
+      <View className="quick-line">
+        <View onClick={()=>Taro.navigateTo({url:'/pages/desk/index'})}><Image src={deskIcon}/>荣誉小窝</View>
+        <View onClick={history}><Image src={chartIcon}/>统计与历史 ›</View>
+      </View>
+      {data?<View className="metrics" onClick={history}>
+        {['今日学习','本周学习','连续打卡','今日完成'].map((name,i)=><View className={'metric m'+i} key={name}>
+          <Text>{name}</Text>
+          <View><Text className="figure">{[minutes,data.stats.week,data.stats.streak,data.done][i]}</Text> {['分钟','分钟','天','项'][i]}</View>
+        </View>)}
+      </View>:failed?<AppButton onClick={refresh}>读取失败，点击重试</AppButton>:<View className="sf-muted">正在读取学习记录…</View>}
       <Card>
-        {data ? (
-          <>
-            <View className="sf-row">
-              <Text>今日学习</Text>
-              <Text className="study-link" onClick={history}>
-                统计与历史 ›
-              </Text>
-            </View>
-            <View className="study-amount">
-              {minutes}
-              <Text> 分钟</Text>
-            </View>
-            {goal > 0 ? (
-              <>
-                <View className="study-track">
-                  <View style={{ width: Math.min(100, (100 * minutes) / goal) + '%' }} />
-                </View>
-                <View className="sf-muted">
-                  每日目标 {goal} 分钟 ·{' '}
-                  {minutes >= goal ? '已达成' : '还差 ' + (goal - minutes) + ' 分钟'}
-                </View>
-              </>
-            ) : (
-              <View className="study-link" onClick={() => tab('profile')}>
-                设置每日目标 ›
-              </View>
-            )}
-            <View className="sf-row study-line">
-              <Text>本周 {data.stats.week} 分钟</Text>
-              <Text>连续 {data.stats.streak} 天</Text>
-            </View>
-          </>
-        ) : failed ? (
-          <AppButton ghost onClick={refresh}>
-            读取失败，点击重试
-          </AppButton>
-        ) : (
-          <Text className="sf-muted">正在读取学习记录…</Text>
-        )}
+        {goal>0?<><View className="sf-row"><Text>每日目标 {goal} 分钟</Text><Text className="study-link">{minutes>=goal?'已达成':'还差 '+(goal-minutes)+' 分钟'}</Text></View>
+        <View className="study-track"><View style={{width:Math.min(100,100*minutes/goal)+'%'}}/></View></>:data?<View className="study-link" onClick={()=>tab('profile')}>设置每日目标 ›</View>:null}
         {current && (
           <View className="study-line">
             {current.timer.resumedAt === null ? '计时已暂停' : '有未结束的计时'} · 尚未计入统计

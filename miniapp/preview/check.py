@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 root = Path(sys.argv[1]).resolve()
 wx = root / "weapp"
 manifest = json.loads((wx / "app.json").read_text())
-assert len(manifest["pages"]) == 9 and len(manifest["tabBar"]["list"]) == 4
+assert len(manifest["pages"]) == 11 and len(manifest["tabBar"]["list"]) == 5
 assert "本机体验" in manifest["window"]["navigationBarTitleText"]
 for tab in manifest["tabBar"]["list"]:
     for key in ("iconPath", "selectedIconPath"):
@@ -53,17 +53,20 @@ def exercise(browser, origin, width):
         p.wait_for_timeout(350)
     p.goto(origin)
     see("还差 40 分钟")
-    click("学习小窝")
-    click("领取爪印 ›")
-    click("帮我挑一本书")
+    click("荣誉小窝")
+    see("我的书桌")
+    p.locator(".spine").nth(-2).click()
     see("复习传输层")
+    click("抽出小票 ✦")
+    click("领取爪印 ›")
+    click("返回手记")
+    see("已签收")
+    click("让水獭挑一本")
     p.go_back()
     p.wait_for_timeout(500)
-    click("学习助手")
+    click("学习搭子")
     click("今日复盘")
     see("今天已保存 20 分钟")
-    p.go_back()
-    p.wait_for_timeout(500)
     p.evaluate("localStorage.setItem('sf_token','sentinel')")
     click("计划")
     click("＋ 新建任务")
@@ -92,7 +95,9 @@ def exercise(browser, origin, width):
     assert p.evaluate("localStorage.getItem('sf_token')") == "sentinel"
     click("预览登录页")
     see("仅预览")
+    click("已有账号登录")
     assert p.locator('input[placeholder="密码"]').is_disabled()
+    click("返回登录选择")
     click("微信一键登录")
     click("模拟微信进入")
     see("还差 33 分钟")

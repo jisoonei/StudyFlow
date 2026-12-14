@@ -42,6 +42,7 @@ def click(s):
 
 
 def login(c):
+    click("已有账号登录")
     p.locator('input[placeholder="用户名"]').fill(c["username"])
     p.locator('input[placeholder="密码"]').fill(c["password"])
     click("登录并绑定微信")

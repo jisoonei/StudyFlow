@@ -1,0 +1,38 @@
+"""Package the isolated output after check.py. No upload or account access."""
+import json
+from pathlib import Path
+import sys
+from zipfile import ZipFile, ZIP_DEFLATED
+
+root = Path(sys.argv[1]) / "weapp"
+app = json.loads((root / "app.json").read_text())
+if "本机体验" not in app["window"]["navigationBarTitleText"]:
+    raise ValueError("not an offline build")
+project = json.loads((root / "project.config.json").read_text())
+if project["appid"] != "touristappid":
+    raise ValueError("unexpected AppID")
+project["setting"]["urlCheck"] = True
+project["projectname"] = "studyflow-offline-preview"
+project.pop("srcMiniprogramRoot", None)
+with ZipFile(sys.argv[2], "x", ZIP_DEFLATED) as z:
+    z.writestr("README.txt", """萌爪伴学 · 本机体验版
+解压到独立目录，在微信开发者工具中导入 StudyFlow-Preview 文件夹，选择小程序，编译。
+本包使用游客配置，供模拟器试用。无需绑定微信、输入密码、开通云开发或上传代码。
+若工具要求正式 AppID，请先暂停，不要把密钥放入项目。
+首页示例为今日 20 分钟、目标 60 分钟。可在计划页新建任务，点去专注，正计时后结束，再看首页和历史。
+示例只存在本机，不会同步网页。不要填写隐私信息。请勿提审或发布。
+""")
+    for file in sorted(root.rglob("*")):
+        if file.is_symlink():
+            raise ValueError("unexpected link")
+        if not file.is_file():
+            continue
+        name = file.relative_to(root).as_posix()
+        content = file.read_bytes()
+        if name == "project.config.json":
+            content = json.dumps(project, ensure_ascii=False).encode()
+        elif name.startswith("pages/") and name.endswith(".json"):
+            page = json.loads(content)
+            page["navigationBarTitleText"] = "体验 · " + page.get("navigationBarTitleText", "萌爪伴学")
+            content = json.dumps(page, ensure_ascii=False).encode()
+        z.writestr("StudyFlow-Preview/" + name, content)

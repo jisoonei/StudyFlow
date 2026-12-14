@@ -1,0 +1,90 @@
+"""Run against preview/build.sh output only, never use a network backend."""
+import json
+import os
+from pathlib import Path
+import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+root = Path(sys.argv[1]).resolve()
+wx = root / "weapp"
+manifest = json.loads((wx / "app.json").read_text())
+assert len(manifest["pages"]) == 8 and len(manifest["tabBar"]["list"]) == 4
+assert "本机体验" in manifest["window"]["navigationBarTitleText"]
+for page in manifest["pages"]:
+    for ext in ("js", "json", "wxml"):
+        assert (wx / f"{page}.{ext}").is_file()
+js = "".join(p.read_text() for p in wx.rglob("*.js"))
+assert "sf_preview_v1_data" in js
+for marker in ("sf_token", "sf_username", "sf_timer:", "sf_focus_task:", "/auth/login",
+               "127.0.0.1", "api.linnai.online", "登录并绑定微信"):
+    assert marker not in js, marker
+print("PASS preview bundle")
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def exercise(browser, origin, width):
+    p = browser.new_page(viewport={"width": width, "height": 800}, timezone_id="Asia/Shanghai")
+    p.set_default_timeout(5000)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    def limit(route):
+        if route.request.url.startswith(origin) and route.request.method == "GET":
+            route.continue_()
+        else:
+            errors.append(route.request.resource_type)
+            route.abort()
+    p.route("**/*", limit)
+    p.clock.install(time="2026-12-14T04:00:00Z")
+    def see(text):
+        p.get_by_text(text).filter(visible=True).first.wait_for()
+        assert p.evaluate("document.documentElement.scrollWidth") <= width
+    def click(text):
+        p.get_by_text(text, exact=True).filter(visible=True).last.click()
+        p.wait_for_timeout(350)
+    p.goto(origin)
+    see("还差 40 分钟")
+    p.evaluate("localStorage.setItem('sf_token','sentinel')")
+    click("计划")
+    click("＋ 新建任务")
+    p.locator('input[placeholder="任务标题"]').fill("离线任务")
+    p.locator('input[placeholder="预计分钟数"]').fill("10")
+    click("保存")
+    see("离线任务")
+    p.locator(".sf-list-row").filter(has_text="离线任务").get_by_text("去专注").click()
+    see("离线任务")
+    click("正计时")
+    click("开始专注")
+    p.clock.fast_forward(420000)
+    click("结束")
+    click("首页")
+    see("还差 33 分钟")
+    p.reload()
+    see("还差 33 分钟")
+    click("统计与历史 ›")
+    see("读一篇英语短文")
+    see("离线任务")
+    p.go_back()
+    p.wait_for_timeout(500)
+    click("我的")
+    see("本机体验版")
+    assert p.evaluate("localStorage.getItem('sf_token')") == "sentinel"
+    assert not errors, errors
+    print("PASS", width, "task, focus, 27 minutes, reload, history, profile, storage isolation")
+    p.close()
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / "h5"))) as server:
+    Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        for w in (320, 390):
+            exercise(browser, f"http://127.0.0.1:{server.server_port}/", w)
+        browser.close()
+    server.shutdown()

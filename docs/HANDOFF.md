@@ -20,7 +20,7 @@
 | F3-03A | 已集成，H5 补验通过，未提审 / Trae + GPT Work | #36 → feature/backend@d993f21 | 计划页、科目与集合管理、关联入口及账号隔离；仅 miniapp/ | 继续真机验收与 F3-03B，不发布半成品 |
 | AI-01 | V1.1 方案已定稿并回读 / GPT Chat | docs/ai-01-design@e3bbf29（独立文档，未合并） | [专项方案](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/AI_COMPANION_V1.1.md)、[路线图 §16](https://github.com/jisoonei/StudyFlow/blob/e3bbf29/docs/ROADMAP.md#16-ai-学习搭子独立专项2026-12-10)；0元优先、GLM免费候选、用途约束、降级 | AI-02 可认领；公开应用许可/连通性/真实限额待验；无真实调用、无付费、无部署 |
 | F3-03B | 复审通过、已集成 / Trae + GPT Chat | #42 → feature/backend@10f34f1（head 78119cf） | 仅 miniapp/ 5文件；原专注/恢复/记账契约不变 | PR CI 49136628018 四项success；复用Trae API16/16、320px与断网/丢响应15/15、weapp/H5/tsc；真机留F3-04/05；未部署 |
-| F3-03C | 可开工，待 Trae 自行认领 | feature/backend@10f34f1；建议 feat/f3-03c-miniapp-home | 仅 miniapp/；首页、学习统计、个人中心及数据联动 | 复用现有接口/计时器/品牌，不碰后端、AI、网页；契约缺口先登记；定向隔离测试，真机另验；不合并、不部署 |
+| F3-03C | 用户指定 GPT Work 接手，已认领 | feature/backend@10f34f1；建议 feat/f3-03c-miniapp-home | 仅 miniapp/；首页、学习统计、个人中心及数据联动 | 复用现有接口/计时器/品牌，不碰后端、AI、网页；契约缺口先登记；定向隔离测试，真机另验；不合并、不部署 |
 | AI-02 | GPT Work 隔离原型完成，草案 #37 @2b28197 / L3 | feature/backend@d993f21 隔离原型；网页 main@723e069；参考 e3bbf29 | 仅契约、Mock适配、默认关闭、权限/用途/额度/幂等/熔断；不改UI、不调用真API | 独立分支与本地测试；生产基线不明则仅隔离原型；AI-03 联合 Mock CI 通过，见 #38；AI-04 待认领；未授权部署或合并 |
 | AI-03 | 学习数据联动实现、AI-02/03 Mock 联合验收通过 / GPT Chat（L3） | feat/ai-02-mock@2b28197 → feat/ai-03-context@2e63e14；草案 #38 | 显式 plan/recap、当前账号及关联隔离、北京时间/单 SQL 一致快照、只读、幂等限额；相对 AI-02 增量7文件 | CI 49117388468 success；SQLite 106 passed、临时 MySQL 专项50 passed、迁移/HTTP/容器/前端通过；短期服务端多轮会话未实现；不合并、不部署 |
 | AI-04 | 双分支 Mock 联合验收通过 / GPT Chat（L3） | 后端 feat/ai-04-session@649f5d0（#39）；网页 feat/ai-04-web@35c7551（#40） | 15分钟/6轮/账号隔离短期会话；现有学伴接入、显式上下文、取消/新对话、降级；本机显式开启 | CI 49118575263 五项 success，SQLite109/MySQL53，Chromium 联合通过；真实模型、生产基线与跨进程待验，未合并/未生产发布；AI-05 待认领 |
@@ -111,6 +111,9 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work 接手 Trae 待办
+- F3-03C 从 10f34f1 接续，仅 miniapp/。AI-06A 现场只读核对接手，HTTPS health 返回 ok，当前无 ECS 运维会话，Cloudflare 未登录，生产基线与备份恢复不能由健康页推断。Trae 暂停，避免重复开工。
 
 ### 2026-12-14 · GPT Work · AI-QA-02 离线试用准备
 - [#52](https://github.com/jisoonei/StudyFlow/pull/52) test/ai-readiness@57b04d0 已回读，仅文档和测试。评分工具原可漏判意外计时变化和缺失字段，改为验证实际效果、五类覆盖及输入、预测、答案独立封存摘要。新命令见 docs/AI-06A.md。95 条模拟回归、双时区、20 条自编流程自测通过。独立成绩尚无。

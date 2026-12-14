@@ -31,7 +31,7 @@
 | AI-05B2 | GPT Work 隔离实现及回归完成 | feat/ai-05b1-local@a15fb52 → feat/ai-05b2-local@9f94474（草案 [#44](https://github.com/jisoonei/StudyFlow/pull/44)） | 既有待办与独立计时、暂停继续、提醒读回；B3 见上 | 双开关默认关，未合并未部署 |
 | AI-05B | GPT Work B1 隔离实现与回归完成，B2 见上，B3 见上 | main@723e069 → feat/ai-05b1-local@a15fb52（草案 #43）；[V2.1@f6cfc60](https://github.com/jisoonei/StudyFlow/blob/f6cfc60/docs/AI_COMPANION_V2.1.md)，开发前核对最新基线 | B1 解析、澄清、只读与预填；B2 复用本机能力；B3 契约评审后幂等写入 | 80 条固定样本及另留盲测；明确≥95%，零错误写入、越权、重复记账、模型调用及扣次；不部署 |
 | AI-05C | GPT Work / 异常回归通过，待独立验收 | #50 → [#51](https://github.com/jisoonei/StudyFlow/pull/51)@bb3f50e | 只读安排、复盘、鼓励及换项恢复，详见该分支 docs/AI-05C.md | 默认关闭，草稿未合并未部署，沿用 AI-06A 现场前置条件 |
-| AI-QA-02 | GPT Work 已认领 | #51@bb3f50e → test/ai-readiness | AI-06A 盲测评分与发布回退核对、AI-05D 离线预算演算 | 仅工具、测试和文档，不启用模型、不部署 |
+| AI-QA-02 | GPT Work / 离线核验完成 | #51@bb3f50e → [#52](https://github.com/jisoonei/StudyFlow/pull/52)@57b04d0 | 评分校验、源码包回退演练、AI-05D 离线演算 | 未独立盲测、未接模型、未上线 |
 | AI-06A | GPT Work / 隔离发布准备完成，待现场、真机和独立盲测 | 863a7df → feature/ai-06a-c3@18d0485；#49 → [#50](https://github.com/jisoonei/StudyFlow/pull/50)@343e700 | 仅供旧 c3 基线评估，独立于 #48，不合并两条迁移 | 未部署未合并，AI-05C 另排 |
 | AI-05D / AI-06B | 后置独立可选 / L3 | V2.0 §4 | 单一轻量模型，仅情绪支持、学习方法；限额/零费用、拒绝深度问答 | 6–10h估算，不阻塞网页或小程序；真实授权与质量另验 |
 | AI-07 | 待小程序核心验收 / L2 | 复用本地学伴契约 | 小程序自然语言入口 | 4–6h估算，不阻塞核心提审 |
@@ -111,6 +111,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-14 · GPT Work · AI-QA-02 离线试用准备
+- [#52](https://github.com/jisoonei/StudyFlow/pull/52) test/ai-readiness@57b04d0 已回读，仅文档和测试。评分工具原可漏判意外计时变化和缺失字段，改为验证实际效果、五类覆盖及输入、预测、答案独立封存摘要。新命令见 docs/AI-06A.md。95 条模拟回归、双时区、20 条自编流程自测通过。独立成绩尚无。
+- [复现说明](https://github.com/jisoonei/StudyFlow/blob/57b04d0/docs/AI-QA-02.md)。18d0485 隔离 SQLite 原版升级回退重放与两套可复现源码包解包兼容演练通过。兼容包仅供已迁移 b6 的环境评估。未构建镜像、未验生产备份。AI-05D 仅离线演算，真实调用和扣次为零。
+- Trae 待额度恢复。独立出题、物理真机、微信 77、生产基线、恢复证据和前端回退点未齐。未改运行时、未部署。需要撤销工具变更可使用 #51，旧评分结果不可作放行依据。
 
 ### 2026-12-14 · GPT Work · AI-05C 换项异常回归
 - #51 aec7813 → [bb3f50e](https://github.com/jisoonei/StudyFlow/commit/bb3f50e)，已回读。320px 复现换项断网后丢失建议、消息键重复。修复后只允许同账号在原有效期内重新换项，不恢复旧卡片或启动授权。统一消息编号。

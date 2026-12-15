@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| AUDIT-01 | GPT Work 已认领 | main@723e069、feature/backend@10f34f1、交接簿@9df0dbe | 项目完成度、PR 及发布依赖审计 | 不合并、不部署 |
 | B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |
 | ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；合并前及合并后 CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
 | F2-CLOSE | 已完成 / GPT Work | main@f89f82e + test/f2-final-joint@467acd7 | test/f2-close-mysql@e50cd80，21/21 通过，迁移往返通过 | Beta 按 F2-BETA-DEPLOY 阿里云 ECS 方案待授权；正式站保留 Mock |

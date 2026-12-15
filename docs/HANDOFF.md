@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| WEB-REL-01 | GPT Work 已认领 | main@723e069 + #51@bb3f50e | 用户授权网页本地助手及累计网页改动发布，核验正式产物 | 不启用新建回执、模型或广告，不改 ECS 和小程序 |
+| WEB-REL-01 | GPT Work 网页已上线并复核 | [#68](https://github.com/jisoonei/StudyFlow/pull/68) main@6c4af1b | 含 #43、44、46、49、50、51 网页增量。本机动作与只读复盘开启 | 对话直接建任务、真实模型、广告关闭，未改后端与小程序 |
 | AUDIT-01 | 审计完成 | main@723e069、feature/backend@10f34f1、#65@a8baa98 | 67 PR、81 分支及发布依赖已核对 | 待正式配置预检与真机验收，未合并、未部署 |
 | B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |
 | ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；合并前及合并后 CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |
@@ -128,6 +128,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-15 · GPT Work · WEB-REL-01 网页正式发布
+
+- 用户授权发布。main@723e069 → [#68](https://github.com/jisoonei/StudyFlow/pull/68) → main@6c4af1b，合并树与候选 9586041 无差异。此前 B1/B2/C 默认关闭的记录仅代表当时状态。正式版启用 LOCAL、ACTIONS、INSIGHTS，CREATE 关闭。桌面侧栏「学习搭子」，手机首页「更多 → 学习搭子」。计时、提醒仅在支持本机能力时执行，创建任务保留手动确认。
+- 类型检查、正式参数构建、80+20 解析、动作与账号隔离、计时恢复、双时区复盘与开关对照通过。Chromium 320/390/1280 使用合成接口数据，从菜单进入并验证推荐、断网换项重试、复盘、提醒和计时。未用真实生产账号做写入验收。
+- 正式域名首页、主 JS/CSS、清单与三张图标共 7 项 HTTP 200 且与构建逐字节一致。中断恢复后再次核实 main、首页及 index-hbmMvAp3.js 一致，API /api/v1/health 返回 200 ok。未改 ECS、数据库、小程序，未调用模型或开启广告。
+- 回退可恢复 723e069 对应网页产物，保留本机计时和提醒数据。B3 直接新建仍需生产基线与恢复演练，未随本次启用。
 
 ### 2026-12-15 · GPT Work · AUDIT-01 发布审计完成
 

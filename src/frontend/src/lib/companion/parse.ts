@@ -177,9 +177,13 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
     .replace(/[０-９，：！]/g, (ch) => ch.normalize("NFKC"))
     .trim()
     .replace(/[。!？?]+$/, "");
+  if (draft && /^(?:那就|那|还是|就|改到|换到)\s*[^，,。]+(?:分钟?|小时|刻钟)(?:吧|好了)?$/.test(s)) {
+    const value = s.replace(/^(?:那就|那|还是|就|改到|换到)\s*/, "").replace(/(?:吧|好了)$/, "").replace(/\s+(?=分钟?|小时|刻钟)/g, "");
+    if (value.match(duration)?.[0] === value) s = value;
+  }
   const q = s.replace(/\s+/g, "").replace(/^从现在(?=开始)/, "");
   if (
-    /(?:不要|别|不用|不想|无需|不要再)(?:给我|帮我|替我|再)?(?:看|展示|获取|打开|列|显示|查|读|建|加|新建|安排|推荐|提醒)/.test(
+    /(?:不要|别|不用|不想|无需|不要再)(?:给我|帮我|替我|再)?(?:设置|设个|看|展示|获取|打开|列|显示|查|读|建|加|新建|安排|推荐|提醒)/.test(
       q,
     )
   )
@@ -297,7 +301,7 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
   )
     return ask("请一次创建一个待办。");
   const create =
-    /^(?:请)?(?:帮我|给我|我想|我要)?(?:新建|创建|添加|新增|加|建|列)(?:一个|一项|一条|个|条)?/;
+    /^(?:请)?(?:帮我|给我|我想|我要)?(?:新建|创建|添加|新增|加|建|列|设置|设定|设)(?:一个|一项|一条|个|条)?/;
   if (
     create.test(s) &&
     !/^(请|帮我|给我)?列(出|一下)/.test(q) &&
@@ -320,7 +324,7 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
       .replace(duration, "")
       .replace(/[, ]*预计\s*$/, "")
       .replace(/[, :]*$/, "")
-      .replace(/的?(?:待办|任务)$/, "")
+      .replace(/的?\s*(?:待办|任务)$/, "")
       .replace(/^[, :]+|[, :]+$/g, "")
       .trim();
     if (needsClarification(title))

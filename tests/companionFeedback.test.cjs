@@ -1,0 +1,24 @@
+// Bundle parse.ts and history.ts into the directory passed as the first argument.
+const assert = require("node:assert/strict");
+const { parse } = require(process.argv[2]+"/parse.js");
+const { readThreads,storeThread } = require(process.argv[2]+"/history.js");
+const now = new Date();
+const draft = parse("给我设置一个背单词的任务 20分钟",now);
+assert.deepEqual(draft,{kind:"task",title:"背单词",minutes:20,thenStart:false});
+assert.deepEqual(parse("那就15分钟吧",now,draft),{...draft,minutes:15});
+assert.equal(parse("不要给我设置一个背单词的任务20分钟",now).kind,"ask");
+assert.equal(parse("看看今天的任务",now).kind,"tasks");
+assert.equal(parse("建个背单词任务",now).title,"背单词");
+const entries=new Map();
+global.localStorage={getItem:k=>entries.get(k),setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};
+for(let i=0;i<21;i++)storeThread("A",String(i),Array(63).fill({type:"user",text:"你好"}));
+assert.equal(readThreads("A").length,20);
+assert.equal(readThreads("A")[0].lines.length,60);
+assert.equal(readThreads("B").length,0);
+storeThread("A","20",[]);
+assert.equal(readThreads("A")[0].id,"19");
+entries.set("B",JSON.stringify([{id:"b",time:1,lines:[{type:"ai",text:"ok",action:{page:"focus"}}]}]));
+assert.deepEqual(readThreads("B")[0].lines,[{type:"ai",text:"ok"}]);
+entries.set("B","{");
+assert.deepEqual(readThreads("B"),[]);
+console.log("PASS screenshot, follow-up, negation, history limits, isolation, deletion and text-only restore");

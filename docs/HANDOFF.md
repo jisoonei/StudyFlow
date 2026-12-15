@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| WEB-PLAN-05 | GPT Work 已认领 | #72@f208fab | 任务菜单视觉与容量评估 | 隔离预览，不改生产 |
 | WEB-CHAT-04 | GPT Work 已隔离验证，待预览确认 | main@6360580 → [#72](https://github.com/jisoonei/StudyFlow/pull/72)@f208fab | 下拉查看最近 30 条、计划弹窗及新增待办语句 | 未部署，替代 #71 |
 | WEB-CHAT-03 | 已由 WEB-CHAT-04 取代，勿合入 | main@6360580 → [#71](https://github.com/jisoonei/StudyFlow/pull/71)@8ef98f1 | 左侧会话栏、全文搜索、分组与置顶改名 | 未合并未部署 |
 | WEB-REL-02 | GPT Work 已上线并复核 | [#70](https://github.com/jisoonei/StudyFlow/pull/70) → main@6360580 | 首页双入口、任务草稿追问、本机历史 | 正式域名 7/7 匹配，未改后端 |

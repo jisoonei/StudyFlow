@@ -23,7 +23,7 @@
 | AI-05D-REPLY | GPT Work / 离线回复演练通过 | #59@0c5be0c → [#60](https://github.com/jisoonei/StudyFlow/pull/60)@5846b8b | 9 项双时区、额度回归与联合脚本通过 | 不含真实自由文本评测，无外发未部署 |
 | AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
-| M-01-QA | GPT Work 已认领 | #66@50f0667 → test/m01-recovery | 多进程、异常退出、重试与 MySQL 隔离脚本 | 不部署、不接模型 |
+| M-01-QA | GPT Work SQLite 隔离通过 | #66 → Draft #67@79a68de | 中断、多进程竞争、跨日重放 | MySQL 8 待实测，未部署 |
 | M-01-PREP | GPT Work 隔离候选完成 | #48@ec95d8f → Draft #66@50f0667 | 后端额度分账、预占、激励核销预留 | 默认关闭，无广告无真实调用，未部署 |
 | AI-05C-M | GPT Work 候选完成，待统一验收 | #64 → Draft #65@a8baa98 | 本地安排、换项、复盘及隔离验证 | 常规默认关，无模型未部署 |
 | F3-04I | GPT Work 双端回归通过 | #64@d16cd3a + main@723e069 | 临时 SQLite、H5 和网页双端 320/390 | 仍用 H 统一验收，不部署 |
@@ -126,6 +126,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-15 · GPT Work · M-01-QA 额度恢复演练
+- #67 test/m01-recovery@79a68de 基于 #66。临时 SQLite 连续三轮提交前后异常退出、每轮四组八进程争用、跨日去重及未决保留通过。原 12 项回归通过。
+- 本机无 MySQL 或 Docker，已离线生成 MySQL 迁移 SQL，非 CI 环境脚本拒绝运行符合预期。真实命令和隔离前提见 docs/M-01-PREP.md。仅测试和文档，回退至 #66，不影响 J 版、服务或开关。未接广告、未调用模型、未部署。
 
 ### 2026-12-15 · GPT Work · M-01-PREP 后台额度与奖励预留
 - #66 feat/m01-quota-reserve@50f0667 基于 #48，f1 → f2a010000001。仅内部服务与迁移，默认关闭，无路由、SDK、真实核验器、模型、广告或支付，例示次数未定为运营参数。J 版不变。

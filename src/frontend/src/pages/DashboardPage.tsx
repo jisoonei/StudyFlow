@@ -147,7 +147,13 @@ export default function DashboardPage({
           </button>
         </div>
       </header>
-      <button type="button" className="sf-reminder-home-entry" onClick={()=>onNavigate("reminders")}><span className="sf-reminder-home-icon"><BellRing size={20}/></span><span className="sf-reminder-home-copy"><strong>学习提醒</strong><span>{next?`${nextTime} · ${next.r.title}`:"安排下一次学习"}</span></span><span className="sf-reminder-home-end">{next?(next.r.pendingAt!=null?"待确认":"查看安排"):"去设置"}<ChevronRight size={17}/></span></button>
+      <div className="sf-mobile-tools">
+        <button type="button" className="sf-reminder-home-entry sf-pal-link" onClick={()=>onNavigate("study-tips")}>
+          <img width="44" height="44" alt="" src={import.meta.env.BASE_URL+"desk/idle.webp"}/>
+          <span className="sf-reminder-home-copy"><strong>学习搭子</strong><span>聊聊怎么学</span></span>
+        </button>
+        <button type="button" className="sf-reminder-home-entry" onClick={()=>onNavigate("reminders")}><span className="sf-reminder-home-icon"><BellRing size={20}/></span><span className="sf-reminder-home-copy"><strong>学习提醒</strong><span>{next?`${nextTime} · ${next.r.title}`:"安排下一次学习"}</span></span><span className="sf-reminder-home-end">{next?(next.r.pendingAt!=null?"待确认":"查看安排"):"去设置"}<ChevronRight size={17}/></span></button>
+      </div>
       {queries.some((q) => q.isError) ? (
         <div className="sf-card" role="alert">
           部分学习数据未能读取。

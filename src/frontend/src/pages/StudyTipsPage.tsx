@@ -12,7 +12,10 @@ import { cn } from "@/lib/utils";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
 import { api } from "../api/client";
-import { getActiveAccount } from "../lib/account";
+import { readThreads, storeThread, type Thread } from "../lib/companion/history";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { History, Trash2 } from "lucide-react";
+import { accountScopedKey, getActiveAccount } from "../lib/account";
 import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 import { getActiveTimer } from "../lib/timer";
 import type { Page } from "../components/Layout";
@@ -178,7 +181,47 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   const retryPlan = useRef<Context | undefined>(undefined);
   const latest = useRef(0);
   const composing = useRef(false);
+  const checkIn = useRef(0);
   const [messages,setMessages]=useState<Message[]>([]);
+  const [archiveKey] = useState(()=>accountScopedKey("studyflow:chat:v1"));
+  const [saveHistory,setSaveHistory]=useState(()=>{
+    try {return !!archiveKey && localStorage.getItem(archiveKey+":off")!=="1";} catch{return false;}
+  });
+  const [archive,setArchive] = useState<Thread[] | null>(null);
+  const [thread,setThread] = useState("");
+  const [removing,setRemoving] = useState("");
+  useEffect(()=>{
+    if (!saveHistory || !archiveKey || !messages.length || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
+    const id=thread || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+    if (!thread) setThread(id);
+    try {
+      storeThread(archiveKey,id,messages.slice(-60).map(({type,text,tasks,recap})=>({
+        type,text:[text,recap && ("今日 "+recap.minutes+" 分钟，完成 "+recap.done+" 项，待办 "+recap.pending+" 项"),
+          tasks?.rows.map(t=>t.title+" · "+t.plannedMinutes+" 分钟").join("、")].filter(Boolean).join(" ").slice(0,1500)
+      })));
+    } catch {toast.error("本机空间不足，对话未保存。",{id:"chat-storage"});}
+  },[archiveKey,thread,messages,saveHistory]);
+  function openThread(item?:Thread){
+    if (locked.current) return;
+    request.current++;
+    followLatest.current=true;
+    context.current=undefined;
+    retryPlan.current=undefined;
+    latest.current=0;
+    checkIn.current=0;
+    setInput(""); setHint(""); setThread(item?.id || "");
+    setMessages(item ? item.lines.map(line=>({...line,id:++msgId})) : []);
+    setArchive(null); setRemoving("");
+  }
+  function removeThread(id:string){
+    if (!archiveKey || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
+    if (removing!==id) return setRemoving(id);
+    try {
+      storeThread(archiveKey,id,[]);
+      if (thread===id) openThread();
+      setRemoving(""); setArchive(readThreads(archiveKey));
+    } catch {toast.error("删除失败，请重试。");}
+  }
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
   const [hint, setHint] = useState("");
@@ -240,7 +283,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   }
   useEffect(()=>{
     const owner=getActiveAccount();
-    if(owner && hasPending(owner)) void askLocal("核对上次创建");
+    if(createEnabled && owner && hasPending(owner)) void askLocal("核对上次创建");
   },[]);
   async function askLocal(question:string,retry?:Receipt["retry"]){
     const owner = getActiveAccount();
@@ -257,6 +300,36 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     locked.current = true;
     setBusy(true);
     try {
+      const continuing=checkIn.current>Date.now();
+      checkIn.current=0;
+      if (/^(?:我)?(?:今天|现在|有点|真的|好)?(?:不想学了?|学不进去|好累啊?|没动力|不知道学什么)[啊呀了。！!]*$/.test(question)) {
+        checkIn.current=Date.now()+900000;
+        return append({text:"先不急着订计划。你现在是有点累，还是不知道从哪开始？"});
+      }
+      if (continuing && /^(?:我|就是|有点|太|好|很)*(?:累|困|没精神|没力气)[了啊呀。！!]*$/.test(question))
+        return append({text:"那就先歇一会儿。回来以后只做一小步，比如翻到上次停下的那页。想试试的话，告诉我你有几分钟。"});
+      if (continuing && /^(?:我|就是)?(?:不知道从哪(?:里)?开始|不知道怎么开始|不知道先学什么|后者)[。！!]*$/.test(question))
+        return append({text:"我们先挑一件小事。你现在有多少时间？可以说“我有 15 分钟，帮我安排一项”，我会从待办里挑。"});
+      if (previous?.draft && /^(怎么学|怎么安排|具体怎么做|怎么背|帮我拆一下|怎么分配时间)[？?。]?$/.test(question)) {
+        const draft=previous.draft;
+        const n=draft.minutes;
+        context.current={...previous,turns:previous.turns+1};
+        const part=n && Math.max(1,Math.floor(n/4));
+        const vocab=/单词|词汇/.test(draft.title);
+        const steps=n && part && n>=4
+          ? (vocab ? "先用"+part+"分钟遮住释义自测，再用"+(n-2*part)+"分钟把错词放进例句，最后"+part+"分钟打乱顺序再测一次。"
+            : "先用"+part+"分钟列出目标，再用"+(n-2*part)+"分钟集中练习，最后"+part+"分钟合上资料回忆要点。")
+          : "先试一小步，做完再回想哪里卡住了。";
+        const messageId=++msgId;
+        latest.current=messageId;
+        setMessages(prev=>[...prev,{type:"ai",id:messageId,text:"「"+draft.title+"」"+steps+(n?"也可以说“改成 15 分钟”。":"你打算学多久？"),draft:n?{...draft,minutes:n}:undefined}]);
+        return;
+      }
+      if (previous?.draft?.minutes && /^(确认|确认添加|好的|就这样|保存|添加吧)[。！!]?$/.test(question)) {
+        const draft=previous.draft;
+        append({text:"已带到计划页，请点「添加」保存。"});
+        return onPrefill({...draft,minutes:previous.draft.minutes});
+      }
       if (createEnabled && question==="继续启动刚才的任务") {
         if (!previous?.fromCreation || previous.choices?.length!==1)
           return append({text:"没有可继续的创建结果，请先查看待办。"});
@@ -398,12 +471,37 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
         <h1 className="page-title">学习搭子</h1>
-        {!welcome && (
+        <div className="sf-chat-tools">
+          <button className="sf-companion-reset" type="button" aria-label="历史对话" disabled={busy}
+            onClick={()=>setArchive(readThreads(archiveKey))}><History size={16}/>历史</button>
           <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
-            onClick={() => { followLatest.current = true; context.current=undefined; latest.current=0; setMessages([]); setInput(""); }}>
-            <PencilLine size={16}/>新对话
-          </button>
-        )}
+            onClick={()=>openThread()}><PencilLine size={16}/>新对话</button>
+        </div>
+        <Dialog open={archive!==null} onOpenChange={open=>{if(!open){setArchive(null);setRemoving("");}}}>
+          <DialogContent className="sf-thread-dialog">
+            <DialogTitle>历史对话</DialogTitle>
+            <DialogDescription>仅保存在此浏览器，按账号分开。最多 20 段，每段最近 60 条。打开后可继续提问，旧操作不会重放。</DialogDescription>
+            <label className="sf-history-switch"><input type="checkbox" checked={saveHistory} onChange={e=>{
+              if (!archiveKey) return;
+              try {
+                if (e.target.checked) localStorage.removeItem(archiveKey+":off");
+                else localStorage.setItem(archiveKey+":off","1");
+                setSaveHistory(e.target.checked);
+                openThread();
+              } catch {toast.error("本机存储不可用。");}
+            }}/>保存新对话到本机（切换后开始新对话）</label>
+            <div className="sf-threads">
+              {!archive?.length && <p>还没有保存的对话</p>}
+              {archive?.map(item=><div key={item.id}>
+                <button type="button" onClick={()=>openThread(item)}>
+                  <strong>{item.lines.find(l=>l.type==="user" && !/^(你好|您好|嗨|哈喽|hi|hello)[！!。 ]*$/i.test(l.text))?.text || item.lines[0].text || "学习对话"}</strong>
+                  <small>{new Date(item.time).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} · {item.lines.length} 条</small>
+                </button>
+                <button type="button" aria-label={removing===item.id?"确认删除":"删除对话"} onClick={()=>removeThread(item.id)}>{removing===item.id?"确认删除":<Trash2 size={17}/>}</button>
+              </div>)}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </header>
     <div className="sf-chat-band sf-companion-body">
@@ -413,7 +511,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
             tabIndex={welcome ? -1 : 0} aria-label={welcome ? "学习搭子欢迎页" : "对话消息，向上滚动查看历史"}>
             {welcome ? <div className="sf-companion-welcome">
               <div className="sf-companion-art-stage">
-                <span className="sf-companion-greeting">{hint || "我们先从一件小事开始吧。"}</span>
+                <span className="sf-companion-greeting">{hint || "试试说「建个背单词任务」"}</span>
                 <img src={welcomePortrait} alt="StudyFlow 小水獭学伴" width={640} height={640}/>
               </div>
               <h2>今天，想学点什么？</h2>
@@ -431,9 +529,9 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                         onClick={()=>{if(validCard(msg.id))void askLocal("重试上次创建",msg.retry);}}>
                         核对并重试同一任务 <ArrowRight size={15}/>
                       </button>}
-                      {msg.draft&&<button type="button" className="sf-companion-inline-link"
+                      {msg.draft&&msg.id===latest.current&&<button type="button" className="sf-companion-inline-link"
                         onClick={()=>{if(validCard(msg.id) && msg.draft) {latest.current=0;onPrefill(msg.draft);}}}>
-                        {msg.draft.kind==="task"?"预填待办":msg.draft.kind==="focus"?"设置专注":"预填提醒"} <ArrowRight size={15}/>
+                        {msg.draft.kind==="task"?"去确认添加":msg.draft.kind==="focus"?"设置专注":"预填提醒"} <ArrowRight size={15}/>
                       </button>}
                       {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">{msg.tasks.caption ?? "当前待办"} · {msg.tasks.total} 项</div>
                         {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.group && t.group+" · "}{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>void selectTask(msg,t)}>开始 <ArrowRight size={14}/></button></div>)}
@@ -451,7 +549,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
               <input ref={inputRef} onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
               <div className="sf-companion-note">
-                <span>本地陪伴中</span>预设互动
+                <span>本地陪伴中</span>{saveHistory?"本机记录":"未保存"}
               </div>
               <button type="submit" disabled={!input.trim() || busy} aria-label="发送消息"
                 data-ocid="study_tips.submit_button"

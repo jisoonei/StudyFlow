@@ -17,6 +17,7 @@ import type {
 
 import { previewBooks } from "../lib/homePreview";
 import { accountScopedKey, getActiveAccount } from "../lib/account";
+import { registrationError } from "../lib/registrationRules";
 
 const MOCK_USERNAME = "studyflow:mock:username";
 const STORAGE_BASE_KEY = "studyflow:mock:v2";
@@ -431,9 +432,12 @@ export const mockApi: Api = {
     return { token: "mock-token", username };
   },
 
-  async register(username) {
-    localStorage.setItem(MOCK_USERNAME, username);
-    return { token: "mock-token", username };
+  async register(username, password) {
+    const error = registrationError(username, password);
+    if (error) throw new Error(error);
+    const name = username.trim();
+    localStorage.setItem(MOCK_USERNAME, name);
+    return { token: "mock-token", username: name };
   },
 
   async me() {

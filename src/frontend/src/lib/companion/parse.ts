@@ -300,6 +300,14 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
     )
   )
     return ask("请一次创建一个待办。");
+  // An explicit duration belongs to the proposed task, never to its name.
+  if (minutes && /^(?:请)?(?:帮我|给我)?(?:开始|启动)(?:一个|一项|个)?/.test(q) &&
+      /(?:待办|任务)/.test(q) && !/已经|已有|里面|待办里|第[一二三四五六七八九十0-9]|[吗呢？?]|然后|并且/.test(raw)) {
+    const title=s.replace(/^(?:请)?(?:帮我|给我)?(?:开始|启动)(?:一个|一项|个)?/, "")
+      .replace(duration,"").trim().replace(/^(?:待办|任务)/,"").replace(/的?(?:待办|任务)$/,"").trim();
+    if (!needsClarification(title) && title.length<=255)
+      return {kind:"task",title,minutes,thenStart:true};
+  }
   const create =
     /^(?:请)?(?:帮我|给我|我想|我要)?(?:新建|创建|添加|新增|加|建|列|设置|设定|设)(?:一个|一项|一条|个|条)?/;
   if (

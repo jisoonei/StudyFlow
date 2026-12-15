@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { claimTimer, elapsedOf, formatClock, releaseTimer, restoreTimerIfIdle } from "../lib/timer";
 import { getActiveAccount } from "../lib/account";
 import {
-  ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
+  Check, ChevronLeft, ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
   Pause,
   Play,
   Plus,
@@ -38,7 +37,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./plan.css";
 import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
 import { toast } from "sonner";
@@ -136,6 +135,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
 
   // 新建集合表单
   const [collectionOpen, setCollectionOpen] = useState(false);
+  const editorViewport = useCompactDialogViewport(taskOpen || collectionOpen, 20);
   const [collectionName, setCollectionName] = useState("");
 
   // 仅在重新获取待办成功后释放已完成或已删除任务，不能用空缓存判断。
@@ -459,11 +459,13 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
         </DialogContent>
       </Dialog>
       <Dialog open={collectionOpen} onOpenChange={(open) => { setCollectionOpen(open); if (!open) setEditingCollection(null); }}>
-          <DialogContent className="rounded-3xl max-w-sm">
+          <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
+            onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
               <DialogTitle className="font-extrabold">{editingCollection ? "重命名集合" : "新建集合"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleAddCollection} className="space-y-4 mt-2">
+            <form onSubmit={handleAddCollection} className="sf-profile-form">
+              <div className="sf-profile-fields">
               <div className="space-y-1.5">
                 <Label>集合名称</Label>
                 <Input
@@ -471,10 +473,10 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   value={collectionName}
                   onChange={(e) => setCollectionName(e.target.value)}
                   className="rounded-xl"
-                  autoFocus
                 />
               </div>
-              <div className="flex gap-2 pt-1">
+              </div>
+              <div className="sf-editor-actions">
                 <Button
                   type="button"
                   variant="outline"
@@ -495,11 +497,13 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
           </DialogContent>
         </Dialog>
         <Dialog open={taskOpen} onOpenChange={(open) => { setTaskOpen(open); if (!open) closeTaskDialog(); }}>
-          <DialogContent className="rounded-3xl max-w-sm">
+          <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
+            onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
               <DialogTitle className="font-extrabold">{editingTask ? "编辑任务" : "新建任务"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleAddTask} className="space-y-4 mt-2">
+            <form onSubmit={handleAddTask} className="sf-profile-form">
+              <div className="sf-profile-fields">
               <div className="space-y-1.5">
                 <Label>任务名</Label>
                 <Input
@@ -507,7 +511,6 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="rounded-xl"
-                  autoFocus
                 />
               </div>
               <div className="space-y-1.5">
@@ -547,7 +550,8 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex gap-2 pt-1">
+              </div>
+              <div className="sf-editor-actions">
                 <Button
                   type="button"
                   variant="outline"
@@ -678,6 +682,12 @@ function TaskCard({
   onSchedule?:()=>void;
   reminderTarget:boolean;
 }) {
+  const [moving, setMoving] = useState(false);
+  const moveRef = useRef<HTMLDivElement>(null);
+  const switchMenu = (next: boolean) => {
+    setMoving(next);
+    requestAnimationFrame(() => moveRef.current?.focus());
+  };
   const elapsedSec = timer ? elapsedOf(timer.accumulatedSec, timer.resumedAt) : 0;
   const over = timer ? elapsedSec >= task.plannedMinutes * 60 : false;
 
@@ -709,25 +719,50 @@ function TaskCard({
               <Play className="w-4 h-4 mr-1" /> 开始
             </Button>
           )}
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={(open) => { if (!open) setMoving(false); }}>
             <DropdownMenuTrigger asChild>
               <button type="button" className="sf-plan-more" aria-label={`管理任务 ${task.title}`}><Ellipsis size={18} /></button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="rounded-xl">
-              <DropdownMenuItem onSelect={onEdit}><Pencil size={16} /> 编辑任务</DropdownMenuItem>
-              {onSchedule&&<DropdownMenuItem onSelect={onSchedule}><Clock3 size={16}/>设置学习提醒</DropdownMenuItem>}
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger><Folder size={16} /> 移动到集合</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-h-[40dvh] max-w-[240px] overflow-y-auto rounded-xl">
-                  <DropdownMenuItem disabled={task.collectionId == null} onSelect={() => onMove(UNGROUPED)}>未分组</DropdownMenuItem>
-                  {collections.map((c) => (
-                    <DropdownMenuItem key={c.id} disabled={task.collectionId === c.id} onSelect={() => onMove(String(c.id))}>
+            <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12} className="sf-task-menu"
+              aria-label={moving ? "选择集合" : "任务操作"}
+              onKeyDown={(e) => {
+                if (moving && (e.key === "ArrowLeft" || e.key === "Escape")) {
+                  e.preventDefault();
+                  switchMenu(false);
+                }
+              }}>
+              {moving ? <>
+                <DropdownMenuItem className="sf-task-back" ref={moveRef} onSelect={(e) => {
+                  e.preventDefault();
+                  switchMenu(false);
+                }}>
+                  <ChevronLeft /> 移动到集合
+                </DropdownMenuItem>
+                {[{ id: null, name: "未分组" }, ...collections].map((c) => {
+                  const current = (task.collectionId ?? null) === c.id;
+                  return (
+                    <DropdownMenuItem key={c.id ?? UNGROUPED} disabled={current}
+                      aria-current={current || undefined}
+                      onSelect={() => onMove(c.id === null ? UNGROUPED : String(c.id))}>
+                      {c.id === null ? <Inbox /> : <Folder />}
                       <span className="truncate" title={c.name}>{c.name}</span>
+                      {current && <Check />}
                     </DropdownMenuItem>
-                  ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuItem disabled={!!timer} className="text-destructive" onSelect={onDelete}><Trash2 size={16} /> 删除任务</DropdownMenuItem>
+                  );
+                })}
+              </> : <>
+                <DropdownMenuItem onSelect={onEdit}><Pencil /> 编辑任务</DropdownMenuItem>
+                {onSchedule && <DropdownMenuItem onSelect={onSchedule}><Clock3 /> 设置学习提醒</DropdownMenuItem>}
+                <DropdownMenuItem ref={moveRef} onSelect={(e) => {
+                  e.preventDefault();
+                  switchMenu(true);
+                }}>
+                  <Folder /> 移动到集合 <ChevronRight />
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!!timer} className="sf-task-remove" onSelect={onDelete}>
+                  <Trash2 /> 删除任务
+                </DropdownMenuItem>
+              </>}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

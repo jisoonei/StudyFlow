@@ -9,7 +9,16 @@ import tempfile
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _TMP_DIR = tempfile.mkdtemp(prefix="studyflow-test-")
 _DB_PATH = os.path.join(_TMP_DIR, "test.db").replace("\\", "/")
-os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH}"
+# Opt-in only for the dedicated disposable GitHub-hosted CI MySQL service.
+# Never reuse an arbitrary inherited URL (including real deployment databases).
+if os.environ.get("STUDYFLOW_TEST_MYSQL") == "1":
+    expected = "mysql+pymysql://root:root@127.0.0.1:3306/studyflow_ai_ci?charset=utf8mb4"
+    if (os.environ.get("GITHUB_ACTIONS") != "true" or
+            os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or
+            os.environ.get("DATABASE_URL") != expected):
+        raise RuntimeError("MySQL tests require the dedicated disposable CI database")
+else:
+    os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH}"
 os.environ.pop("CORS_ORIGINS", None)
 
 import pytest

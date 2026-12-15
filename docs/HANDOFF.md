@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| WEB-CHAT-02 | GPT Work 已认领 | main@6c4af1b | 截图任务误判、连续对话、本机历史和首页直达 | 独立预览，未授权发布 |
 | MINI-REL-01 | GPT Work 隔离联合回归通过 | feature/backend@10f34f1 → [草稿 #69](https://github.com/jisoonei/StudyFlow/pull/69)@a0e2ade | 十批集成、云调用客户端、候选构建检查与文档 | 待微信环境和真机，未合并、未上传、未部署 |
 | WEB-REL-01 | GPT Work 网页已上线并复核 | [#68](https://github.com/jisoonei/StudyFlow/pull/68) main@6c4af1b | 含 #43、44、46、49、50、51 网页增量。本机动作与只读复盘开启 | 对话直接建任务、真实模型、广告关闭，未改后端与小程序 |
 | AUDIT-01 | 审计完成 | main@723e069、feature/backend@10f34f1、#65@a8baa98 | 67 PR、81 分支及发布依赖已核对 | 待正式配置预检与真机验收，未合并、未部署 |

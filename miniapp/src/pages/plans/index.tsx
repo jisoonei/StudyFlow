@@ -1,5 +1,5 @@
 import { useAuth } from '../../lib/auth'
-import { focusTaskKey } from '../../lib/focusTask'
+import { openFocus } from '../../lib/openFocus'
 import { useCallback, useMemo, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -140,10 +140,7 @@ function AccountPlans({ username }: { username: string }) {
     }
   }
 
-  const goFocus = (task: Task) => {
-    Taro.setStorageSync(focusTaskKey(username), { id: task.id, title: task.title })
-    Taro.switchTab({ url: '/pages/focus/index' })
-  }
+  const goFocus = (task: Task) => openFocus(username,task.id)
 
   return (
     <View className="sf-page plan-page">
@@ -223,6 +220,7 @@ function AccountPlans({ username }: { username: string }) {
 
             {task.status === 'todo' ? (
               <View className="sf-list-row__actions">
+                <Text className="sf-link" onClick={()=>Taro.navigateTo({url:'/pages/hub/index?mode=bell&task='+task.id})}>提醒</Text>
                 <Text className="sf-link" onClick={() => setConfirmId(task.id)}>
                   删除
                 </Text>

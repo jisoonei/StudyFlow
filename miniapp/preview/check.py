@@ -21,7 +21,7 @@ for page in manifest["pages"]:
         assert (wx / f"{page}.{ext}").is_file()
 js = "".join(p.read_text() for p in wx.rglob("*.js"))
 assert "sf_preview_v1_data" in js
-for marker in ("sf_token", "sf_username", "sf_timer:", "sf_focus_task:", "/auth/login",
+for marker in ("sf_schedule:v1:", "sf_token", "sf_username", "sf_timer:", "sf_focus_task:", "/auth/login",
                "127.0.0.1", "api.linnai.online", "登录并绑定微信"):
     assert marker not in js, marker
 print("PASS preview bundle")
@@ -32,7 +32,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-def exercise(browser, origin, width):
+def exercise(browser, origin, width, scenario):
     p = browser.new_page(viewport={"width": width, "height": 800}, timezone_id="Asia/Shanghai")
     p.set_default_timeout(5000)
     errors = []
@@ -53,6 +53,74 @@ def exercise(browser, origin, width):
         p.wait_for_timeout(350)
     p.goto(origin)
     see("还差 40 分钟")
+    if scenario == 'agenda':
+        click("倒数日")
+        p.locator('input[placeholder="考试或目标名称"]').fill("计算机网络期末")
+        click("添加倒数日")
+        see("就是今天")
+        p.go_back()
+        p.wait_for_timeout(500)
+        see("就是今天 · 计算机网络期末")
+        click("计划")
+        p.locator(".sf-list-row").filter(has_text="画一张网络分层图").get_by_text("提醒",exact=True).click()
+        see("新建提醒")
+        click("新建提醒")
+        see("关联 · 画一张网络分层图")
+        click("暂停提醒")
+        click("恢复提醒")
+        p.go_back()
+        p.wait_for_timeout(500)
+        click("首页")
+        see("19:00 · 画一张网络分层图")
+        click("学习搭子")
+        field=p.locator('input[placeholder="我有 15 分钟，学什么好？"]')
+        for question,answer in [("下次提醒","每天 19:00 提醒"),("考试倒数","计算机网络期末」就是今天"),("我有15分钟","预计 15 分钟")]:
+            field.fill(question)
+            click("↑")
+            see(answer)
+        click("准备专注 ›")
+        see("画一张网络分层图")
+        click("正计时")
+        click("开始专注")
+        p.clock.fast_forward(120000)
+        click("暂停")
+        click("计划")
+        p.locator(".sf-list-row").filter(has_text="复习十个单词").get_by_text("去专注").click()
+        see("画一张网络分层图")
+        see("继续")
+        p.reload()
+        see("继续")
+        see("画一张网络分层图")
+        click("继续")
+        p.clock.fast_forward(300000)
+        click("结束")
+        click("首页")
+        see("还差 33 分钟")
+        click("学习提醒")
+        see("任务已结束")
+        assert not errors,errors
+        print("PASS local agenda, chat, paused cold recovery and task isolation",width)
+        p.close()
+        return
+    if scenario == 'catchup':
+        click("学习提醒")
+        p.locator('input[placeholder="提醒我做什么？"]').fill("背诵英语")
+        click("新建提醒")
+        see("暂停提醒")
+        p.go_back()
+        p.wait_for_timeout(500)
+        p.clock.set_fixed_time("2026-12-14T11:10:00Z")
+        p.reload()
+        see("知道了")
+        click("知道了")
+        p.reload()
+        see("还差 40 分钟")
+        p.wait_for_timeout(600)
+        assert not p.get_by_text("知道了",exact=True).filter(visible=True).count()
+        assert not errors,errors
+        print("PASS catch-up and once-only delivery",width)
+        p.close()
+        return
     click("荣誉小窝")
     see("我的书桌")
     p.locator(".spine").nth(-2).click()
@@ -120,6 +188,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / "
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         for w in (320, 390):
-            exercise(browser, f"http://127.0.0.1:{server.server_port}/", w)
+            for scenario in ("core", "agenda", "catchup"):
+                exercise(browser, f"http://127.0.0.1:{server.server_port}/", w, scenario)
         browser.close()
     server.shutdown()

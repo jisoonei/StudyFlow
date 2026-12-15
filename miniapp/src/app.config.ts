@@ -9,7 +9,8 @@ export default defineAppConfig({
     'pages/subjects/index',
     'pages/desk/index',
     'pages/assistant/index',
-    'pages/history/index'
+    'pages/history/index',
+    'pages/hub/index'
   ],
   window: {
     backgroundTextStyle: 'light',

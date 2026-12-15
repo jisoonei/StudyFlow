@@ -21,12 +21,17 @@ export function useVisibleData<T>(load: () => Promise<T>) {
       if (id === version.current) setFailed(true)
     }
   }, [load])
+  const timer = useRef<ReturnType<typeof setInterval>>()
   const show = () => {
     if (active.current) return
     active.current = true
     void refresh()
+    timer.current = setInterval(() => {
+      if (studyDay(Date.now()) !== day.current) void refresh()
+    }, 15000)
   }
   const hide = () => {
+    clearInterval(timer.current)
     active.current = false
     version.current++
   }
@@ -34,13 +39,7 @@ export function useVisibleData<T>(load: () => Promise<T>) {
   useDidHide(hide)
   useEffect(() => {
     show()
-    const timer = setInterval(() => {
-      if (active.current && studyDay(Date.now()) !== day.current) void refresh()
-    }, 15000)
-    return () => {
-      hide()
-      clearInterval(timer)
-    }
+    return hide
   }, [refresh])
   return { data, failed, refresh }
 }

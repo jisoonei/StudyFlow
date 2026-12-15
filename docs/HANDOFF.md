@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| MINI-REL-01 | GPT Work 已认领 | feature/backend@10f34f1 → #65@a8baa98 | 十批累计回归、云调用适配、正式包检查和文档 | 隔离候选，不动网站、ECS、微信后台 |
 | WEB-REL-01 | GPT Work 网页已上线并复核 | [#68](https://github.com/jisoonei/StudyFlow/pull/68) main@6c4af1b | 含 #43、44、46、49、50、51 网页增量。本机动作与只读复盘开启 | 对话直接建任务、真实模型、广告关闭，未改后端与小程序 |
 | AUDIT-01 | 审计完成 | main@723e069、feature/backend@10f34f1、#65@a8baa98 | 67 PR、81 分支及发布依赖已核对 | 待正式配置预检与真机验收，未合并、未部署 |
 | B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |

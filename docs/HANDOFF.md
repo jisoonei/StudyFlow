@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| PERF-B1 | GPT Work 进行中 L3 | feature/backend@10f34f1 → perf/b1-summary | 依赖 PERF-B0，双端对账、后端摘要、连接测量、契约与隔离测试 | 不改客户端或生产 |
 | UX-DEC15 | GPT Work 草案待验收 | Web #74@1da5ac0、小程序 K #75@75a8a00 | WXSS、启动水獭、双端建议与连续追问，扩展表达仍有缺口 | 未合并、未上线 |
 | PERF-B0 | GPT Work 隔离基线已测，现场待补 | Web 926f057、#69、后端 10f34f1 | 20 人突发 27/80 失败，B1 优先减小首页查询和连接占用 | 生产仅 GET，不扩容 |
 | WEB-REL-03 | GPT Work 已正式发布并复核 | main@6360580 → [926f057](https://github.com/jisoonei/StudyFlow/commit/926f0574771a80845244daa644f67be87c7fdbe7) | #73 → #72 → main | 正式域名 7/7 匹配，API 健康 |

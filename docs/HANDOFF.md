@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| UX-DEC15 | GPT Work 已认领 | main@926f057、#69@a0e2ade | J 包 WXSS、启动水獭、自然学习表达和追问 | 独立预览，不发布 |
 | PERF-B0 | GPT Work 已认领 | 网页 926f057、小程序 #69、后端 10f34f1 | 生产只读核对及隔离性能基线 | 不改业务和生产 |
 | WEB-REL-03 | GPT Work 已正式发布并复核 | main@6360580 → [926f057](https://github.com/jisoonei/StudyFlow/commit/926f0574771a80845244daa644f67be87c7fdbe7) | #73 → #72 → main | 正式域名 7/7 匹配，API 健康 |
 | WEB-PLAN-05 | WEB-REL-03 已发布 | #73@7d6e2f5 | 任务菜单和集合选择 | 未改后端 |

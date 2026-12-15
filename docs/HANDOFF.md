@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| WEB-REL-02 | GPT Work 已认领 | main@6c4af1b + #70@9819ace | 用户要求网页修复上线，复核首页两个入口及对话 | 不改后端和小程序 |
 | WEB-CHAT-02 | GPT Work 隔离验收通过，待用户体验 | main@6c4af1b → [#70](https://github.com/jisoonei/StudyFlow/pull/70)@9819ace | 任务设置、局部追问、本机历史、移动首页双入口 | 未合并未部署，未接模型 |
 | MINI-REL-01 | GPT Work 隔离联合回归通过 | feature/backend@10f34f1 → [草稿 #69](https://github.com/jisoonei/StudyFlow/pull/69)@a0e2ade | 十批集成、云调用客户端、候选构建检查与文档 | 待微信环境和真机，未合并、未上传、未部署 |
 | WEB-REL-01 | GPT Work 网页已上线并复核 | [#68](https://github.com/jisoonei/StudyFlow/pull/68) main@6c4af1b | 含 #43、44、46、49、50、51 网页增量。本机动作与只读复盘开启 | 对话直接建任务、真实模型、广告关闭，未改后端与小程序 |

@@ -9,29 +9,22 @@ trap 'rm -rf -- "$tmp"' EXIT
 cp -R src config tsconfig.json babel.config.js package.json project.config.json "$tmp/"
 ln -s "$PWD/node_modules" "$tmp/node_modules"
 cp preview/local.ts "$tmp/src/api/client.ts"
-cp -R preview/hub "$tmp/src/pages/hub"
-cat preview/hub/style.scss >>"$tmp/src/app.scss"
 cd "$tmp"
 cat >src/lib/auth.tsx <<'TS'
-import { useAlerts } from '../pages/hub/schedule'
 import type { PropsWithChildren } from 'react'
-export function AuthProvider({ children }: PropsWithChildren) { useAlerts(); return <>{children}</> }
+export function AuthProvider({ children }: PropsWithChildren) { return <>{children}</> }
 export function useAuth() {
   return { token: 'offline', username: '小爪', ready: true, isLoggedIn: true, loginWithPassword: async (...args: unknown[])=>{}, loginWithWechat:async()=>({isNew:false}) }
 }
 TS
 python - <<'PY'
 from pathlib import Path
-p=Path('src/app.config.ts')
-p.write_text(p.read_text().replace("'pages/history/index'\n","'pages/history/index', 'pages/hub/index'\n"))
 p=Path('src/pages/login/index.tsx')
 s=p.read_text().replace('<Input','<Input disabled').replace('登录并绑定微信','模拟登录并进入').replace('新用户，用微信创建账号','模拟微信进入').replace('和你一起，慢慢变好','仅预览 · 输入已关闭，不会绑定微信').replace("useState('')","useState('体验')",2)
 s=s.replace('placeholder="用户名"','placeholder="用户名"').replace('value={username}',"value='体验账号'").replace('value={password}',"value='offline'")
 p.write_text(s)
-p=Path('src/pages/index/index.tsx')
-p.write_text("import { Links } from '../hub/Links'\n"+p.read_text().replace('      <Card>', '      <Links />\n      <Card>',1))
 p = Path('src/pages/profile/index.tsx')
-s = "import { Links } from '../hub/Links'\n" + p.read_text()
+s = p.read_text()
 p.write_text(s[:s.index('  const { username')] + '''  const { username, token } = useAuth()
   return (
     <View className="sf-page sf-study">
@@ -45,6 +38,7 @@ p.write_text(s[:s.index('  const { username')] + '''  const { username, token } 
 
 ''' + s[s.index('async function loadPersonal'):])
 for f, old, new in [
+    ('lib/schedule.ts','sf_schedule:v1:','sf_preview_v1_schedule:'),
     ('pages/desk/index.tsx','sf_desk:v1:','sf_preview_v1_desk:'),
     ('lib/focusTask.ts', 'sf_focus_task:', 'sf_preview_v1_focus:'),
     ('lib/timerRecovery.ts', 'sf_timer:', 'sf_preview_v1_timer:'),
@@ -54,7 +48,9 @@ for f, old, new in [
     assert old in s
     p.write_text(s.replace(old, new))
 PY
-if grep -RE 'Taro\.(login|request|uploadFile|connectSocket)|sf_token|sf_username|sf_timer:|sf_focus_task:' src; then exit 1; fi
+# Legacy preview storage belongs exclusively to the single offline demo user.
+sed -i "s/const raw=Taro.getStorageSync(studyKey(owner,dates))/const raw=Taro.getStorageSync(studyKey(owner,dates)) || Taro.getStorageSync(dates?'sf_preview_v1_dates':'sf_preview_v1_alarms')/" src/lib/localAgenda.ts
+if grep -RE 'sf_schedule:v1:|Taro\.(login|request|uploadFile|connectSocket)|sf_token|sf_username|sf_timer:|sf_focus_task:' src; then exit 1; fi
 unset TARO_APP_API_BASE
 npm run typecheck
 npm run build:weapp

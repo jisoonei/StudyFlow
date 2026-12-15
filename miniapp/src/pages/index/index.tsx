@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { AppButton, Card } from '../../components/ui'
+import { Links } from '../hub/Links'
 import { useAuth } from '../../lib/auth'
 import { useVisibleData } from '../../lib/useVisibleData'
 import { summarize, studyDay, studyTime } from '../../lib/study'
@@ -69,6 +70,7 @@ function Home({ username }: { username: string }) {
           <View><Text className="figure">{[minutes,data.stats.week,data.stats.streak,data.done][i]}</Text> {['分钟','分钟','天','项'][i]}</View>
         </View>)}
       </View>:failed?<AppButton onClick={refresh}>读取失败，点击重试</AppButton>:<View className="sf-muted">正在读取学习记录…</View>}
+      <Links tasks={data?.tasks}/>
       <Card>
         {goal>0?<><View className="sf-row"><Text>每日目标 {goal} 分钟</Text><Text className="study-link">{minutes>=goal?'已达成':'还差 '+(goal-minutes)+' 分钟'}</Text></View>
         <View className="study-track"><View style={{width:Math.min(100,100*minutes/goal)+'%'}}/></View></>:data?<View className="study-link" onClick={()=>tab('profile')}>设置每日目标 ›</View>:null}

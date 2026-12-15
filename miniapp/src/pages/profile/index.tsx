@@ -5,6 +5,7 @@ import Taro from '@tarojs/taro'
 
 import { api } from '../../api/client'
 import { AppButton, Card, PageHeader } from '../../components/ui'
+import { Links } from '../hub/Links'
 import { useAuth } from '../../lib/auth'
 import { useVisibleData } from '../../lib/useVisibleData'
 
@@ -54,6 +55,7 @@ export default function ProfilePage() {
     <View className="sf-page sf-study">
       <View className="profile-hero"><PageHeader title="我的" subtitle={isLoggedIn ? `当前账号：${username}` : '尚未登录'} /><Image className="home-pal" src={otter} mode="aspectFit"/></View>
 
+      {token && <Links />}
       {token && <Personal key={token} token={token} username={username} />}
       <Card>
         <AppButton ghost loading={binding} onClick={bindWechat}>

@@ -138,7 +138,7 @@ export function storeTimer(owner: string | null, value: Snapshot | null): void {
   if (owner) write(owner, value ? JSON.stringify(value) : null)
 }
 
-// 请求在途时本页仍可开始新计时。页面被回收后，旧请求按暂停状态恢复，等待手动重试。
+// 保存请求在途时保留任务归属。页面被回收后，旧请求按暂停状态恢复，等待手动重试。
 // 只清除本次写入的快照，迟到的回包不能清除新计时。
 export function checkpoint(owner: string | null, value: Snapshot): () => void {
   if (!owner) return () => {}
@@ -155,4 +155,9 @@ export function checkpoint(owner: string | null, value: Snapshot): () => void {
 // 小程序单实例，无 Web Locks；保留同名入口，直接执行启动逻辑。
 export async function startExclusive(start: () => boolean): Promise<boolean> {
   return start()
+}
+
+// A save checkpoint is invisible to snapshot(), but still owns the task link.
+export function focusBusy(owner:string) {
+  return pending.has(owner) || snapshot(owner)!==null
 }

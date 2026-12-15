@@ -16,7 +16,8 @@ const expected = [
   'subjects',
   'desk',
   'assistant',
-  'history'
+  'history',
+  'hub'
 ].map((name) => 'pages/' + name + '/index')
 if (JSON.stringify(app.tabBar.list.map((x) => x.pagePath)) !== JSON.stringify([0,1,8,2,3].map(i => expected[i])))
   blocks.add('tabs_changed')

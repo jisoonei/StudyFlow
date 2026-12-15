@@ -4,15 +4,19 @@ import Taro from '@tarojs/taro'
 import { api } from '../../api/client'
 import { useAuth } from '../../lib/auth'
 import { summarize } from '../../lib/study'
+import { openFocus } from '../../lib/openFocus'
+import { readAgenda } from '../../lib/localAgenda'
+import { nextEntry, remaining } from '../../lib/schedule'
 import pal from '../../assets/offer.webp'
 import './style.scss'
 
-type Message = { mine?:boolean; text:string; link?:'plans'|'history' }
+type Message = { mine?:boolean; text:string; taskId?:number; link?:'plans'|'history'|'bell'|'date'|'focus' }
 export default function Assistant(){
   const {token}=useAuth()
   return token?<Chat key={token}/>:<View className="sf-empty">请先登录后使用学习搭子</View>
 }
 function Chat(){
+  const {username}=useAuth()
   const [messages,set]=useState<Message[]>([])
   const [draft,write]=useState('')
   const [busy,wait]=useState(false)
@@ -26,9 +30,19 @@ function Chat(){
     const id=++version.current
     const turns=[...messages.slice(-18),{mine:true,text:q}]
     set(turns);write('');wait(true)
-    let reply:Message={text:'我可以帮你挑待办、复盘学习记录，或给你打打气。试试“我有 15 分钟，学什么好？”'}
+    let reply:Message={text:'我可以帮你挑待办、查提醒和倒数日、复盘学习记录。试试“我有 15 分钟，学什么好？”'}
     try {
-      if(/鼓励|学不动|加油|好累/.test(q)){
+      if(/倒计时|倒数|考试|提醒/.test(q)){
+        const dates=!q.includes('提醒')
+        const entries=readAgenda(username,dates)
+        const tasks=entries.some(e=>e.taskId)?await api.listTasks({status:'todo'}):[]
+        const now=new Date()
+        const entry=nextEntry(entries.filter(e=>!e.taskId||tasks.some(t=>t.id===e.taskId)),dates,now)
+        reply={text:entry?'「'+entry.title+'」'+(dates?remaining(entry,now):'，每天 '+entry.when+' 提醒。'):
+          dates?'还没有即将到来的倒数日。':'暂无启用中的提醒。',link:dates?'date':'bell'}
+      }else if(/专注|开始学习/.test(q)&&!q.includes('分钟')){
+        reply={text:'去专注页确认任务和时长后再开始。',link:'focus'}
+      }else if(/鼓励|学不动|加油|好累/.test(q)){
         reply={text:'先歇一会儿吧。回来时，只读一小段或做一道题，再决定要不要继续。'}
       }else if(/复盘|总结|学了多久|今天学了/.test(q)){
         const stats=summarize(await api.getSessions(),Date.now())
@@ -39,7 +53,7 @@ function Chat(){
         const tasks=(await api.listTasks({status:'todo'})).filter(t=>t.plannedMinutes>0&&(cap===null||t.plannedMinutes<=cap))
         tasks.sort((a,b)=>cap===null?a.plannedMinutes-b.plannedMinutes:b.plannedMinutes-a.plannedMinutes)
         const t=tasks[0]
-        reply={text:t?'可以先做「'+t.title+'」，预计 '+t.plannedMinutes+' 分钟。'+(cap&&cap>t.plannedMinutes?'还剩 '+(cap-t.plannedMinutes)+' 分钟。':''):'没有时长合适的待办，可以从一次短专注开始。',link:'plans'}
+        reply={text:t?'可以先做「'+t.title+'」，预计 '+t.plannedMinutes+' 分钟。'+(cap&&cap>t.plannedMinutes?'还剩 '+(cap-t.plannedMinutes)+' 分钟。':''):'没有时长合适的待办，可以从一次短专注开始。',link:t?'focus':'plans',taskId:t?.id}
       }
     }catch{reply={text:'暂时没读到数据，稍后再试。'}}
     if(id===version.current){set([...turns,reply]);lock.current=false;wait(false)}
@@ -49,11 +63,15 @@ function Chat(){
     {!messages.length?<View className="welcome">
       <View className="aura"><Image className="pal" mode="aspectFit" src={pal}/></View>
       <View className="headline">今天，想学点什么？</View>
-      <Text className="sf-subtitle">我们先从一件小事开始吧。</Text>
+      <Text className="sf-subtitle">也可以问我「下次提醒」或「考试倒数」。</Text>
     </View>:<ScrollView className="talk" scrollY scrollIntoView={'msg'+(messages.length-1)}>
       {messages.map((m,i)=><View key={i} id={'msg'+i} className={m.mine?'bubble mine':'bubble'}>
         {m.text}
-        {m.link&&<View className="reset" onClick={()=>m.link==='history'?Taro.navigateTo({url:'/pages/history/index'}):Taro.switchTab({url:'/pages/plans/index'})}>{m.link==='history'?'查看学习记录 ›':'查看学习计划 ›'}</View>}
+        {m.link&&<View className="reset" onClick={()=>{
+          if(m.link==='focus')void openFocus(username,m.taskId)
+          else if(m.link==='plans')void Taro.switchTab({url:'/pages/plans/index'})
+          else void Taro.navigateTo({url:m.link==='history'?'/pages/history/index':'/pages/hub/index?mode='+m.link})
+        }}>{{history:'查看学习记录',plans:'查看学习计划',focus:'准备专注',bell:'查看学习提醒',date:'查看倒数日'}[m.link]} ›</View>}
       </View>)}
       {busy&&<Text className="sf-muted">正在读取学习数据…</Text>}
     </ScrollView>}

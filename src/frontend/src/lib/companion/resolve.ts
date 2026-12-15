@@ -1,3 +1,4 @@
+import { coach, type CoachOptions, type Plan } from "./coach";
 import type { Api, Task } from "../../api/types";
 import { buildDashboardAnalytics } from "../dashboardAnalytics";
 import { parse, type Prefill, type TaskDraft } from "./parse";
@@ -8,8 +9,9 @@ export type Preview = Pick<
 > & { group?: string };
 export type Reply = {
   text: string;
-  tasks?: { rows: Preview[]; total: number };
-  recap?: { minutes: number; done: number; pending: number };
+  plan?: Plan;
+  tasks?: { rows: Preview[]; total: number; caption?: string };
+  recap?: { minutes: number; done: number; pending: number; note?: string };
   draft?: Prefill;
   pending?: TaskDraft;
   page?: "plan" | "focus" | "history";
@@ -20,6 +22,7 @@ export type Context = {
   owner: string;
   turns: number;
   draft?: TaskDraft;
+  plan?: Plan;
   choices?: Preview[];
   fromCreation?: boolean;
 };
@@ -65,8 +68,13 @@ export async function resolve(
   ctx: Context | undefined,
   api: Reader,
   active: Active,
+  options?: CoachOptions,
 ): Promise<Reply | undefined> {
   const cmd = parse(raw, now, ctx?.draft);
+  if (options) {
+    const insight = await coach(raw, cmd, +now, ctx, api, options);
+    if (insight) return insight;
+  }
   switch (cmd.kind) {
     case "ask":
     case "decline":

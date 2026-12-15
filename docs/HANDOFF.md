@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| MINI-REL-01 | GPT Work 已认领 | feature/backend@10f34f1 → #65@a8baa98 | 十批累计回归、云调用适配、正式包检查和文档 | 隔离候选，不动网站、ECS、微信后台 |
+| MINI-REL-01 | GPT Work 隔离联合回归通过 | feature/backend@10f34f1 → [草稿 #69](https://github.com/jisoonei/StudyFlow/pull/69)@a0e2ade | 十批集成、云调用客户端、候选构建检查与文档 | 待微信环境和真机，未合并、未上传、未部署 |
 | WEB-REL-01 | GPT Work 网页已上线并复核 | [#68](https://github.com/jisoonei/StudyFlow/pull/68) main@6c4af1b | 含 #43、44、46、49、50、51 网页增量。本机动作与只读复盘开启 | 对话直接建任务、真实模型、广告关闭，未改后端与小程序 |
 | AUDIT-01 | 审计完成 | main@723e069、feature/backend@10f34f1、#65@a8baa98 | 67 PR、81 分支及发布依赖已核对 | 待正式配置预检与真机验收，未合并、未部署 |
 | B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |
@@ -129,6 +129,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-15 · GPT Work · MINI-REL-01 小程序累计候选
+
+- #53–57、#61–65 已串联在 a8baa98。以此为父提交的 #69 直接面向 feature/backend，11 个独有提交、94 文件，除 docs/README.md 外均在 miniapp。远端树 2418392 与本地测试树一致。保留旧草稿供比较，不重复合入。网页 main@6c4af1b、后端、微信后台和云资源均未改。
+- 客户端选用云托管时执行 wx.cloud.callContainer，开发默认直连。统一云路径 /api/v1，不自动降级或重放写入。发布步骤见 [RELEASE.md](https://github.com/jisoonei/StudyFlow/blob/a0e2ade/miniapp/RELEASE.md)。修正体验文档旧页数与旧注入说明。
+- 类型、微信与 H5 构建通过，仍有构建体积提示。Node 23 项及另时区 4 项通过。真实客户端直连与模拟 wx.cloud 分别通过临时 FastAPI/SQLite 绑定、迟到 401、账号隔离、重试，均为 2 条共 5 分钟。320/390 隔离网页与 H5 联调通过任务互通、计时修正删除、离线重试，另测助手建议、复盘、换号。J 版两宽度各三场景通过。
+- 普通开发包、体验包均被检查拦截。模拟标识候选包 1533257 字节，11 页 5 栏，静态零阻断仅验证流程。真实 AppID、云环境与服务、备案、预算、换码绑定及真机仍未验。无对外发布。撤回新增适配回到 #65，保留体验数据。
 
 ### 2026-12-15 · GPT Work · WEB-REL-01 网页正式发布
 

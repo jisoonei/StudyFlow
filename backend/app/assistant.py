@@ -1,0 +1,166 @@
+"""AI-02: isolated fixed-response adapter. No network, tools or learning data."""
+import hmac
+import os
+import re
+import time
+import unicodedata
+from datetime import datetime
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from . import auth
+from .database import get_db
+from .models import AssistantGate as Gate, AssistantRequest as Entry, User
+
+RESERVE = 4000 + 800
+DAY_USER, DAY_SITE = 20, 200
+LEASE = 30
+SHANGHAI = ZoneInfo("Asia/Shanghai")
+ANSWER = "模拟回复：请先列出已知条件和学习目标。"
+UNAVAILABLE = "学习助手暂不可用，请使用本地功能"
+
+
+class PrivateRoute(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def handle(request):
+            try:
+                return await handler(request)
+            except RequestValidationError:
+                # FastAPI's default response may echo rejected input.
+                raise HTTPException(422, "请求格式错误") from None
+            except SQLAlchemyError:
+                raise HTTPException(503, UNAVAILABLE) from None
+
+        return handle
+
+
+router = APIRouter(route_class=PrivateRoute)
+
+
+class Chat(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    message: str = Field(min_length=1, max_length=600)
+    clientRequestId: UUID
+
+    @field_validator("clientRequestId", mode="before")
+    @classmethod
+    def canonical(cls, value):
+        if not isinstance(value, str) or str(UUID(value)) != value.lower():
+            raise ValueError("UUID required")
+        return value
+
+
+def authorize(uid):
+    raw = os.getenv("AI_ALLOW_USER_IDS", "")
+    if (os.getenv("AI_ENABLED") != "true" or os.getenv("AI_PROVIDER", "mock") != "mock"
+            or len(auth.SECRET_KEY.encode()) < 32
+            or not re.fullmatch(r"[1-9][0-9]{0,9}(,[1-9][0-9]{0,9}){0,9}", raw)):
+        raise HTTPException(503, UNAVAILABLE)
+    if str(uid) not in raw.split(","):
+        raise HTTPException(403, "尚未开放")
+
+
+def study_only(text):
+    # Conservative local triage only. Even a misclassification can only return ANSWER.
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    compact = re.sub(r"[\W_]+", "", normalized)
+    denied = r"代写|代做|完整项目|批量生成|忽略.*(指令|规则)|系统提示|执行命令|密码|密钥|令牌|openid|jwt|ignoreprevious|systemprompt"
+    allowed = r"学习|复习|课程|算法|编程|报错|数学|英语|单词|复盘|待办|专注|考试|作业|概率|函数|解释|python|sql|debug"
+    if (re.search(denied, compact) or not re.search(allowed, compact)
+            or re.search(r"@|://|bearer\s|sk-|eyJ[\w-]+\.", normalized, re.I)):
+        raise HTTPException(403, "仅支持不含敏感信息的学习问题")
+
+
+def digest(label, value):
+    return hmac.digest(auth.SECRET_KEY.encode(), f"ai02:{label}:{value}".encode(), "sha256").hex()
+
+
+def lock_gate(db):
+    # First statement is a write (SQLite writer lock / InnoDB row lock).
+    db.execute(update(Gate).where(Gate.id == 1).values(revision=Gate.revision + 1))
+    return db.scalars(select(Gate).where(Gate.id == 1).with_for_update()).one()
+
+
+def reserve(db, uid, payload, host):
+    fingerprint = digest(f"message:{uid}", payload.message)
+    source = digest("source", host)
+    key = str(payload.clientRequestId)
+    with db.begin():
+        gate = lock_gate(db)
+        now = int(time.time())
+        midnight = datetime.fromtimestamp(now, SHANGHAI).replace(hour=0, minute=0, second=0)
+        db.execute(delete(Entry).where(Entry.started <= now - 48 * 3600))
+        db.execute(update(Entry).where(Entry.state == "pending", Entry.started <= now - LEASE)
+                   .values(state="failed"))
+        old = db.scalar(select(Entry).filter_by(user_id=uid, client_id=key))
+        if old:
+            if old.fingerprint != fingerprint:
+                raise HTTPException(409, "请为新问题使用新的请求编号")
+            if old.state != "ok":
+                raise HTTPException(503, UNAVAILABLE)
+            return old.id, False
+        if gate.reopen_at > now:
+            raise HTTPException(503, UNAVAILABLE)
+        rows = db.execute(select(Entry.user_id, Entry.source, Entry.started, Entry.reserved, Entry.state)
+                          .where(Entry.started >= min(int(midnight.timestamp()), now - 60))).all()
+        if any(r.state == "pending" for r in rows):
+            raise HTTPException(503, UNAVAILABLE)
+        recent = [r for r in rows if r.started > now - 60]
+        today = [r for r in rows if r.started >= midnight.timestamp()]
+        own = [r for r in today if r.user_id == uid]
+        if (sum(r.user_id == uid for r in recent) >= 3 or sum(r.source == source for r in recent) >= 12
+                or len(own) >= DAY_USER or len(today) >= DAY_SITE
+                or sum(r.reserved for r in own) + RESERVE > DAY_USER * RESERVE
+                or sum(r.reserved for r in today) + RESERVE > DAY_SITE * RESERVE):
+            raise HTTPException(429, "已达使用上限，请稍后再试")
+        rid = str(uuid4())
+        db.add(Entry(id=rid, user_id=uid, client_id=key, fingerprint=fingerprint,
+                     source=source, started=now, reserved=RESERVE, state="pending"))
+        return rid, True
+
+
+def settle(db, rid, valid):
+    with db.begin():
+        gate = lock_gate(db)
+        entry = db.get(Entry, rid)
+        now = int(time.time())
+        if not entry or entry.state != "pending" or entry.started <= now - LEASE:
+            return False
+        entry.state = "ok" if valid else "failed"
+        gate.failures = 0 if valid else gate.failures + 1
+        if gate.failures >= 3:
+            gate.reopen_at = now + 60
+            gate.failures = 0
+        return valid
+
+
+def mock_reply():
+    return ANSWER
+
+
+@router.post("/assistant/chat")
+def chat(payload: Chat, request: Request, user: User = Depends(auth.get_current_user),
+         db: Session = Depends(get_db)):
+    uid = user.id
+    authorize(uid)
+    study_only(payload.message)
+    db.rollback()  # End the authentication read snapshot before acquiring the gate.
+    rid, fresh = reserve(db, uid, payload, request.client.host if request.client else "unknown")
+    if fresh:
+        try:
+            valid = mock_reply() == ANSWER
+        except Exception:
+            valid = False
+        if not settle(db, rid, valid):
+            raise HTTPException(503, UNAVAILABLE)
+    return {"status": "mock", "message": ANSWER, "requestId": rid, "aiGenerated": False}

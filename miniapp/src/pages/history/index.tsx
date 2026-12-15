@@ -1,5 +1,6 @@
 import { Footprint } from '../../components/Footprint'
-import Taro from '@tarojs/taro'
+import { analyze } from '../../lib/analysis'
+import { Charts, Milestones } from '../../components/Insights'
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'
 import { AppButton, Card, EmptyState, PageHeader } from '../../components/ui'
@@ -9,9 +10,11 @@ import { studyTime, summarize } from '../../lib/study'
 import { useVisibleData } from '../../lib/useVisibleData'
 
 async function loadHistory() {
-  const [events, subjects] = await Promise.all([api.getSessions(), api.listSubjects()])
+  const [events, subjects, tasks] = await Promise.all([api.getSessions(), api.listSubjects(), api.listTasks({status:"done"}).catch(()=>null)])
   const names = new Map(subjects.map((s) => [s.id, s.name]))
-  return { ...summarize(events, Date.now()), names }
+  const now = Date.now()
+  const stats = summarize(events, now)
+  return { ...stats, ...analyze(stats, subjects, tasks, now), names }
 }
 
 export default function HistoryPage() {
@@ -43,42 +46,14 @@ function History() {
         </AppButton>
       </View>
     )
-  const maximum = Math.max(1, ...data.days.map((d) => d.minutes))
   const subject = (id?: number | null) =>
     id == null ? '未绑定科目' : data.names.get(id) || '科目已不可用'
   return (
     <View className="sf-page sf-study">
       <PageHeader title="学习统计" subtitle="按北京时间统计，仅包含已保存的记录" />
-      <Card>
-        <View className="sf-row">
-          <Text>近七天</Text>
-          <Text className="study-link">{data.seven} 分钟</Text>
-        </View>
-        <View className="study-chart">
-          {data.days.map((d) => (
-            <View key={d.day} className="study-column">
-              <Text>{d.minutes}</Text>
-              <View
-                className="study-bar"
-                style={{ height: Taro.pxTransform(Math.round((116 * d.minutes) / maximum)) }}
-              />
-              <Text className="sf-muted">{d.label}</Text>
-            </View>
-          ))}
-        </View>
-        <View className="sf-row study-line">
-          <Text>科目分布</Text>
-          <Text className="sf-muted">近七天 · {data.days.filter(d=>d.minutes>0).length} 天有记录</Text>
-        </View>
-        {data.subjects.map(([id, n]) => (
-          <View className="sf-row study-line" key={String(id)}>
-            <Text className="study-title">{subject(id)}</Text>
-            <View style={{width:'26%',marginRight:'8px',marginBottom:0}} className="study-track"><View style={{width: (100*n/data.seven)+'%'}} /></View>
-            <Text>{Math.round(n*100/data.seven)}% · {n} 分钟</Text>
-          </View>
-        ))}
-      </Card>
+      <Charts data={data} />
       <Footprint data={data} />
+      <Milestones data={data} />
       <Card>
         <View className="sf-row">
           <Text>历史记录</Text>

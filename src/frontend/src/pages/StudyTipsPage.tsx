@@ -13,8 +13,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
 import { api } from "../api/client";
 import { readThreads, storeThread, type Thread } from "../lib/companion/history";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { History, Trash2 } from "lucide-react";
+import ConversationDrawer from "./ConversationDrawer";
+import { PanelLeft } from "lucide-react";
 import { accountScopedKey, getActiveAccount } from "../lib/account";
 import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 import { getActiveTimer } from "../lib/timer";
@@ -189,9 +189,9 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   });
   const [archive,setArchive] = useState<Thread[] | null>(null);
   const [thread,setThread] = useState("");
-  const [removing,setRemoving] = useState("");
+  const restored = useRef<Message[] | null>(null);
   useEffect(()=>{
-    if (!saveHistory || !archiveKey || !messages.length || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
+    if (restored.current===messages || !saveHistory || !archiveKey || !messages.length || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
     const id=thread || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
     if (!thread) setThread(id);
     try {
@@ -210,17 +210,9 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     latest.current=0;
     checkIn.current=0;
     setInput(""); setHint(""); setThread(item?.id || "");
-    setMessages(item ? item.lines.map(line=>({...line,id:++msgId})) : []);
-    setArchive(null); setRemoving("");
-  }
-  function removeThread(id:string){
-    if (!archiveKey || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
-    if (removing!==id) return setRemoving(id);
-    try {
-      storeThread(archiveKey,id,[]);
-      if (thread===id) openThread();
-      setRemoving(""); setArchive(readThreads(archiveKey));
-    } catch {toast.error("删除失败，请重试。");}
+    restored.current=item ? item.lines.map(line=>({...line,id:++msgId})) : [];
+    setMessages(restored.current);
+    setArchive(null);
   }
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
@@ -470,38 +462,14 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   return <div className="sf-companion flex-1 min-h-0 flex flex-col" data-ocid="study_tips.page">
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
+        <button className="sf-companion-reset sf-open-threads" type="button" aria-label="历史对话" disabled={busy}
+          onClick={()=>setArchive(readThreads(archiveKey))}><PanelLeft size={19}/>历史</button>
         <h1 className="page-title">学习搭子</h1>
-        <div className="sf-chat-tools">
-          <button className="sf-companion-reset" type="button" aria-label="历史对话" disabled={busy}
-            onClick={()=>setArchive(readThreads(archiveKey))}><History size={16}/>历史</button>
-          <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
-            onClick={()=>openThread()}><PencilLine size={16}/>新对话</button>
-        </div>
-        <Dialog open={archive!==null} onOpenChange={open=>{if(!open){setArchive(null);setRemoving("");}}}>
-          <DialogContent className="sf-thread-dialog">
-            <DialogTitle>历史对话</DialogTitle>
-            <DialogDescription>仅保存在此浏览器，按账号分开。最多 20 段，每段最近 60 条。打开后可继续提问，旧操作不会重放。</DialogDescription>
-            <label className="sf-history-switch"><input type="checkbox" checked={saveHistory} onChange={e=>{
-              if (!archiveKey) return;
-              try {
-                if (e.target.checked) localStorage.removeItem(archiveKey+":off");
-                else localStorage.setItem(archiveKey+":off","1");
-                setSaveHistory(e.target.checked);
-                openThread();
-              } catch {toast.error("本机存储不可用。");}
-            }}/>保存新对话到本机（切换后开始新对话）</label>
-            <div className="sf-threads">
-              {!archive?.length && <p>还没有保存的对话</p>}
-              {archive?.map(item=><div key={item.id}>
-                <button type="button" onClick={()=>openThread(item)}>
-                  <strong>{item.lines.find(l=>l.type==="user" && !/^(你好|您好|嗨|哈喽|hi|hello)[！!。 ]*$/i.test(l.text))?.text || item.lines[0].text || "学习对话"}</strong>
-                  <small>{new Date(item.time).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} · {item.lines.length} 条</small>
-                </button>
-                <button type="button" aria-label={removing===item.id?"确认删除":"删除对话"} onClick={()=>removeThread(item.id)}>{removing===item.id?"确认删除":<Trash2 size={17}/>}</button>
-              </div>)}
-            </div>
-          </DialogContent>
-        </Dialog>
+        <button className="sf-companion-reset sf-new-chat" type="button" aria-label="新对话" disabled={busy}
+          onClick={()=>openThread()}><PencilLine size={17}/>新对话</button>
+        {archive && <ConversationDrawer items={archive} active={thread} historyKey={archiveKey} enabled={saveHistory}
+          close={()=>setArchive(null)} select={openThread} refresh={()=>setArchive(readThreads(archiveKey))}
+          toggle={value=>{setSaveHistory(value);openThread();}}/>}
       </div>
     </header>
     <div className="sf-chat-band sf-companion-body">

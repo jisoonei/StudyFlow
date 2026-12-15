@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| WEB-CHAT-03 | GPT Work 已认领 | main@6360580 | 会话侧栏、搜索与管理，复查旧版截图 | 保留本机数据，先独立预览 |
 | WEB-REL-02 | GPT Work 已上线并复核 | [#70](https://github.com/jisoonei/StudyFlow/pull/70) → main@6360580 | 首页双入口、任务草稿追问、本机历史 | 正式域名 7/7 匹配，未改后端 |
 | WEB-CHAT-02 | 已通过 WEB-REL-02 发布 | #70@9819ace → main@6360580 | 网页学习搭子及移动入口 | 规则式对话，无模型调用 |
 | MINI-REL-01 | GPT Work 隔离联合回归通过 | feature/backend@10f34f1 → [草稿 #69](https://github.com/jisoonei/StudyFlow/pull/69)@a0e2ade | 十批集成、云调用客户端、候选构建检查与文档 | 待微信环境和真机，未合并、未上传、未部署 |

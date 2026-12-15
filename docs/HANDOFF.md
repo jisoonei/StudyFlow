@@ -23,6 +23,7 @@
 | AI-05D-REPLY | GPT Work / 离线回复演练通过 | #59@0c5be0c → [#60](https://github.com/jisoonei/StudyFlow/pull/60)@5846b8b | 9 项双时区、额度回归与联合脚本通过 | 不含真实自由文本评测，无外发未部署 |
 | AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
+| F3-04I | GPT Work 已认领 | #64@d16cd3a + main@723e069 | H 版双端隔离回归 | 临时 SQLite 无部署 |
 | F3-04H | GPT Work 候选完成，待统一验收 | #63@20cf03e → Draft #64@d16cd3a | 本机日程、搭子联动、计时归属与前后台恢复 | 未合并未部署 |
 | F3-04G | GPT Work 候选完成，待微信真机 | #62@a0dae8a → Draft #63@20cf03e | 网页同口径统计、时段、里程碑与足迹 | 未合并未部署 |
 | F3-04F | GPT Work 候选完成，待微信真机 | #61@3463ff1 → Draft #62@a0dae8a | 同源书桌、全屏登录、五栏搭子与移动布局 | 未合并未部署 |

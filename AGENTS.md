@@ -1,25 +1,26 @@
 # AGENTS.md
 
-本文件供自动化编码代理（Codex）在改动仓库前阅读。人类协作者同样适用。
+本文件供参与项目的开发者和 AI 助手在改动前阅读。执行范围以本次授权和实际能力为准。
 
 ## 开工和恢复
 
 按任务认领，所有协作者均可跨网页、服务端、小程序、素材、测试和文档完成一项工作。谁修改谁记录，谁接续谁核对。旧会话中的目录分工已废止。
 
-1. 先看本地状态，刷新远端，读 [唯一共享交接簿](https://github.com/jisoonei/StudyFlow/blob/collab/ledger/docs/HANDOFF.md) 的进行中表和上次核对以来所有相关记录。首次接手读有关未闭环事项与最近验证点。不要直接在当前分支的交接副本登记。
+1. 先看本地状态，核对远端分支头，读 [唯一共享交接簿](https://github.com/jisoonei/StudyFlow/blob/collab/ledger/docs/HANDOFF.md) 的进行中表和上次核对以来所有相关记录。首次接手读有关未闭环事项与最近验证点。不要直接在当前分支的交接副本登记。
 2. 对照任务目标、工作和依赖分支的实际提交、PR 与未提交改动。查看 [项目决策](https://github.com/jisoonei/StudyFlow/blob/feature/backend/docs/README.md)、[路线图](https://github.com/jisoonei/StudyFlow/blob/feature/backend/docs/ROADMAP.md)、[接口契约](https://github.com/jisoonei/StudyFlow/blob/feature/backend/docs/API_CONTRACT.md) 对应版本。业务基线按任务选择，交接分支只承载记录。
 3. 在共享簿登记编号、执行者、基线、影响范围和依赖，回读确认后再改。改动契约先更新文档。发现代码与记录不符，标明实际行为和受影响任务，核实后继续。
-4. 仅审查时报告问题与证据。获准实施时可跨目录修改并验证。用户反馈先复现并确认改法，再给独立预览，用户验收后才发布产品改动。
+4. 仅审查时报告问题与证据。获准实施时可跨目录修改并验证。用户反馈先复现。已授权且范围明确的修复可直接验证，涉及设计方向或扩大范围时先确认。产品改动先给独立预览，用户验收并授权后才发布。
 
-只读核对命令（在仓库内执行，使用终端或 GitHub 等效操作）：
+只读盘点可在仓库内使用下列命令，并通过 GitHub 按查到的提交读取对应文件。不要用旧的远端跟踪引用替代实时结果。
 
 ~~~sh
-git status --short --branch
-git fetch origin --prune
-git fetch origin refs/heads/collab/ledger:refs/remotes/origin/collab/ledger
-git rev-parse origin/collab/ledger
-git show origin/collab/ledger:docs/HANDOFF.md
+git --no-optional-locks status --short --branch
+git ls-remote origin refs/heads/main refs/heads/feature/backend refs/heads/collab/ledger
 ~~~
+
+同一授权范围内，常规修改、测试、文档维护和独立分支提交可连续完成，不重复请求确认。删除重要数据、扩大权限或超出原范围时先确认。
+
+只读阶段不改索引、引用或交接簿。实施阶段如需更新本地引用，按目标分支获取，不例行清理其他引用。保留未提交工作。
 
 若读取失败，禁止把本地缓存当作最新。可继续独立调查，恢复连接后补查并核对。
 
@@ -36,19 +37,27 @@ git show origin/collab/ledger:docs/HANDOFF.md
 ## 目录用途
 
 - 网页代码在 src/frontend/，实际静态根为 frontend/public/。素材需记录版本及引用位置。
-- backend/ 包含服务、迁移和测试。docs/ 维护决策与契约。miniapp/ 新建前确认构建方案。
+- backend/ 包含服务、迁移和测试。docs/ 维护决策与契约。miniapp/ 是 Taro 小程序工程，在含此目录的目标分支核对构建脚本。
 - 不同分支进度不同。网页已上线部分以 main 和部署记录核实，服务端进度按目标分支核实。区分 Mock、真实测试服务及正式环境。
 
 ## 常用命令
 
-前端（仓库根目录）：
+网页端（在含 src/frontend/package.json 的仓库根目录执行）：
 
 ```bash
 pnpm --dir src/frontend build
 pnpm --dir src/frontend typecheck
 ```
 
-后端：
+小程序（在含 miniapp/package.json 的分支，按任务选择检查与构建目标）：
+
+```bash
+npm --prefix miniapp run typecheck
+npm --prefix miniapp run build:weapp
+npm --prefix miniapp run build:h5
+```
+
+后端（以 feature/backend 工程为准，确认存在 requirements-dev.txt，使用隔离环境及测试数据库）：
 
 ```bash
 cd backend
@@ -57,7 +66,7 @@ uvicorn app.main:app --reload
 pytest
 ```
 
-Alembic（迁移一律用它，禁止 `create_all` 上生产）：
+Alembic（从仓库根目录单独开始，仅限已确认的隔离测试库，生成迁移后先审查再升级，禁止 `create_all` 上生产）：
 
 ```bash
 cd backend
@@ -78,7 +87,7 @@ python -m alembic upgrade head
 
 - 实现与规则修订从实际目标分支建立独立分支并提 PR。只有交接登记直接更新 collab/ledger 上的 docs/HANDOFF.md。不要将交接分支合回业务分支。
 - 合入前再次刷新目标和依赖版本，检查新增差异并复测。保留未完成工作，不在共享分支 rebase、强推或覆盖他人提交。main 可能触发自动发布。
-- 提交使用 feat、fix、docs、chore 或 test 加范围和说明。迁移需有恢复方案。费用、正式数据处理与产品上线需负责人明确授权。
+- 提交使用 feat、fix、docs、chore 或 test 加范围和说明。迁移需有恢复方案。合并、费用、正式数据处理与产品上线分别核对负责人明确授权。若合并会自动发布，执行前还需核对发布授权。
 
 ## 安全与知识产权
 

@@ -23,6 +23,7 @@
 | AI-05D-REPLY | GPT Work / 离线回复演练通过 | #59@0c5be0c → [#60](https://github.com/jisoonei/StudyFlow/pull/60)@5846b8b | 9 项双时区、额度回归与联合脚本通过 | 不含真实自由文本评测，无外发未部署 |
 | AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
+| F3-04G | GPT Work 已认领 | #62@a0dae8a → feat/f3-04g-analytics | 对齐网页统计、时段、里程碑与足迹 | 仅小程序，不部署 |
 | F3-04F | GPT Work 候选完成，待微信真机 | #61@3463ff1 → Draft #62@a0dae8a | 同源书桌、全屏登录、五栏搭子与移动布局 | 未合并未部署 |
 | F3-04E | GPT Work / 水獭体验包已构建，待用户及真机验收 | #57@74cb27a → [#61](https://github.com/jisoonei/StudyFlow/pull/61)@3463ff1 | 标准源码水獭、图标、月历；仅体验包有本机扩展 | 未合并未部署 |
 | F3-04D | GPT Work / 本机体验包已交付，工具与真机待验 | #56@9e0068f → [#57](https://github.com/jisoonei/StudyFlow/pull/57)@74cb27a | 9 项 Node、320/390 H5 任务专注与回读、微信包静态检查通过 | 未开通、未合并、未部署 |

@@ -1,6 +1,8 @@
 """Run against preview/build.sh output only, never use a network backend."""
 import json
 import os
+import re
+import subprocess
 from pathlib import Path
 import sys
 from functools import partial
@@ -10,6 +12,14 @@ from playwright.sync_api import sync_playwright
 
 root = Path(sys.argv[1]).resolve()
 wx = root / "weapp"
+styles = sorted("./" + f.relative_to(wx).as_posix() for f in wx.rglob("*.wxss"))
+assert styles, "No WXSS output"
+for path in styles:
+    css = re.sub(r"/\*.*?\*/", "", (wx / path).read_text(), flags=re.S)
+    assert not re.search(r">\s*\*\s*[{,]", css), f"Unsupported WXSS wildcard in {path}"
+if os.environ.get("WCSC_PATH"):
+    subprocess.run([os.environ["WCSC_PATH"], *styles], cwd=wx, stdout=subprocess.DEVNULL, check=True)
+    print("PASS WCSC")
 manifest = json.loads((wx / "app.json").read_text())
 assert len(manifest["pages"]) == 11 and len(manifest["tabBar"]["list"]) == 5
 assert "本机体验" in manifest["window"]["navigationBarTitleText"]

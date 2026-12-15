@@ -1,3 +1,4 @@
+import {takeStudy} from '../../lib/guideTransfer'
 import { useAuth } from '../../lib/auth'
 import { openFocus } from '../../lib/openFocus'
 import { useCallback, useMemo, useState } from 'react'
@@ -32,6 +33,7 @@ export default function PlansPage() {
 }
 
 function AccountPlans({ username }: { username: string }) {
+  const {token}=useAuth()
   const [tab, setTab] = useState<Tab>('todo')
   const [filter, setFilter] = useState<Filter>('all')
   const [collections, setCollections] = useState<TaskCollection[]>([])
@@ -65,6 +67,17 @@ function AccountPlans({ username }: { username: string }) {
   }, [])
 
   useDidShow(() => {
+    const study=takeStudy('plans',username,token)
+    if(study?.minutes && !draft && !loading){
+      setTab('todo')
+      setFilter('all')
+      setConfirmId(null)
+      setDraft({...EMPTY_DRAFT,title:study.title,plannedMinutes:String(study.minutes)})
+      void load('todo')
+      setTimeout(()=>{void Taro.pageScrollTo({selector:'#guide-draft',duration:0})},160)
+      return
+    }
+    if(study)Taro.showToast({title:'请先处理已有编辑，再试一次',icon:'none'})
     load(tab)
   })
 
@@ -254,7 +267,7 @@ function AccountPlans({ username }: { username: string }) {
       </Card>
 
       {draft ? (
-        <Card>
+        <View id="guide-draft"><Card>
           <Text className="sf-title" style={{ fontSize: '30rpx' }}>
             {draft.id ? '编辑任务' : '新建任务'}
           </Text>
@@ -296,7 +309,7 @@ function AccountPlans({ username }: { username: string }) {
           <AppButton ghost onClick={() => setDraft(null)}>
             取消
           </AppButton>
-        </Card>
+        </Card></View>
       ) : null}
     </View>
   )

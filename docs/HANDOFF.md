@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| WEB-REL-01 | GPT Work 已认领 | main@723e069 + #51@bb3f50e | 用户授权网页本地助手及累计网页改动发布，核验正式产物 | 不启用新建回执、模型或广告，不改 ECS 和小程序 |
 | AUDIT-01 | 审计完成 | main@723e069、feature/backend@10f34f1、#65@a8baa98 | 67 PR、81 分支及发布依赖已核对 | 待正式配置预检与真机验收，未合并、未部署 |
 | B1-ENV | GPT Work 已提 3 个文档草稿 PR，未合并 | main@69cdb36、feature/backend@de9af6f、collab/ledger@56cf627 | #29 后端、#30 前端、#31 交接归档；仅 AGENTS.md、协作入口与交接历史 | 合入前核对并发更新，main 可能自动发布，合并和发布分别确认 |
 | ECS-SEC-01-ARCHIVE | 已合并归档 / GPT Chat（L3） | feature/backend@de9af6f ← fix/ecs-hardening@b40e61d | [PR #28](https://github.com/jisoonei/StudyFlow/pull/28)；合并前及合并后 CI success；合并树与安全分支无文件差异，仅4文件 | 现场三项 PASS 沿用；生产不变、未部署；回退点 266abf6（撤销合并，不强推） |

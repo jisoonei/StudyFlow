@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| WEB-PLAN-05 | GPT Work 已认领 | #72@f208fab | 任务菜单视觉与容量评估 | 隔离预览，不改生产 |
+| WEB-PLAN-05 | GPT Work 待预览确认 | [#73](https://github.com/jisoonei/StudyFlow/pull/73)@7d6e2f5 基于 #72 | 任务操作菜单及集合切换 | 未合并，未部署生产 |
 | WEB-CHAT-04 | GPT Work 已隔离验证，待预览确认 | main@6360580 → [#72](https://github.com/jisoonei/StudyFlow/pull/72)@f208fab | 下拉查看最近 30 条、计划弹窗及新增待办语句 | 未部署，替代 #71 |
 | WEB-CHAT-03 | 已由 WEB-CHAT-04 取代，勿合入 | main@6360580 → [#71](https://github.com/jisoonei/StudyFlow/pull/71)@8ef98f1 | 左侧会话栏、全文搜索、分组与置顶改名 | 未合并未部署 |
 | WEB-REL-02 | GPT Work 已上线并复核 | [#70](https://github.com/jisoonei/StudyFlow/pull/70) → main@6360580 | 首页双入口、任务草稿追问、本机历史 | 正式域名 7/7 匹配，未改后端 |
@@ -134,6 +134,8 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+- 2026-12-15 WEB-PLAN-05 · #73@7d6e2f5 仅 PlanPage.tsx / plan.css，撤回可回到 #72@f208fab。tsc、Vite 生产和模拟构建通过，Chromium 模拟数据 320/390/1280 验证菜单不越界、移动回读、删除取消、编辑、提醒入口。仅私有演示更新，真机待验。容量分析仅静态核对，统计接口全量读用户有效记录，建议先监控并评估 SQL 聚合和列表分页；未改后端、云资源或生产。
 
 ### 2026-12-15 · GPT Work · WEB-CHAT-04 下拉历史与移动表单
 

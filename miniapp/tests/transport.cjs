@@ -25,9 +25,8 @@ async function request({ url, method, data, header }) {
   return response
 }
 function containerDouble() {
-  const probe = require('./load-typescript.cjs')('./container-probe.ts').probe
   let initialized = false
-  return probe({
+  return {
     init(config) {
       assert.equal(initialized, false)
       assert.equal(config.env, 'offline-fixture')
@@ -43,10 +42,11 @@ function containerDouble() {
       const url = 'https://fixture.invalid' + path
       return request({ url, method, data, header })
     }
-  })
+  }
 }
+const container = process.argv.includes('--container')
 const taro = {
-  request: process.argv.includes('--container') ? containerDouble() : request,
+  request: container ? () => assert.fail('no direct fallback') : request,
   getStorage: async ({ key }) => ({ data: storage.get(key) }),
   setStorage: async ({ key, data }) => storage.set(key, data),
   removeStorage: async ({ key }) => storage.delete(key)
@@ -56,10 +56,13 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
 })
 const client = {}
-new Function('exports', 'require', 'process', compiled.outputText)(client, name => {
+new Function('exports', 'require', 'process', 'wx', compiled.outputText)(client, name => {
   assert.equal(name, '@tarojs/taro')
   return { default: taro }
-}, { env: { TARO_APP_API_BASE: 'https://fixture.invalid' } })
+}, { env: {
+  TARO_APP_API_BASE: 'https://fixture.invalid', TARO_APP_TRANSPORT: container ? 'container' : 'direct',
+  TARO_APP_CLOUD_ENV: 'offline-fixture', TARO_APP_CLOUD_SERVICE: 'offline-service'
+} }, { cloud: containerDouble() })
 
 async function run() {
   const { api, setSession, clearSession, getUsername } = client

@@ -25,8 +25,8 @@ function fixture(t) {
   put('app.json', JSON.stringify(app))
   put('project.config.json', JSON.stringify({ appid: 'wx' + 'a'.repeat(16), setting: { urlCheck: true } }))
   put('app.js', 'wx.cloud.callContainer({})')
-  function check(blocks) {
-    const r = spawnSync(process.execPath, [checker], { encoding: 'utf8' })
+  function check(blocks, env) {
+    const r = spawnSync(process.execPath, env ? [checker, '--release',dist] : [checker], { encoding: 'utf8',env })
     assert.equal(r.status, blocks.length ? 1 : 0, r.stderr)
     const out = JSON.parse(r.stdout)
     assert.deepEqual(out.blocks.sort(), blocks.sort())
@@ -54,4 +54,16 @@ test('environment file, extra page and JSON-only marker block the build', t => {
   put('app.js', '')
   put('config.json', '{"callContainer":true}')
   check(['review_packaged_files', 'pages_changed', 'no_callContainer_marker'])
+})
+test('release checks configured identity and environment, rejects preview and inert SDK marker', t => {
+  const {put,check} = fixture(t)
+  const env = {SF_WECHAT_APPID:'wx'+'a'.repeat(16),TARO_APP_CLOUD_ENV:'qa-env',TARO_APP_CLOUD_SERVICE:'qa-service'}
+  check(['container_config_unconfirmed'],env)
+  put('common.js', 'wx.cloud.callContainer({config:{env:"qa-env"},path:"/api/v1",header:{"X-WX-SERVICE":"qa-service"}})')
+  check([],env)
+  check(['appid_mismatch','container_config_unconfirmed'],{...env,SF_WECHAT_APPID:'other',TARO_APP_CLOUD_ENV:'other'})
+  for(const value of ['sf_preview_v1_data','offline-service','offline-fixture']){
+    put('data.js',value)
+    check(['preview_or_fixture'],env)
+  }
 })

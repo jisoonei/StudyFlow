@@ -51,7 +51,7 @@ PY
 # Legacy preview storage belongs exclusively to the single offline demo user.
 sed -i "s/const raw=Taro.getStorageSync(studyKey(owner,dates))/const raw=Taro.getStorageSync(studyKey(owner,dates)) || Taro.getStorageSync(dates?'sf_preview_v1_dates':'sf_preview_v1_alarms')/" src/lib/localAgenda.ts
 if grep -RE 'sf_schedule:v1:|Taro\.(login|request|uploadFile|connectSocket)|sf_token|sf_username|sf_timer:|sf_focus_task:' src; then exit 1; fi
-unset TARO_APP_API_BASE
+unset TARO_APP_API_BASE TARO_APP_TRANSPORT TARO_APP_CLOUD_ENV TARO_APP_CLOUD_SERVICE
 npm run typecheck
 npm run build:weapp
 cp -R dist "$out/weapp"

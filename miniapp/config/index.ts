@@ -3,7 +3,17 @@ import { defineConfig } from '@tarojs/cli'
 import devConfig from './dev'
 import prodConfig from './prod'
 
-const API_BASE = process.env.TARO_APP_API_BASE || 'http://127.0.0.1:8000'
+const mode = process.env.TARO_APP_TRANSPORT || 'direct'
+const cloudEnv = process.env.TARO_APP_CLOUD_ENV || ''
+const service = process.env.TARO_APP_CLOUD_SERVICE || ''
+if (mode !== 'direct' && mode !== 'container') throw Error('Unknown API transport')
+if (mode === 'container') {
+  if (process.env.TARO_ENV !== 'weapp' || process.env.TARO_APP_API_BASE ||
+      ![cloudEnv, service].every(value => /^[a-z0-9][a-z0-9-]*$/.test(value))) {
+    throw Error('Container requires weapp, explicit environment and service, and no direct API base')
+  }
+}
+const API_BASE = mode === 'container' ? '' : process.env.TARO_APP_API_BASE || 'http://127.0.0.1:8000'
 
 export default defineConfig<'webpack5'>(async (merge) => {
   const baseConfig = {
@@ -21,7 +31,9 @@ export default defineConfig<'webpack5'>(async (merge) => {
     plugins: [],
     defineConstants: {
       'process.env.TARO_APP_COMPANION_INSIGHTS': JSON.stringify(process.env.TARO_APP_COMPANION_INSIGHTS === 'true' ? 'true' : 'false'),
-      // 本地测试默认指向本机 FastAPI；正式接入时改成 https 域名
+      'process.env.TARO_APP_TRANSPORT': JSON.stringify(mode),
+      'process.env.TARO_APP_CLOUD_ENV': JSON.stringify(mode === 'container' ? cloudEnv : ''),
+      'process.env.TARO_APP_CLOUD_SERVICE': JSON.stringify(mode === 'container' ? service : ''),
       'process.env.TARO_APP_API_BASE': JSON.stringify(API_BASE)
     },
     copy: {

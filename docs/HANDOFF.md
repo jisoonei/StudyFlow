@@ -23,6 +23,7 @@
 | AI-05D-REPLY | GPT Work / 离线回复演练通过 | #59@0c5be0c → [#60](https://github.com/jisoonei/StudyFlow/pull/60)@5846b8b | 9 项双时区、额度回归与联合脚本通过 | 不含真实自由文本评测，无外发未部署 |
 | AI-05D-QA | GPT Work / 离线预占演练通过 | #52@0ab2304 → [#59](https://github.com/jisoonei/StudyFlow/pull/59)@0c5be0c | 临时 SQLite 9 项连续三轮、每轮四组八进程 | 无真实模型、无部署、未合并 |
 | F3-AI-QA | GPT Work / 隔离联验及恢复演练通过 | #48@ec95d8f → [#58](https://github.com/jisoonei/StudyFlow/pull/58)@a48efbc，联合 #52/#57 | SQLite 64 项、三宽度、双通道，保留微信 77、独立盲测及生产恢复核验 | 未合并、未部署、未调用模型 |
+| M-01-PREP | GPT Work 已认领 | #48@ec95d8f → feat/m01-quota-reserve | 后端额度台账与核销预留、迁移回归 | 默认关闭，无广告无真实调用 |
 | AI-05C-M | GPT Work 候选完成，待统一验收 | #64 → Draft #65@a8baa98 | 本地安排、换项、复盘及隔离验证 | 常规默认关，无模型未部署 |
 | F3-04I | GPT Work 双端回归通过 | #64@d16cd3a + main@723e069 | 临时 SQLite、H5 和网页双端 320/390 | 仍用 H 统一验收，不部署 |
 | F3-04H | GPT Work 候选完成，待统一验收 | #63@20cf03e → Draft #64@d16cd3a | 本机日程、搭子联动、计时归属与前后台恢复 | 未合并未部署 |

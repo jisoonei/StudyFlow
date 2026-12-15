@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Input, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { api } from '../../api/client'
@@ -7,10 +7,13 @@ import { summarize } from '../../lib/study'
 import { openFocus } from '../../lib/openFocus'
 import { readAgenda } from '../../lib/localAgenda'
 import { nextEntry, remaining } from '../../lib/schedule'
+import { suggest, Context } from '../../lib/coach'
+import { snapshot } from '../../lib/timerRecovery'
 import pal from '../../assets/offer.webp'
 import './style.scss'
 
-type Message = { mine?:boolean; text:string; taskId?:number; link?:'plans'|'history'|'bell'|'date'|'focus' }
+const insights=process.env.TARO_APP_COMPANION_INSIGHTS==='true'
+type Message = { choices?:Context['choices']; mine?:boolean; text:string; taskId?:number; link?:'plans'|'history'|'bell'|'date'|'focus' }
 export default function Assistant(){
   const {token}=useAuth()
   return token?<Chat key={token}/>:<View className="sf-empty">请先登录后使用学习搭子</View>
@@ -20,9 +23,11 @@ function Chat(){
   const [messages,set]=useState<Message[]>([])
   const [draft,write]=useState('')
   const [busy,wait]=useState(false)
+  const context=useRef<Context>()
   const version=useRef(0)
+  useEffect(()=>()=>{ version.current++;context.current=undefined },[])
   const lock=useRef(false)
-  const reset=()=>{version.current++;lock.current=false;set([]);write('');wait(false)}
+  const reset=()=>{version.current++;context.current=undefined;lock.current=false;set([]);write('');wait(false)}
   async function ask(value:string){
     const q=value.trim()
     if(!q||lock.current)return
@@ -30,9 +35,17 @@ function Chat(){
     const id=++version.current
     const turns=[...messages.slice(-18),{mine:true,text:q}]
     set(turns);write('');wait(true)
+    const previous=context.current
+    context.current=undefined
     let reply:Message={text:'我可以帮你挑待办、查提醒和倒数日、复盘学习记录。试试“我有 15 分钟，学什么好？”'}
     try {
-      if(/倒计时|倒数|考试|提醒/.test(q)){
+      const coach=insights?await suggest(q,username,previous,api,{clock:Date.now,timer:()=>snapshot(username)}):undefined
+      if(id!==version.current)return
+      if(coach?.reply){
+        const result=coach.reply
+        context.current=coach.context
+        reply={text:result.text,choices:result.tasks?.rows,link:result.page==='plan'?'plans':result.page}
+      }else if(/倒计时|倒数|考试|提醒/.test(q)){
         const dates=!q.includes('提醒')
         const entries=readAgenda(username,dates)
         const tasks=entries.some(e=>e.taskId)?await api.listTasks({status:'todo'}):[]
@@ -67,6 +80,12 @@ function Chat(){
     </View>:<ScrollView className="talk" scrollY scrollIntoView={'msg'+(messages.length-1)}>
       {messages.map((m,i)=><View key={i} id={'msg'+i} className={m.mine?'bubble mine':'bubble'}>
         {m.text}
+        {m.choices?.map((choice,j)=><View className="coach-choice" key={choice.id}>
+          <View>{j+1}. {choice.title} · {choice.plannedMinutes} 分钟</View>
+          {choice.group&&<View className="sf-muted">{choice.group} · #{choice.id}</View>}
+          <View className="coach-action" onClick={()=>openFocus(username,choice.id)}>{j===0?'准备专注 ›':'选择第 '+(j+1)+' 项 ›'}</View>
+        </View>)}
+        {m.choices&&i===messages.length-1&&<View className="coach-action" onClick={()=>ask('换一个')}>换一个</View>}
         {m.link&&<View className="reset" onClick={()=>{
           if(m.link==='focus')void openFocus(username,m.taskId)
           else if(m.link==='plans')void Taro.switchTab({url:'/pages/plans/index'})

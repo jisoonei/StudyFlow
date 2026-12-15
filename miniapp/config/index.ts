@@ -20,6 +20,7 @@ export default defineConfig<'webpack5'>(async (merge) => {
     outputRoot: process.env.TARO_ENV === 'h5' ? 'dist-h5' : 'dist',
     plugins: [],
     defineConstants: {
+      'process.env.TARO_APP_COMPANION_INSIGHTS': JSON.stringify(process.env.TARO_APP_COMPANION_INSIGHTS === 'true' ? 'true' : 'false'),
       // 本地测试默认指向本机 FastAPI；正式接入时改成 https 域名
       'process.env.TARO_APP_API_BASE': JSON.stringify(API_BASE)
     },

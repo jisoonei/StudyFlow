@@ -14,6 +14,7 @@ if project["appid"] != "touristappid":
 project["setting"]["urlCheck"] = True
 project["projectname"] = "studyflow-offline-preview"
 project.pop("srcMiniprogramRoot", None)
+extra = "5. 学习搭子可试“25分钟安排两项”“换一个”“近七天变化”。推荐不会自动启动专注。\n" if "--insights" in sys.argv[3:] else ""
 with ZipFile(sys.argv[2], "x", ZIP_DEFLATED) as z:
     z.writestr("README.txt", """萌爪伴学 · 本机体验版
 解压到独立目录，在微信开发者工具中导入 StudyFlow-Preview 文件夹，选择小程序，编译。
@@ -26,7 +27,7 @@ with ZipFile(sys.argv[2], "x", ZIP_DEFLATED) as z:
 2. 在学习搭子输入“下次提醒”“考试倒数”“我有15分钟”，点准备专注。只有点开始才会计时。
 3. 暂停后试着从另一项任务去专注，原关联应当保留。结束并保存后，原任务的提醒不再生效。
 4. 学习提醒按设备本地时间执行，30 分钟内重新打开可补提醒。学习统计按北京时间。
-示例只存在本机，不会同步网页。不要填写隐私信息。请勿提审或发布。
+""" + extra + """示例只存在本机，不会同步网页。不要填写隐私信息。请勿提审或发布。
 """)
     for file in sorted(root.rglob("*")):
         if file.is_symlink():

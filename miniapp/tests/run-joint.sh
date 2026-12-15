@@ -27,5 +27,9 @@ sleep 2
 for pid in "${pids[@]}"; do kill -0 "$pid"; done
 export STUDYFLOW_ISOLATED_TEST=1
 for width in "${@:-320}"; do
-  python -u tests/joint.py "$width"
+  if [[ "${STUDYFLOW_TEST_COACH:-0}" == 1 ]]; then
+    python -u tests/coach.py "$width"
+  else
+    python -u tests/joint.py "$width"
+  fi
 done

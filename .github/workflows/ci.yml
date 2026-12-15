@@ -85,6 +85,13 @@ jobs:
             sleep 2
           done
           python tests/mysql_api_smoke.py
+      - name: AI-02/03 isolated MySQL regression
+        env:
+          STUDYFLOW_TEST_MYSQL: "1"
+          DATABASE_URL: mysql+pymysql://root:root@127.0.0.1:3306/studyflow_ai_ci?charset=utf8mb4
+        run: |
+          python -c "import pymysql; c=pymysql.connect(host='127.0.0.1',port=3306,user='root',password='root',autocommit=True); c.cursor().execute('CREATE DATABASE studyflow_ai_ci CHARACTER SET utf8mb4'); c.close()"
+          pytest -q --tb=short tests/test_assistant.py
 
   container:
     name: 容器 + MySQL 启动
@@ -116,3 +123,72 @@ jobs:
       - run: python3 backend/tests/mysql_api_smoke.py
       - if: always()
         run: docker logs studyflow
+
+  ai04-web:
+    name: AI-04 隔离浏览器联合验收
+    if: github.event_name == 'pull_request' && github.head_ref == 'feat/ai-04-session'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 35c75518a732d55ba5f69145f6f6f89263271909
+          path: ai04-web
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Start isolated backend
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///./ai04-ci.db
+          AI_ENABLED: "true"
+          AI_PROVIDER: mock
+          AI_ALLOW_USER_IDS: "1,2"
+          CORS_ORIGINS: http://127.0.0.1:4173,http://127.0.0.1:4174
+        run: |
+          pip install -r requirements-dev.txt
+          export STUDYFLOW_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          python -m alembic upgrade head
+          nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/ai04-backend.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Build current web with default local mode
+        working-directory: ai04-web/src/frontend
+        env:
+          VITE_USE_MOCK: "false"
+          VITE_ASSISTANT_MOCK_ENABLED: "false"
+          VITE_API_BASE: http://127.0.0.1:8000
+        run: |
+          pnpm install
+          pnpm typecheck
+          pnpm build
+          nohup python -m http.server 4174 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/ai04-local.log" 2>&1 &
+      - name: Start explicitly enabled loopback Mock web
+        working-directory: ai04-web/src/frontend
+        env:
+          VITE_USE_MOCK: "false"
+          VITE_ASSISTANT_MOCK_ENABLED: "true"
+          VITE_API_BASE: http://127.0.0.1:8000
+        run: |
+          nohup pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/ai04-web.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null && curl -fsS http://127.0.0.1:4174/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Chromium browser regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ai04-playwright" --no-save --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/ai04-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_DIR="$RUNNER_TEMP/ai04-playwright" node backend/tests/ai04_browser.mjs

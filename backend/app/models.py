@@ -178,3 +178,27 @@ class SummaryPreference(Base):
 
     user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+
+
+class AssistantGate(Base):
+    """单行闸门。更新 revision 后再读请求账本，串行化短事务。"""
+    __tablename__ = "assistant_gate"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    revision: Mapped[int] = mapped_column(BigInteger)
+    failures: Mapped[int]
+    reopen_at: Mapped[int] = mapped_column(BigInteger)
+
+
+class AssistantRequest(Base):
+    __tablename__ = "assistant_requests"
+    __table_args__ = (UniqueConstraint("user_id", "client_id", name="uq_assistant_owner_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    client_id: Mapped[str] = mapped_column(String(36))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(String(64))
+    started: Mapped[int] = mapped_column(BigInteger, index=True)
+    reserved: Mapped[int]
+    state: Mapped[str] = mapped_column(String(12))

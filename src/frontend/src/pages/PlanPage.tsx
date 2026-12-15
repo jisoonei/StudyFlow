@@ -136,6 +136,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
 
   // 新建集合表单
   const [collectionOpen, setCollectionOpen] = useState(false);
+  const editorViewport = useCompactDialogViewport(taskOpen || collectionOpen, 20);
   const [collectionName, setCollectionName] = useState("");
 
   // 仅在重新获取待办成功后释放已完成或已删除任务，不能用空缓存判断。
@@ -459,11 +460,13 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
         </DialogContent>
       </Dialog>
       <Dialog open={collectionOpen} onOpenChange={(open) => { setCollectionOpen(open); if (!open) setEditingCollection(null); }}>
-          <DialogContent className="rounded-3xl max-w-sm">
+          <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
+            onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
               <DialogTitle className="font-extrabold">{editingCollection ? "重命名集合" : "新建集合"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleAddCollection} className="space-y-4 mt-2">
+            <form onSubmit={handleAddCollection} className="sf-profile-form">
+              <div className="sf-profile-fields">
               <div className="space-y-1.5">
                 <Label>集合名称</Label>
                 <Input
@@ -471,10 +474,10 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   value={collectionName}
                   onChange={(e) => setCollectionName(e.target.value)}
                   className="rounded-xl"
-                  autoFocus
                 />
               </div>
-              <div className="flex gap-2 pt-1">
+              </div>
+              <div className="sf-editor-actions">
                 <Button
                   type="button"
                   variant="outline"
@@ -495,11 +498,13 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
           </DialogContent>
         </Dialog>
         <Dialog open={taskOpen} onOpenChange={(open) => { setTaskOpen(open); if (!open) closeTaskDialog(); }}>
-          <DialogContent className="rounded-3xl max-w-sm">
+          <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
+            onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
               <DialogTitle className="font-extrabold">{editingTask ? "编辑任务" : "新建任务"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleAddTask} className="space-y-4 mt-2">
+            <form onSubmit={handleAddTask} className="sf-profile-form">
+              <div className="sf-profile-fields">
               <div className="space-y-1.5">
                 <Label>任务名</Label>
                 <Input
@@ -507,7 +512,6 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="rounded-xl"
-                  autoFocus
                 />
               </div>
               <div className="space-y-1.5">
@@ -547,7 +551,8 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex gap-2 pt-1">
+              </div>
+              <div className="sf-editor-actions">
                 <Button
                   type="button"
                   variant="outline"

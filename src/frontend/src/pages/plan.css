@@ -109,3 +109,13 @@
   .sf-plan-task-main > .sf-plan-task-actions > .sf-plan-more { min-width:44px; margin-right:0; }
   .sf-plan-task-main .sf-plan-start { padding-inline:9px; }
 }
+
+.sf-plan-editor[data-slot="dialog-content"] {width:min(380px,calc(100% - 40px));max-width:380px;grid-template-columns:minmax(0,1fr);color:#49345f}
+.sf-plan-editor [data-slot="dialog-header"] {text-align:left}
+.sf-plan-editor .sf-profile-fields>div {min-width:0;flex:none}
+.sf-plan-editor .sf-profile-fields textarea {min-height:54px;font-size:16px}
+.sf-plan-editor [data-slot="select-trigger"] {width:100%;min-height:40px}
+.sf-plan-editor .sf-editor-actions {display:flex;gap:10px}
+.sf-plan-editor .sf-editor-actions button {min-height:42px;border:1px solid #e2d9f0;background:white;color:#674898}
+.sf-plan-editor .sf-editor-actions button[type=submit] {background:#8056bd;color:white;border-color:transparent}
+.sf-plan-editor .sf-editor-actions button:disabled {opacity:1;background:#ede7f7;color:#74648b}

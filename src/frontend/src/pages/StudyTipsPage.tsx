@@ -12,9 +12,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
 import { api } from "../api/client";
-import { readThreads, storeThread, type Thread } from "../lib/companion/history";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { History, Trash2 } from "lucide-react";
+import { earlier, storeThread, LIMIT, PAGE } from "../lib/companion/history";
 import { accountScopedKey, getActiveAccount } from "../lib/account";
 import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 import { getActiveTimer } from "../lib/timer";
@@ -187,21 +185,25 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   const [saveHistory,setSaveHistory]=useState(()=>{
     try {return !!archiveKey && localStorage.getItem(archiveKey+":off")!=="1";} catch{return false;}
   });
-  const [archive,setArchive] = useState<Thread[] | null>(null);
+  const [shown,setShown]=useState(0);
+  const [pull,setPull]=useState(false);
+  const startY=useRef<number|null>(null);
+  const wheelAt=useRef(-Infinity);
+  const [confirmClear,setConfirmClear]=useState(false);
   const [thread,setThread] = useState("");
-  const [removing,setRemoving] = useState("");
+
   useEffect(()=>{
     if (!saveHistory || !archiveKey || !messages.length || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
     const id=thread || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
     if (!thread) setThread(id);
     try {
-      storeThread(archiveKey,id,messages.slice(-60).map(({type,text,tasks,recap})=>({
+      storeThread(archiveKey,id,messages.slice(-LIMIT).map(({type,text,tasks,recap})=>({
         type,text:[text,recap && ("今日 "+recap.minutes+" 分钟，完成 "+recap.done+" 项，待办 "+recap.pending+" 项"),
           tasks?.rows.map(t=>t.title+" · "+t.plannedMinutes+" 分钟").join("、")].filter(Boolean).join(" ").slice(0,1500)
       })));
     } catch {toast.error("本机空间不足，对话未保存。",{id:"chat-storage"});}
   },[archiveKey,thread,messages,saveHistory]);
-  function openThread(item?:Thread){
+  function openThread(){
     if (locked.current) return;
     request.current++;
     followLatest.current=true;
@@ -209,23 +211,14 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     retryPlan.current=undefined;
     latest.current=0;
     checkIn.current=0;
-    setInput(""); setHint(""); setThread(item?.id || "");
-    setMessages(item ? item.lines.map(line=>({...line,id:++msgId})) : []);
-    setArchive(null); setRemoving("");
+    setInput(""); setHint(""); setThread(""); setMessages([]);
+    setShown(0); setConfirmClear(false); setPull(false);
   }
-  function removeThread(id:string){
-    if (!archiveKey || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
-    if (removing!==id) return setRemoving(id);
-    try {
-      storeThread(archiveKey,id,[]);
-      if (thread===id) openThread();
-      setRemoving(""); setArchive(readThreads(archiveKey));
-    } catch {toast.error("删除失败，请重试。");}
-  }
+  const past=earlier(archiveKey,thread,Math.min(shown,Math.max(0,LIMIT-messages.length)));
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
   const [hint, setHint] = useState("");
-  const welcome = messages.length === 0;
+  const welcome = messages.length === 0 && !past.length;
   const queryClient=useQueryClient();
   const request=useRef(0);
   const locked=useRef(false);
@@ -267,6 +260,19 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     const list=messageListRef.current;
     if(list&&followLatest.current)list.scrollTop=messages.length?list.scrollHeight:0;
   },[messages,busy]);
+  function loadPast(){
+    if(locked.current || !archiveKey || archiveKey!==accountScopedKey("studyflow:chat:v1"))return;
+    const next=earlier(archiveKey,thread,Math.min(shown+PAGE,Math.max(0,LIMIT-messages.length)));
+    if(next.length<=past.length){
+      toast.info(past.length?"已到最早的消息":"暂无更早消息",{id:"chat-start",duration:1200});
+      return;
+    }
+    followLatest.current=false;
+    setShown(next.length);
+  }
+  useLayoutEffect(()=>{
+    if(shown && messageListRef.current) messageListRef.current.scrollTop=0;
+  },[shown]);
   const trackScroll=()=>{
     const list=messageListRef.current;
     if(list)followLatest.current=list.scrollHeight-list.scrollTop-list.clientHeight<72;
@@ -471,44 +477,27 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     <header className="sf-chat-band sf-chat-header shrink-0 sf-companion-header">
       <div className="sf-page-container sf-chat-inner sf-companion-heading">
         <h1 className="page-title">学习搭子</h1>
-        <div className="sf-chat-tools">
-          <button className="sf-companion-reset" type="button" aria-label="历史对话" disabled={busy}
-            onClick={()=>setArchive(readThreads(archiveKey))}><History size={16}/>历史</button>
-          <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
-            onClick={()=>openThread()}><PencilLine size={16}/>新对话</button>
-        </div>
-        <Dialog open={archive!==null} onOpenChange={open=>{if(!open){setArchive(null);setRemoving("");}}}>
-          <DialogContent className="sf-thread-dialog">
-            <DialogTitle>历史对话</DialogTitle>
-            <DialogDescription>仅保存在此浏览器，按账号分开。最多 20 段，每段最近 60 条。打开后可继续提问，旧操作不会重放。</DialogDescription>
-            <label className="sf-history-switch"><input type="checkbox" checked={saveHistory} onChange={e=>{
-              if (!archiveKey) return;
-              try {
-                if (e.target.checked) localStorage.removeItem(archiveKey+":off");
-                else localStorage.setItem(archiveKey+":off","1");
-                setSaveHistory(e.target.checked);
-                openThread();
-              } catch {toast.error("本机存储不可用。");}
-            }}/>保存新对话到本机（切换后开始新对话）</label>
-            <div className="sf-threads">
-              {!archive?.length && <p>还没有保存的对话</p>}
-              {archive?.map(item=><div key={item.id}>
-                <button type="button" onClick={()=>openThread(item)}>
-                  <strong>{item.lines.find(l=>l.type==="user" && !/^(你好|您好|嗨|哈喽|hi|hello)[！!。 ]*$/i.test(l.text))?.text || item.lines[0].text || "学习对话"}</strong>
-                  <small>{new Date(item.time).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} · {item.lines.length} 条</small>
-                </button>
-                <button type="button" aria-label={removing===item.id?"确认删除":"删除对话"} onClick={()=>removeThread(item.id)}>{removing===item.id?"确认删除":<Trash2 size={17}/>}</button>
-              </div>)}
-            </div>
-          </DialogContent>
-        </Dialog>
+        <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
+          onClick={()=>openThread()}><PencilLine size={16}/>新对话</button>
       </div>
     </header>
     <div className="sf-chat-band sf-companion-body">
       <div className="sf-page-container sf-chat-inner sf-companion-workspace">
         <section className="sf-companion-chat" data-welcome={welcome} aria-label="搭子对话">
-          <div ref={messageListRef} onScroll={trackScroll} className="sf-companion-scroll" data-ocid="study_tips.chat"
-            tabIndex={welcome ? -1 : 0} aria-label={welcome ? "学习搭子欢迎页" : "对话消息，向上滚动查看历史"}>
+          <div ref={messageListRef} onScroll={trackScroll}
+            onTouchStart={e=>{startY.current=e.touches.length===1 && e.currentTarget.scrollTop<=0 ? e.touches[0].clientY : null;}}
+            onTouchMove={e=>{if(e.touches.length!==1)startY.current=null;
+              setPull(startY.current!==null && e.currentTarget.scrollTop<=0 && e.touches[0].clientY-startY.current>=52);}}
+            onTouchCancel={()=>{startY.current=null;setPull(false);}}
+            onTouchEnd={e=>{
+              if(startY.current!==null && e.currentTarget.scrollTop<=0 && e.changedTouches[0].clientY-startY.current>=52)loadPast();
+              startY.current=null;setPull(false);
+            }}
+            onWheel={e=>{const now=performance.now();const first=now-wheelAt.current>350;wheelAt.current=now;
+              if(first && e.deltaY<0 && e.currentTarget.scrollTop<=0)loadPast();}}
+            onKeyDown={e=>{if(e.target===e.currentTarget && e.key==="PageUp" && !e.repeat && e.currentTarget.scrollTop<=0)loadPast();}} className="sf-companion-scroll" data-ocid="study_tips.chat"
+            tabIndex={0} aria-label="对话消息，顶部下拉或按 PageUp 查看更早消息">
+            {pull&&<div role="status" className="sf-pull-note">松开查看更早消息</div>}
             {welcome ? <div className="sf-companion-welcome">
               <div className="sf-companion-art-stage">
                 <span className="sf-companion-greeting">{hint || "试试说「建个背单词任务」"}</span>
@@ -517,7 +506,20 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
               <h2>今天，想学点什么？</h2>
             </div>:<div className="sf-companion-conversation">
               <div role="log" aria-live="polite" className="sf-companion-messages">
-                {messages.map(msg=><div key={msg.id} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
+                {past.map(line=><div key={line.id} data-past="true" className={cn("sf-companion-message",line.type==="user"?"is-user":"is-companion")}>
+                  {line.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
+                  <div className="sf-companion-message-content"><div className="sf-companion-bubble"><p>{line.text}</p></div></div>
+                </div>)}
+                {!!past.length && <div className="sf-past-end">以上为本机记录
+                  <button type="button" onClick={()=>{
+                    if(!confirmClear)return setConfirmClear(true);
+                    if(archiveKey && archiveKey===accountScopedKey("studyflow:chat:v1")){
+                      try{localStorage.removeItem(archiveKey);openThread();}catch{toast.error("清除失败");}
+                    }
+                  }}>{confirmClear?"确认清空全部对话":"清空"}</button>
+                  {confirmClear&&<button type="button" onClick={()=>setConfirmClear(false)}>取消</button>}
+                </div>}
+                {messages.slice(-LIMIT).map(msg=><div key={msg.id} className={cn("sf-companion-message",msg.type==="user"?"is-user":"is-companion")} data-ocid={`study_tips.${msg.type}.item.${msg.id}`}>
                   {msg.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
                   <div className="sf-companion-message-content">
                     <span className="sr-only">{msg.type==="ai"?"小水獭学伴":"我"}</span>
@@ -549,7 +551,14 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
               <input ref={inputRef} onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
               <div className="sf-companion-note">
-                <span>本地陪伴中</span>{saveHistory?"本机记录":"未保存"}
+                <span>本地陪伴中</span><label><input type="checkbox" checked={saveHistory} disabled={busy} onChange={e=>{
+                  if(!archiveKey)return;
+                  try{
+                    if(e.target.checked)localStorage.removeItem(archiveKey+":off");
+                    else localStorage.setItem(archiveKey+":off","1");
+                    setSaveHistory(e.target.checked);openThread();
+                  }catch{toast.error("无法修改本机保存设置");}
+                }}/>本机保存</label>
               </div>
               <button type="submit" disabled={!input.trim() || busy} aria-label="发送消息"
                 data-ocid="study_tips.submit_button"

@@ -11,6 +11,7 @@ from sqlalchemy import (
     Boolean,
     ForeignKey,
     Integer,
+    Index,
     JSON,
     String,
     Text,
@@ -190,3 +191,21 @@ class TaskCreateReceipt(Base):
         ForeignKey("tasks.id", ondelete="SET NULL"), index=True
     )
     created_at: Mapped[int] = mapped_column(BigInteger)
+
+
+class QuotaGate(Base):
+    __tablename__ = "assistant_quota_gate"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    last_ms: Mapped[int] = mapped_column(BigInteger)
+
+
+class QuotaEvent(Base):
+    __tablename__ = "assistant_quota_events"
+    __table_args__ = (Index("ix_quota_owner_at", "user_id", "at_ms"), Index("ix_quota_at", "at_ms"))
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    bucket: Mapped[str] = mapped_column(String(12))
+    units: Mapped[int] = mapped_column(Integer)
+    at_ms: Mapped[int] = mapped_column(BigInteger)
+    state: Mapped[str] = mapped_column(String(12))
+    binding: Mapped[str] = mapped_column(String(64))

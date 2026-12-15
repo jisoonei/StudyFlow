@@ -244,3 +244,8 @@
 .sf-past-end {border-block:1px solid #e2d9f0;margin:8px 0}
 .sf-past-end button {color:#734aae;padding:6px}
 @media(max-width:767px){.sf-companion-greeting {left:50%;transform:translateX(-45%);max-width:90vw}}
+
+.sf-guide-options { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.sf-guide-options:empty { display:none; }
+.sf-guide-options button { color:#6945a8; background:#fff; border:1px solid #e4d9f8; border-radius:16px; padding:6px 10px; font-size:13px; min-height:36px; }
+.sf-guide-options button:focus-visible, .sf-guide-options button:hover { background:#eee5ff; }

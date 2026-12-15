@@ -93,10 +93,10 @@ export default function App() {
     return (
       <div className="min-h-screen flex items-center justify-center sf-a1-canvas">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4">
+          <div className="w-24 h-24 mx-auto mb-4">
             <img
-              src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-              alt="Loading"
+              src={`${import.meta.env.BASE_URL}desk/reach.webp`}
+              alt="小水獭正在准备学习空间"
               className="w-full h-full object-contain animate-float"
             />
           </div>

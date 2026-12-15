@@ -1,3 +1,13 @@
+import { isReplacement } from "../lib/companion/coach";
+import { snapshot } from "../lib/timerRecovery";
+import { createEnabled, explicit, hasPending, submit } from "../lib/companion/create";
+import { useQueryClient } from "@tanstack/react-query";
+import { companionActionsEnabled as actionsEnabled } from "../lib/reminderWrite";
+import { command, reminderPreview, perform, type Receipt } from "../lib/companion/actions";
+import { toast } from "sonner";
+import type { Prefill } from "../lib/companion/parse";
+import { current, resolve, sameTask, type Context, type Preview } from "../lib/companion/resolve";
+import { getToken } from "../lib/authToken";
 import { cn } from "@/lib/utils";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
@@ -121,13 +131,16 @@ const keywordMap: Record<string, string> = {
 };
 
 
-type TaskPreview = {id:number;title:string;plannedMinutes:number};
+const localEnabled = import.meta.env.VITE_COMPANION_LOCAL === "true";
+const insightsEnabled = localEnabled && import.meta.env.VITE_COMPANION_INSIGHTS === "true";
 interface Message {
+  retry?:Receipt["retry"];
   id:number;
   type:"user"|"ai";
   text:string;
-  recap?:{minutes:number;done:number;pending:number};
-  tasks?:{rows:TaskPreview[];total:number};
+  recap?:{minutes:number;done:number;pending:number;note?:string};
+  draft?:Prefill;
+  tasks?:{rows:Preview[];total:number;caption?:string};
   action?:{page:Page;label:string};
 }
 let msgId=0;
@@ -158,13 +171,19 @@ function getIntent(input:string):Intent {
 function CompanionAvatar({className}:{className:string}){
   return <span aria-hidden="true" className={cn("sf-companion-avatar",className)}><img src={portrait} alt="" width={1024} height={1024}/></span>;
 }
-type Props={onNavigate:(page:Page)=>void;onStartTask:(id:number)=>void};
-export default function StudyTipsPage({onNavigate,onStartTask}:Props){
+type Props={onPrefill:(draft:Prefill)=>void;onNavigate:(page:Page)=>void;onStartTask:(id:number)=>void};
+export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
+  const context = useRef<Context | undefined>(undefined);
+  // Failed reads can only resume a replacement, never a click or a start command.
+  const retryPlan = useRef<Context | undefined>(undefined);
+  const latest = useRef(0);
+  const composing = useRef(false);
   const [messages,setMessages]=useState<Message[]>([]);
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
   const [hint, setHint] = useState("");
   const welcome = messages.length === 0;
+  const queryClient=useQueryClient();
   const request=useRef(0);
   const locked=useRef(false);
   const messageListRef=useRef<HTMLDivElement>(null);
@@ -210,15 +229,132 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
     if(list)followLatest.current=list.scrollHeight-list.scrollTop-list.clientHeight<72;
   };
   const append=(message:Omit<Message,"id"|"type">)=>{
-    setMessages(prev=>[...prev,{id:msgId++,type:"ai",...message}]);
+    setMessages(prev=>[...prev,{id:++msgId,type:"ai",...message}]);
   };
+  function showReceipt(receipt:Receipt){
+    if (receipt.navigate) {
+      toast.success(receipt.text);
+      return onNavigate(receipt.navigate);
+    }
+    append({text:receipt.text,action:receipt.page ? {page:receipt.page,label:"返回计时"} : undefined});
+  }
+  useEffect(()=>{
+    const owner=getActiveAccount();
+    if(owner && hasPending(owner)) void askLocal("核对上次创建");
+  },[]);
+  async function askLocal(question:string,retry?:Receipt["retry"]){
+    const owner = getActiveAccount();
+    if (!owner) return append({text:"请登录后继续。"});
+    const token = getToken();
+    const id = ++request.current;
+    const valid = () => id === request.current && owner === getActiveAccount() && token === getToken();
+    const now = new Date();
+    const replacing = insightsEnabled && isReplacement(question);
+    const previous = current(context.current ?? (replacing ? retryPlan.current : undefined),owner,+now);
+    retryPlan.current = undefined;
+    context.current = undefined;
+    latest.current = 0;
+    locked.current = true;
+    setBusy(true);
+    try {
+      if (createEnabled && question==="继续启动刚才的任务") {
+        if (!previous?.fromCreation || previous.choices?.length!==1)
+          return append({text:"没有可继续的创建结果，请先查看待办。"});
+        question="开始第1个";
+      }
+      const recovery=createEnabled && (retry || question==="核对上次创建" || question==="已核对并放弃重试");
+      const reply = recovery ? undefined : await resolve(question,now,previous,api,getActiveTimer(),
+        insightsEnabled ? {clock:Date.now,timer:()=>snapshot(owner)} : undefined);
+      if (!valid()) return;
+      const task=reply?.draft?.kind==="task" ? reply.draft : undefined;
+      if (recovery || (createEnabled && task && explicit(question,task))) {
+        const result=await submit(owner,valid,retry?.draft??task,retry?.id,question==="已核对并放弃重试");
+        if (!valid()) return;
+        void queryClient.invalidateQueries({queryKey:[owner,"tasks"]});
+        if(result?.navigate)return showReceipt(result);
+        if(result){
+          context.current={owner,at:+now,turns:0,choices:result.tasks?.rows,fromCreation:!!result.tasks};
+          const messageId=++msgId;
+          latest.current=messageId;
+          setMessages(prev=>[...prev,{id:messageId,type:"ai",text:result.text,tasks:result.tasks,
+            retry:result.retry,action:result.page?{page:result.page,label:"查看计划"}:undefined}]);
+          return;
+        }
+        if(recovery)return append({text:"暂时无法核对，请先查看待办。"});
+      }
+      if (!reply) return append({text:getResponse(question)});
+      const action = actionsEnabled && command(question, now, reply);
+      if (action) {
+        if (action.kind==="reminder") append({text:reminderPreview(action)});
+        const receipt = await perform(action, owner, () => valid() &&
+          (action.kind!=="existing" || !previous?.choices || !!current(previous,owner,Date.now())));
+        if (valid()) showReceipt(receipt);
+        return;
+      }
+      const editing = previous?.draft && reply.pending?.title===previous.draft.title;
+      if (editing && previous.turns >= 5) {
+        return append({text:"草稿已到对话轮数上限，请重新告诉我完整的任务名和时长。"});
+      }
+      const continuation = previous && (editing || reply.plan?.skipped.length);
+      context.current = {owner, at:continuation ? previous.at : +now, turns:continuation ? previous.turns+1 : 0, plan:reply.plan,
+        draft:reply.pending, choices:reply.tasks?.rows};
+      const page = reply.page;
+      const label = page==="history" ? "查看学习记录" : page==="plan" ? "查看计划" : "进入专注";
+      const messageId = ++msgId;
+      latest.current = messageId;
+      setMessages(prev=>[...prev,{id:messageId,type:"ai",text:reply.text,draft:reply.draft,
+        tasks:reply.tasks, recap:reply.recap, action:page ? {page,label} : undefined}]);
+    } catch {
+      if (valid() && replacing && previous?.plan && current(previous,owner,Date.now())) {
+        retryPlan.current = previous;
+        return append({text:"待办读取失败，未启动计时。网络恢复后，再说一次刚才的换项要求。"});
+      }
+      if (valid()) append({text:"学习数据暂时读取失败，没有执行操作。请稍后再试。"});
+    } finally {
+      if (request.current===id) {locked.current=false;setBusy(false);}
+    }
+  }
+
+  function validCard(id:number) {
+    if (locked.current) return false;
+    if (id===latest.current && current(context.current,getActiveAccount() ?? "",Date.now())) return true;
+    append({text:"这张卡片已过期，请重新说明需求。"});
+    return false;
+  }
+
+  async function selectTask(message:Message, task:Preview) {
+    if (!localEnabled) return startTask(task.id);
+    if (!validCard(message.id)) return;
+    const owner=getActiveAccount(), token=getToken(), id=++request.current;
+    locked.current=true;
+    setBusy(true);
+    try {
+      const rows=await api.getTasks("todo");
+      if (id!==request.current || owner!==getActiveAccount() || token!==getToken()) return;
+      if (!current(context.current,owner ?? "",Date.now()) || !rows.some(t=>sameTask(task,t)))
+        return append({text:"这项待办已经变化，请重新查看待办。"});
+      latest.current=0;
+      if (actionsEnabled && owner) {
+        const valid=()=>id===request.current && owner===getActiveAccount() && token===getToken();
+        const receipt=await perform({kind:"existing",id:task.id},owner,
+          ()=>valid() && !!current(context.current,owner,Date.now()));
+        if(valid()) showReceipt(receipt);
+      } else startTask(task.id);
+    } catch {
+      if (request.current===id && owner===getActiveAccount() && token===getToken())
+        append({text:"暂时无法核对待办，未启动计时。"});
+    } finally {
+      if (request.current===id) {locked.current=false;setBusy(false);}
+    }
+  }
   async function ask(raw:string, fromShortcut=false){
     const question=raw.trim();
     if(!question||locked.current)return;
     followLatest.current=true;
     setHint("");
     if (!fromShortcut) setInput("");
-    setMessages(prev=>[...prev,{id:msgId++,type:"user",text:question}]);
+    setMessages(prev=>[...prev,{id:++msgId,type:"user",text:question}]);
+    if (localEnabled) return askLocal(question);
     const intent=getIntent(question);
     if(intent==="local"){append({text:getResponse(question)});return;}
     if(intent==="focus"){
@@ -252,7 +388,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
   const keepInputFocus = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (document.activeElement === inputRef.current) e.preventDefault();
   };
-  const handleSubmit=(e:React.FormEvent)=>{e.preventDefault();void ask(input);};
+  const handleSubmit=(e:React.FormEvent)=>{e.preventDefault();if(!composing.current)void ask(input);};
   const startTask=(id:number)=>{
     const active=getActiveTimer();
     if(active){append({text:"已有计时正在进行，请先结束它。",action:{page:active==="task"?"plan":"focus",label:"返回计时"}});return;}
@@ -264,7 +400,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
         <h1 className="page-title">学习搭子</h1>
         {!welcome && (
           <button className="sf-companion-reset" type="button" aria-label="新对话" disabled={busy}
-            onClick={() => { followLatest.current = true; setMessages([]); setInput(""); }}>
+            onClick={() => { followLatest.current = true; context.current=undefined; latest.current=0; setMessages([]); setInput(""); }}>
             <PencilLine size={16}/>新对话
           </button>
         )}
@@ -289,10 +425,18 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
                     <span className="sr-only">{msg.type==="ai"?"小水獭学伴":"我"}</span>
                     {msg.recap?<div className="sf-companion-recap"><div className="sf-companion-recap-heading"><ChartNoAxesColumnIncreasing size={18}/><strong>今日学习小结</strong><span>北京时间</span></div>
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
-                      <p>{msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。"}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
+                      <p>{msg.recap.note ?? (msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。")}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
                     </div>:<div className="sf-companion-bubble"><p>{msg.text}</p>
-                      {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">当前待办 · {msg.tasks.total} 项</div>
-                        {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>startTask(t.id)}>开始 <ArrowRight size={14}/></button></div>)}
+                      {msg.retry&&<button type="button" className="sf-companion-inline-link"
+                        onClick={()=>{if(validCard(msg.id))void askLocal("重试上次创建",msg.retry);}}>
+                        核对并重试同一任务 <ArrowRight size={15}/>
+                      </button>}
+                      {msg.draft&&<button type="button" className="sf-companion-inline-link"
+                        onClick={()=>{if(validCard(msg.id) && msg.draft) {latest.current=0;onPrefill(msg.draft);}}}>
+                        {msg.draft.kind==="task"?"预填待办":msg.draft.kind==="focus"?"设置专注":"预填提醒"} <ArrowRight size={15}/>
+                      </button>}
+                      {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">{msg.tasks.caption ?? "当前待办"} · {msg.tasks.total} 项</div>
+                        {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.group && t.group+" · "}{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>void selectTask(msg,t)}>开始 <ArrowRight size={14}/></button></div>)}
                         <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加学习计划"} <ArrowRight size={15}/></button>
                       </div>}
                       {msg.action&&<button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate(msg.action!.page)}>{msg.action.label} <ArrowRight size={15}/></button>}
@@ -305,7 +449,7 @@ export default function StudyTipsPage({onNavigate,onStartTask}:Props){
           </div>
           <div className="sf-companion-composer shrink-0">
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
-              <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
+              <input ref={inputRef} onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
               <div className="sf-companion-note">
                 <span>本地陪伴中</span>预设互动
               </div>

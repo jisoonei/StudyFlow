@@ -1,3 +1,5 @@
+import { withReminderWrite } from "../lib/reminderWrite";
+import type { Prefill } from "../lib/companion/parse";
 import ReminderTimePicker from "../components/ReminderTimePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +29,7 @@ const defaultDraft=()=>{
 const modes=[["once","仅一次"],["daily","每天"],["weekdays","工作日"],["custom","自定义"]] as const;
 function displayDate(at:number){return new Date(at).toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"short"});}
 function displayTime(at:number){return new Date(at).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});}
-export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
+export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefill:Extract<Prefill,{kind:"reminder"}>|null;initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
   const {username}=useAuth();
   const tasks=useGetTasks("todo");
   const collections=useGetCollections();
@@ -51,8 +53,8 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     const timer=window.setInterval(refresh,15000);
     return ()=>{clearInterval(timer);window.removeEventListener(REMINDER_CHANGE,refresh);window.removeEventListener("storage",sync);window.removeEventListener("focus",refresh);};
   },[]);
-  const persist=(update:(r:Reminder[])=>Reminder[])=>{
-    try{saveReminders(update(loadReminders()));return true;}catch{toast.error("无法保存提醒，请检查浏览器存储权限。");return false;}
+  const persist=async(update:(r:Reminder[])=>Reminder[])=>{
+    try{await withReminderWrite(()=>saveReminders(update(loadReminders())));return true;}catch{toast.error("无法保存提醒，请检查浏览器存储权限。");return false;}
   };
   const start=(r?:Reminder)=>{
     setEditing(r?.id??null);
@@ -60,8 +62,15 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     setOpen(true);
   };
   useEffect(()=>{
-    if(initialDraft){setEditing(null);setDraft({...defaultDraft(),title:initialDraft.title,link:initialDraft.link,mode:"once"});setOpen(true);}
-  },[initialDraft]);
+    if(prefill){
+      const {title,time,date,weekday}=prefill;
+      const base=defaultDraft();
+      setEditing(null);
+      setDraft({...base,title,time,date:date ?? base.date,mode:weekday===undefined?"once":"custom",
+        days:weekday===undefined?base.days:[DAYS[weekday]]});
+      setOpen(true);
+    } else if(initialDraft){setEditing(null);setDraft({...defaultDraft(),title:initialDraft.title,link:initialDraft.link,mode:"once"});setOpen(true);}
+  },[initialDraft,prefill]);
   const targetText=(r:Reminder)=>{
     const link=r.link;
     if(!link)return "自由安排";
@@ -88,7 +97,7 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
       if(ok && r.pendingAt!=null)persist(old=>old.map(x=>x.id===r.id&&x.pendingAt===r.pendingAt?acknowledgeReminder(x,Date.now()):x));
     }finally{busy.current=false;}
   }
-  function submit(e:React.FormEvent){
+  async function submit(e:React.FormEvent){
     e.preventDefault();
     if(!draft.title.trim()){toast.error("请输入提醒标题");return;}
     if(draft.link && (!validReminderLink(draft.link) || !targetAvailable({id:"",title:draft.title,time:draft.time,days:[],message:"",enabled:true,link:draft.link}))){toast.error("请选择有效的关联对象和专注设置，或改为自定义提醒");return;}
@@ -99,7 +108,7 @@ export default function RemindersPage({initialDraft,onOpenTarget}:{initialDraft:
     if(draft.mode==="once"&&(!draft.date||!Number.isFinite(scheduled.getTime())||dateKeyLocal(scheduled)!==draft.date||scheduled.getTime()<minute)){toast.error("请选择当前或未来的日期和时间");return;}
     if(draft.mode!=="once"&&!days.length){toast.error("请至少选择一天");return;}
     const r:Reminder={id:editing??(typeof crypto.randomUUID==="function"?crypto.randomUUID():String(Date.now())),title:draft.title.trim(),time:draft.time,days,message:draft.message.trim(),enabled:true,createdAt:minute,date:draft.mode==="once"?draft.date:undefined,link:draft.link};
-    if(persist(old=>editing?old.map(x=>x.id===editing?{...r,enabled:x.completedAt!=null?true:x.enabled}:x):[...old,r])){setOpen(false);toast.success(editing?"提醒已更新":"提醒已设置");}
+    if(await persist(old=>editing?old.map(x=>x.id===editing?{...r,enabled:x.completedAt!=null?true:x.enabled}:x):[...old,r])){setOpen(false);toast.success(editing?"提醒已更新":"提醒已设置");}
   }
   const next=nextReminder(rows,now);
   const sorted=[...rows].sort((a,b)=> (nextOccurrence(a,now)??Infinity)-(nextOccurrence(b,now)??Infinity)||a.time.localeCompare(b.time));

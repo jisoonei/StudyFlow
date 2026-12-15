@@ -1,0 +1,3 @@
+/* Taro's H5 rem baseline has 40 design units per rem. Leave the native bar outside the chat. */
+html{font-size:min(5.33333vw,26PX)!important}
+taro-view-core.sf-page.companion{height:calc(100vh - 54PX)}

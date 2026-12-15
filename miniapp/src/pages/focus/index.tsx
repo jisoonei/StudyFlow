@@ -4,6 +4,7 @@ import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 
 import { AppButton, Card, PageHeader } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
+import { focusBusy } from '../../lib/timerRecovery'
 import { focusTaskKey } from '../../lib/focusTask'
 import { api, ApiError } from '../../api/client'
 import type { Task } from '../../api/types'
@@ -148,7 +149,7 @@ function AccountFocus({ username }: { username: string }) {
   }
 
   const startFocus = () => {
-    if (currentFocus()) {
+    if (focusBusy(owner)) {
       Taro.showToast({ title: '已有进行中的计时，请先结束它', icon: 'none' })
       return
     }
@@ -343,6 +344,7 @@ function AccountFocus({ username }: { username: string }) {
   }
 
   const clearTaskLink = () => {
+    if(focusBusy(owner))return
     Taro.removeStorageSync(focusTaskKey(owner))
     setTask(null)
   }
@@ -378,9 +380,9 @@ function AccountFocus({ username }: { username: string }) {
           <View className="sf-focus-linked">
             <View className="sf-row">
               <Text className="sf-muted">关联任务 · #{task.id}</Text>
-              <Text className="sf-link" onClick={clearTaskLink}>
+              {!timer&&!saving&&<Text className="sf-link" onClick={clearTaskLink}>
                 取消关联
-              </Text>
+              </Text>}
             </View>
             <Text className="sf-focus-linked__title">{task.title}</Text>
             <Text className="sf-muted">本次专注结束时将完成该任务并记入学习记录</Text>

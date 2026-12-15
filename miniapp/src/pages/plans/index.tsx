@@ -1,5 +1,5 @@
 import { useAuth } from '../../lib/auth'
-import { focusTaskKey } from '../../lib/focusTask'
+import { openFocus } from '../../lib/openFocus'
 import { useCallback, useMemo, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -140,13 +140,11 @@ function AccountPlans({ username }: { username: string }) {
     }
   }
 
-  const goFocus = (task: Task) => {
-    Taro.setStorageSync(focusTaskKey(username), { id: task.id, title: task.title })
-    Taro.switchTab({ url: '/pages/focus/index' })
-  }
+  const goFocus = (task: Task) => openFocus(username,task.id)
 
   return (
-    <View className="sf-page">
+    <View className="sf-page plan-page">
+      <View className="plan-heading">
       <PageHeader title="学习计划" subtitle="待办、集合与任务" />
 
       <View className="sf-toolbar">
@@ -158,6 +156,7 @@ function AccountPlans({ username }: { username: string }) {
         </View>
       </View>
 
+      </View>
       <View className="sf-tabs">
         {(['todo', 'done'] as Tab[]).map((key) => (
           <View
@@ -221,10 +220,11 @@ function AccountPlans({ username }: { username: string }) {
 
             {task.status === 'todo' ? (
               <View className="sf-list-row__actions">
+                <Text className="sf-link" onClick={()=>Taro.navigateTo({url:'/pages/hub/index?mode=bell&task='+task.id})}>提醒</Text>
                 <Text className="sf-link" onClick={() => setConfirmId(task.id)}>
                   删除
                 </Text>
-                <Text className="sf-link" onClick={() => goFocus(task)}>
+                <Text className="sf-link begin-task" onClick={() => goFocus(task)}>
                   去专注
                 </Text>
               </View>

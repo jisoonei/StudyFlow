@@ -19,7 +19,7 @@ export function Footprint({ data }: { data: ReturnType<typeof summarize> }) {
     if (day >= 1 && day <= length) totals[day] += row.duration
   })
   const move = (n: number) => { setOffset(offset + n); setPick(0) }
-  const older = data.rows.some(row => studyDay(row.at) < start / DAY)
+  const older = offset > -2 && data.rows.some(row => studyDay(row.at) < start / DAY)
   return <Card>
     <View className="sf-row"><Text>学习足迹</Text>
       <View className="cal-nav">
@@ -33,11 +33,12 @@ export function Footprint({ data }: { data: ReturnType<typeof summarize> }) {
       {Array.from({ length: blank + length }, (_, i) => {
         const n = i - blank + 1
         const m = totals[n] || 0
-        return n < 1 ? <View key={i}/> : <View key={i} onClick={() => setPick(n)}
-          style={{ background: m >= 60 ? '#805ad5' : m >= 30 ? '#cdb8f5' : m ? '#e8dcfa' : '#f7f5fb',
-            color:m >= 60 ? '#fff' : '#49345f', boxShadow:n === pick ? 'inset 0 0 0 2px #805ad5' : 'none' }}>{n}</View>
+        const future = start / DAY + n - 1 > studyDay(Date.now())
+        return n < 1 ? <View key={i}/> : <View key={i} onClick={() => !future && setPick(n === pick ? 0 : n)}
+          style={{ background: future ? 'transparent' : m >= 120 ? '#613896' : m >= 60 ? '#7951b6' : m >= 30 ? '#cfb8f5' : m ? '#ecdefc' : '#f7f5fb',
+            color:future ? '#bfb9c9' : m >= 60 ? '#fff' : '#49345f', boxShadow:n === pick ? 'inset 0 0 0 2px #805ad5' : 'none' }}>{n}</View>
       })}
     </View>
-    <View className="sf-muted">{pick ? pick+' 日 · '+totals[pick]+' 分钟' : '本月累计 '+totals.reduce((a,b)=>a+b,0)+' 分钟 · 点击日期查看'}</View>
+    <View className="sf-muted">{pick ? pick+' 日 · '+totals[pick]+' 分钟' : '当月累计 '+totals.reduce((a,b)=>a+b,0)+' 分钟 · 点击日期查看'}</View>
   </Card>
 }

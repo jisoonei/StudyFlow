@@ -86,6 +86,15 @@ def exercise(browser, origin, width):
     see("还差 33 分钟")
     click("统计与历史 ›")
     see("学习足迹")
+    see("学习趋势")
+    see("专注时段")
+    p.locator(".ins-day").first.click()
+    assert p.locator(".ins-point.chosen").count() == 1
+    p.locator(".ins-key").first.click()
+    assert p.locator(".ins-key.marked").count() == 1
+    click("全部成就 ›")
+    see("百项行动")
+    click("收起")
     see("读一篇英语短文")
     see("离线任务")
     p.go_back()

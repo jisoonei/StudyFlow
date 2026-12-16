@@ -46,3 +46,10 @@ test('a cold restart preserves paused timer and a pending save keeps the origina
   await openFocus('甲',2)
   assert.equal(memory.get('link').id,2)
 })
+test('a pin wins until its date passes, then resume nearest future countdown',()=>{
+  const now = new Date(2026,11,16,18)
+  const near = {title:'甲',when:'2026-12-17'}
+  const later = {title:'乙',when:'2026-12-25',pinned:true}
+  assert.equal(nextEntry([near,later],true,now),later)
+  assert.equal(nextEntry([near,{...later,when:'2026-12-15'}],true,now),near)
+})

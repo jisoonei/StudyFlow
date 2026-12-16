@@ -148,6 +148,7 @@ export const api = {
   listSubjects: () => request<Subject[]>('/subjects'),
   createSubject: (name: string, color: string) =>
     request<number>('/subjects', { method: 'POST', data: { name, color } }),
+  updateSubject: (id:number, name:string, color:string) => request<Subject>(`/subjects/${id}`, {method:'PUT',data:{name,color}}),
   deleteSubject: (id: number) => request<void>(`/subjects/${id}`, { method: 'DELETE' }),
 
   // ---- 集合 ----
@@ -166,7 +167,7 @@ export const api = {
     ]
       .filter(Boolean)
       .join('&')
-    return request<Task[]>(`/tasks${params ? `?${params}` : ''}`)
+    return request<Task[]>(`/tasks?includeSubject=true${params ? `&${params}` : ''}`)
   },
   createTask: (input: TaskInput) => request<number>('/tasks', { method: 'POST', data: input }),
   updateTask: (id: number, patch: TaskPatch) =>

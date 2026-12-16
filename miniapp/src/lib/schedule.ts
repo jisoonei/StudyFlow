@@ -1,5 +1,5 @@
 // Device-local dates match the web reminder clock. Compare civil dates, not elapsed hours.
-export type Entry = { title:string; when:string; taskId?:number; created?:number; paused?:boolean }
+export type Entry = { title:string; when:string; taskId?:number; created?:number; paused?:boolean; pinned?:boolean }
 const pad = (n:number) => String(n).padStart(2,'0')
 export const date = (d:Date) => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
 export const studyKey = (owner:string,dates:boolean) =>
@@ -19,6 +19,7 @@ export function remaining(e:Entry,now:Date) {
 export function nextEntry(entries:Entry[],dates:boolean,now:Date) {
   const time=dates?date(now):pad(now.getHours())+':'+pad(now.getMinutes())
   const sorted=entries.filter(e=>!e.paused).sort((a,b)=>a.when.localeCompare(b.when))
+  if(dates){const pin=sorted.find(e=>e.pinned&&e.when>=time);if(pin)return pin}
   return sorted.find(e=>e.when>=time) || (!dates?sorted[0]:undefined)
 }
 export function due(entries:Entry[],now:Date,seen:string[]) {

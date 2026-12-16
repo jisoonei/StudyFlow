@@ -24,15 +24,21 @@ export function Links({tasks}:{tasks?:{id:number}[]}) {
   },[refresh,visible])
   return <View className="quick-line">{[false,true].map(dates=>{
     const mode=dates?'date':'bell'
-    let hint=''
+    let hint='',detail=''
     try{
-      const entries=readAgenda(username,dates).filter(e=>!e.taskId||tasks?.some(t=>t.id===e.taskId))
+      const all=readAgenda(username,dates)
+      const entries=all.filter(e=>!e.taskId||tasks?.some(t=>t.id===e.taskId))
       const next=nextEntry(entries,dates,now)
-      if(next)hint=(dates?remaining(next,now):next.when)+' · '+next.title
+      const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')
+      hint=next ? (dates?remaining(next,now):(next.when<clock?'明天 ':'今天 ')+next.when)
+        : all.length ? dates?'均已结束':!tasks?'正在核对待办':'暂无启用提醒' : dates?'＋ 添加倒数日':'＋ 添加提醒'
+      detail=next?.title||''
+      if(all.length>1) hint+=' · 共'+all.length+'项'
     }catch{hint='读取失败，点击重试'}
     return <View key={mode} className="agenda-link" onClick={()=>Taro.navigateTo({url:'/pages/hub/index?mode='+mode})}>
       <View><Image src={dates?date:bell} mode="aspectFit" className="sf-tile"/><Text>{dates?'倒数日':'学习提醒'}</Text></View>
-      {hint&&<View className="agenda-hint">{hint}</View>}
+      <View className="agenda-hint">{hint}</View>
+      {detail&&<View className="agenda-hint">{detail}</View>}
     </View>
   })}</View>
 }

@@ -10,7 +10,7 @@ export async function openFocus(owner:string, taskId?:number) {
     if(!focusBusy(owner) && taskId!=null) {
       const task=(await api.listTasks({status:'todo'})).find(t=>t.id===taskId)
       if(!task) return Taro.showToast({title:'任务已完成或已删除',icon:'none'})
-      if(!focusBusy(owner)) Taro.setStorageSync(focusTaskKey(owner),{id:task.id,title:task.title})
+      if(!focusBusy(owner)) Taro.setStorageSync(focusTaskKey(owner),{id:task.id,title:task.title,subjectId:task.subjectId??null})
     }
     const busy=focusBusy(owner)
     await Taro.switchTab({url})

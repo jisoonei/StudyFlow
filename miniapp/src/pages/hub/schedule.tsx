@@ -55,6 +55,7 @@ export function Schedule({owner,countdown,taskId}:{owner:string;countdown:boolea
         <View className="sf-row study-line"><Text className="sf-muted">{countdown?e.when:inactive?(tasks?'任务已结束 · 不再提醒':'待办待核实'):linked?'关联 · '+linked.title:'每天'}</Text>
           <Text onClick={()=>Taro.showModal({title:'确认删除？',content:e.title}).then(r=>{if(r.confirm)save(rows=>rows.filter(x=>!same(x)))})}>删除</Text>
         </View>
+        {countdown&&e.when>=date(new Date())&&<Text className="study-link" onClick={()=>save(rows=>rows.map(x=>({...x,pinned:same(x)&&!e.pinned})))}>{e.pinned?'取消置顶':'首页置顶'}</Text>}
         {!countdown&&!inactive&&<View className="sf-row study-line">
           <Text className="study-link" onClick={()=>save(rows=>rows.map(x=>same(x)?{...x,paused:!x.paused}:x))}>{e.paused?'恢复提醒':'暂停提醒'}</Text>
           <Text className="study-link" onClick={()=>openFocus(owner,e.taskId)}>准备专注 ›</Text>

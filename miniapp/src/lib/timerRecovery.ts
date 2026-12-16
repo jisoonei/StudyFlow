@@ -14,6 +14,7 @@ export interface ClockState {
 export type FocusMode = 'free' | 'recite' | 'problems' | 'mock'
 
 export interface FocusTimer extends ClockState {
+  subjectId?:number|null
   mode: FocusMode
   description: string
   targetSec: number | null // null = 不限时，正向计时
@@ -120,6 +121,7 @@ export function snapshot(owner: string | null): Snapshot | null {
     if (value.kind !== 'focus') return null
     const f = value.timer as FocusTimer
     if (
+      (f.subjectId!=null && !positive(f.subjectId)) ||
       typeof f.description !== 'string' ||
       typeof f.clientId !== 'string' ||
       !f.clientId ||

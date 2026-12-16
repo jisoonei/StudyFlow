@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| B1-WEB | GPT Work 进行中 | main@926f057 → perf/web-summary，#76@dd7a9dd → perf/b1-summary | 新增只读 Web 摘要投影、首页和测试 | 不部署 |
+| B1-WEB | GPT Work 双端隔离联调通过 | [Web #77](https://github.com/jisoonei/StudyFlow/pull/77)@2bfc53a 与 [后端 #76](https://github.com/jisoonei/StudyFlow/pull/76)@104acb4 | 首页摘要开关默认关，旧端回退已验 | 待 ECS 实测、B2，未合并发布 |
 | PLAN-16 | GPT Work 近期计划已更新 | #74、#75 沿用 CHAT-16，#76 沿用 PERF-B1 | 当前只做 Web 对话验收，随后后端收尾 | 真实 AI、微信发布另候条件 |
 | QA-16 | GPT Work Web 定向复测完成，独立盲测待验 | #74@f7380a4，替代 CHAT-16 的 Web 版本 | [24 条首测与追加记录](https://github.com/jisoonei/StudyFlow/blob/f7380a4/docs/QA-16.md) | #75 未同步，未合并发布 |
 | CHAT-16 | GPT Work 双端草稿已更新，待验收 | #74@ee3e20f 和 #75@edb0c91 | 口语查询、预算、多科与追问，待独立盲测及微信真机 | 未合并未发布 |
@@ -142,6 +142,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · B1-WEB 隔离验收与 B2 复现
+
+- main 926f057 → perf/web-summary 2bfc53a，perf/b1-summary dd7a9dd → 104acb4。两草稿远端回读，后端 68 项通过，[CI 成功](https://github.com/jisoonei/StudyFlow/actions/runs/49822945480)。Web 类型及开关两种构建、上海/洛杉矶三个月日历与全历史成就对照通过，Web 未查到 Actions。
+- Chromium 390px + FastAPI 临时 SQLite，3000 条每小时合成事件，学习记录未压缩 JSON 450394 → 5073 字节。首页文字及上月日历一致。空账号隔离正常，模拟 404/405 回退一次，500 显示错误，401 退出，无越权回退。任务仍读列表，资料有重复 GET。未验生产 ECS、跨午夜长驻、在线并发；旧 B1 压测不是新增投影性能。先服务端再启用 VITE_DASHBOARD_SUMMARY=true，回退先关开关重建，再按需撤回 104acb4。
+- B2 临时库顺序复现：重复 POST 任务和提醒各产生两条，连续改同一标题均 200 后写覆盖，完成重试 200/400 仅一个事件。下一步先核对 AI-05B3 既有契约与实现，再做写入去重、版本冲突及丢响应重试并发验收。未修改写入、小程序、正式站。
 
 ### 2026-12-16 · GPT Work · B1-WEB 补充依赖
 

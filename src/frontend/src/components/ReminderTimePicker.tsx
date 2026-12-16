@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import { useState } from "react";
+import { normalizeReminderTime } from "../lib/reminders";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,9 +12,9 @@ export default function ReminderTimePicker({ value, onConfirm }: {
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  const normalized = draft.trim().replace("：", ":");
-  const valid = /^([01]?\d|2[0-3]):[0-5]\d$/.test(normalized);
-  const [hour, minute] = (valid ? normalized : value).split(":");
+  const normalized = normalizeReminderTime(draft);
+  const valid = normalized !== null;
+  const [hour, minute] = (normalized ?? value).split(":");
 
   return (
     <Dialog open={open} onOpenChange={(next) => {
@@ -21,7 +22,7 @@ export default function ReminderTimePicker({ value, onConfirm }: {
       setOpen(next);
     }}>
       <DialogTrigger asChild>
-        <Button id="reminder-time" type="button" variant="outline" className="w-full justify-start gap-2 rounded-2xl tabular-nums" data-ocid="reminders.time.input">
+        <Button id="reminder-time" type="button" variant="outline" className="w-full justify-start gap-2 rounded-2xl tabular-nums sf-a1-inner" style={{backgroundColor:"var(--sf-a1-inner)"}} data-ocid="reminders.time.input">
           <Clock size={16} />{value}
         </Button>
       </DialogTrigger>
@@ -32,6 +33,7 @@ export default function ReminderTimePicker({ value, onConfirm }: {
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => {
           e.preventDefault();
+          e.stopPropagation(); // Portal form events also bubble through React's parent form.
           if (!valid) return;
           onConfirm(hour.padStart(2, "0") + ":" + minute);
           setOpen(false);
@@ -43,7 +45,7 @@ export default function ReminderTimePicker({ value, onConfirm }: {
             {(["小时", "分钟"] as const).map((label, i) => (
               <div key={label} className="grid gap-1 text-sm">
                 <Label htmlFor={`reminder-unit-${i}`}>{label}</Label>
-                <select id={`reminder-unit-${i}`} className="rounded-xl border border-input bg-card p-2 tabular-nums" value={i === 0 ? hour.padStart(2, "0") : minute}
+                <select id={`reminder-unit-${i}`} className="rounded-xl border border-input sf-a1-inner p-2 tabular-nums" value={i === 0 ? hour.padStart(2, "0") : minute}
                   onChange={e => setDraft(i === 0 ? e.target.value + ":" + minute : hour.padStart(2, "0") + ":" + e.target.value)}>
                   {Array.from({length: i === 0 ? 24 : 60}, (_, n) => String(n).padStart(2, "0")).map(n => <option key={n}>{n}</option>)}
                 </select>

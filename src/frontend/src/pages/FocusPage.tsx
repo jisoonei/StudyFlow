@@ -1,3 +1,4 @@
+import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type FocusTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -18,8 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer, restoreTimerIfIdle } from "../lib/timer";
+import { getActiveAccount } from "../lib/account";
 import {
   daysLeft,
   loadCountdowns,
@@ -28,6 +29,7 @@ import {
 } from "../lib/countdowns";
 import {
   BookOpen,
+  Bell,
   Sprout,
   CalendarDays,
   FileCheck,
@@ -35,13 +37,20 @@ import {
   PenLine,
   Play,
   Plus,
+  Minus,
   Square,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAddSession } from "../hooks/useQueries";
+import "./focus.css";
+import { DayPicker } from "react-day-picker";
+import { zhCN } from "date-fns/locale";
+import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
+import type { ReminderDraftRequest, ReminderLink } from "../lib/reminders";
+import "./reminders.css";
 
 type FocusMode = "free" | "recite" | "problems" | "mock";
 
@@ -68,18 +77,31 @@ const MODE_CONFIG: Record<FocusMode, { label: string; hint: string; icon: React.
   },
 };
 
-const DURATION_PRESETS = [15, 25, 45, 60, 90, 120];
+const DURATION_PRESETS = [25, 45, 60];
+const MAX_DURATION = 180;
+const clampDuration = (value: number) => Math.max(1, Math.min(MAX_DURATION, Math.round(value)));
 
-// ---- 专注计时器（模块级：切页不丢失） ----
-interface FocusTimer {
-  mode: FocusMode;
-  description: string;
-  targetSec: number | null; // null = 不限时，正向计时
-  accumulatedSec: number;
-  resumedAt: number | null; // null = 暂停中
-  clientId?: string; // 幂等键：重试保存时复用，避免重复记录
+// 同一账号只允许一个保存中的专注记录，避免重复提交与互相覆盖。
+const savingFocus = new Set<string>();
+
+function focusFor(account: string | null): FocusTimer | null {
+  const saved = snapshot(account);
+  return saved?.kind === "focus" ? saved.timer : null;
 }
-let focusStore: FocusTimer | null = null;
+
+function currentFocus(): FocusTimer | null {
+  return focusFor(getActiveAccount());
+}
+
+function saveFocusFor(account: string | null, timer: FocusTimer | null) {
+  storeTimer(account, timer ? { kind: "focus", timer } : null);
+  // 写入后由快照本身持有互斥，释放同步启动时的临时占用。
+  releaseTimer("focus", account);
+}
+
+function saveFocus(timer: FocusTimer | null) {
+  saveFocusFor(getActiveAccount(), timer);
+}
 
 function playChime() {
   try {
@@ -105,6 +127,7 @@ function playChime() {
 }
 
 interface AskRecord {
+  owner: string | null;
   mode: FocusMode;
   description: string;
   minutes: number;
@@ -112,14 +135,23 @@ interface AskRecord {
   clientId: string;
 }
 
-export default function FocusPage() {
+export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderLaunch:Exclude<ReminderLink,{kind:"task"}>|null}) {
   const addSession = useAddSession();
 
   const [mode, setMode] = useState<FocusMode>("free");
   const [description, setDescription] = useState("");
-  const [targetMin, setTargetMin] = useState<number | null>(null); // null = 不限时
+  const [targetMin, setTargetMin] = useState<number | null>(null); // preserve existing unlimited default
+  const [lastDuration, setLastDuration] = useState(25);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customMinutes, setCustomMinutes] = useState("25");
+  const chooseDuration = (value: number) => {
+    const next = clampDuration(value);
+    setLastDuration(next);
+    setTargetMin(next);
+  };
 
-  const [timer, setTimer] = useState<FocusTimer | null>(focusStore);
+  const [timer, setTimer] = useState<FocusTimer | null>(() => currentFocus());
+  useEffect(() => watchTimer(() => setTimer(currentFocus())), []);
   const [, forceTick] = useState(0);
   const [askRecord, setAskRecord] = useState<AskRecord | null>(null);
 
@@ -128,6 +160,11 @@ export default function FocusPage() {
   const [cdOpen, setCdOpen] = useState(false);
   const [cdName, setCdName] = useState("");
   const [cdDate, setCdDate] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [allExams, setAllExams] = useState(false);
+  const examViewport = useCompactDialogViewport(cdOpen);
+  useEffect(()=>{if(!reminderLaunch||currentFocus()||askRecord)return;if(reminderLaunch.kind==="focus"){setMode(reminderLaunch.mode);setTargetMin(reminderLaunch.minutes);if(reminderLaunch.minutes!==null)setLastDuration(reminderLaunch.minutes);setDescription(reminderLaunch.description);}else setAllExams(true);},[reminderLaunch]);
+  useEffect(()=>{if(reminderLaunch?.kind==="exam"&&allExams){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-exam-"+reminderLaunch.examId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderLaunch,allExams]);
 
   const persistCountdowns = (list: ExamCountdown[]) => {
     setCountdowns(list);
@@ -135,7 +172,10 @@ export default function FocusPage() {
   };
 
   const sortedCountdowns = useMemo(
-    () => [...countdowns].sort((a, b) => a.date.localeCompare(b.date)),
+    () => [...countdowns].sort((a, b) => {
+      const ap = daysLeft(a.date) < 0, bp = daysLeft(b.date) < 0;
+      return Number(ap) - Number(bp) || (ap ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+    }),
     [countdowns],
   );
 
@@ -144,9 +184,9 @@ export default function FocusPage() {
     if (!timer || timer.resumedAt === null) return;
     const iv = setInterval(() => {
       forceTick((n) => n + 1);
-      const f = focusStore;
+      const f = currentFocus();
       if (
-        f &&
+        f && f.resumedAt !== null &&
         f.targetSec !== null &&
         elapsedOf(f.accumulatedSec, f.resumedAt) >= f.targetSec
       ) {
@@ -157,96 +197,136 @@ export default function FocusPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timer]);
 
-  const startFocus = () => {
-    if (focusStore) return;
+  const startFocus = () => startExclusive(() => {
+    if (currentFocus()) return false;
     if (!claimTimer("focus")) {
       toast.error("已有进行中的计时，请先结束它");
-      return;
+      return false;
     }
-    focusStore = {
+    saveFocus({
       mode,
+      clientId: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
       description: description.trim(),
       targetSec: targetMin ? targetMin * 60 : null,
       accumulatedSec: 0,
       resumedAt: Date.now(),
-    };
-    setTimer(focusStore);
-  };
+    });
+    setTimer(currentFocus());
+    return true;
+  });
 
   const pauseFocus = () => {
-    if (!focusStore || focusStore.resumedAt === null) return;
-    focusStore = {
-      ...focusStore,
-      accumulatedSec: elapsedOf(
-        focusStore.accumulatedSec,
-        focusStore.resumedAt,
-      ),
+    const f = currentFocus();
+    if (!f || f.clientId !== timer?.clientId || f.resumedAt === null) return;
+    saveFocus({
+      ...f,
+      accumulatedSec: elapsedOf(f.accumulatedSec, f.resumedAt),
       resumedAt: null,
-    };
-    setTimer(focusStore);
+    });
+    setTimer(currentFocus());
   };
 
   const resumeFocus = () => {
-    if (!focusStore || focusStore.resumedAt !== null) return;
-    focusStore = { ...focusStore, resumedAt: Date.now() };
-    setTimer(focusStore);
+    const f = currentFocus();
+    if (!f || f.clientId !== timer?.clientId || f.resumedAt !== null) return;
+    saveFocus({ ...f, resumedAt: Date.now() });
+    setTimer(currentFocus());
   };
 
   const recordFocus = async (
+    owner: string | null,
     recMode: FocusMode,
     recDescription: string,
     minutes: number,
     seconds: number,
     clientId: string,
   ) => {
+    const ownerKey = owner ?? "";
+    if (savingFocus.has(ownerKey)) return;
+    if (focusFor(owner)?.clientId !== clientId) return;
+    savingFocus.add(ownerKey);
+    const clear = checkpoint(owner, {
+      kind: "focus",
+      timer: { mode: recMode, description: recDescription, targetSec: null,
+        accumulatedSec: seconds, resumedAt: null, clientId },
+    });
     const cfg = MODE_CONFIG[recMode];
     const notes = recDescription.trim()
       ? `${cfg.label}：${recDescription.trim()}`
       : cfg.label;
+    // 只恢复到发起账号；先重新占用全局互斥，已有新计时时不覆盖、不双计时。
+    const restore = () =>
+      restoreTimerIfIdle(
+        "focus",
+        owner,
+        () => focusFor(owner) !== null,
+        () => {
+          saveFocusFor(owner, {
+            mode: recMode,
+            description: recDescription,
+            targetSec: null,
+            accumulatedSec: seconds,
+            resumedAt: null,
+            clientId,
+          });
+          if (getActiveAccount() === owner) setTimer(focusFor(owner));
+        },
+      );
     try {
+      if (getActiveAccount() !== owner) {
+        clear();
+        restore();
+        return;
+      }
       await addSession.mutateAsync({
         subjectId: null,
         duration: minutes,
         notes,
         clientId,
       });
-      toast.success(`已记录 ${minutes} 分钟专注`);
+      if (getActiveAccount() === owner) {
+        toast.success(`已记录 ${minutes} 分钟专注`);
+      }
     } catch {
-      // 保存失败不丢时长：恢复为暂停中的草稿，复用同一 clientId 重试
-      focusStore = {
-        mode: recMode,
-        description: recDescription,
-        targetSec: null,
-        accumulatedSec: seconds,
-        resumedAt: null,
-        clientId,
-      };
-      claimTimer("focus");
-      setTimer(focusStore);
-      toast.error("记录失败，已保留本次时长，可点「结束」重试");
+      clear();
+      const restored = restore();
+      if (getActiveAccount() === owner) {
+        toast.error(
+          restored
+            ? "记录失败，已保留本次时长，可点「结束」重试"
+            : "记录失败，已开始新的计时，本次时长未保留",
+        );
+      }
+    } finally {
+      clear();
+      savingFocus.delete(ownerKey);
     }
   };
 
   const finishFocus = (auto = false) => {
-    const f = focusStore;
-    if (!f) return;
-    const seconds = Math.max(1, elapsedOf(f.accumulatedSec, f.resumedAt));
-    const clientId =
-      f.clientId ??
-      (typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`);
-    focusStore = null;
-    releaseTimer("focus");
+    const owner = getActiveAccount();
+    if (savingFocus.has(owner ?? "")) {
+      // 上一条记录仍在保存：保留当前计时，避免清空后被失败恢复覆盖或丢失
+      if (!auto) toast("正在保存上一条记录，请稍后再结束");
+      return;
+    }
+    const f = currentFocus();
+    if (!f || f.clientId !== timer?.clientId) return;
+    const elapsed = elapsedOf(f.accumulatedSec, f.resumedAt);
+    const seconds = Math.max(1, Math.min(elapsed, f.targetSec ?? elapsed));
+    const clientId = f.clientId;
     setTimer(null);
     if (auto) playChime();
     if (seconds < 60) {
-      toast("时间过短，本次不予记录");
+      saveFocus(null);
+      if (getActiveAccount() === owner) toast("时间过短，本次不予记录");
       return;
     }
     const minutes = Math.max(1, Math.round(seconds / 60));
     if (seconds < 300) {
+      saveFocus({ ...f, accumulatedSec: seconds, resumedAt: null });
       setAskRecord({
+        owner,
         mode: f.mode,
         description: f.description,
         minutes,
@@ -255,7 +335,7 @@ export default function FocusPage() {
       });
       return;
     }
-    void recordFocus(f.mode, f.description, minutes, seconds, clientId);
+    void recordFocus(owner, f.mode, f.description, minutes, seconds, clientId);
   };
 
   const handleAddCountdown = (e: React.FormEvent) => {
@@ -271,6 +351,7 @@ export default function FocusPage() {
     toast.success("已添加考试倒计时");
     setCdName("");
     setCdDate("");
+    setCalendarOpen(false);
     setCdOpen(false);
   };
 
@@ -288,42 +369,31 @@ export default function FocusPage() {
     : 0;
 
   return (
-    <div className="w-full p-6 flex flex-1 flex-col" data-ocid="focus.page">
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-6"
-      >
-        <h1 className="page-title">开始专注</h1>
-        <p className="text-muted-foreground mt-1">
-          选一件想做的事，按自己的节奏开始。
-        </p>
-      </motion.div>
+    <div className="sf-page-container sf-focus-page w-full max-md:p-6 flex flex-1 flex-col" data-ocid="focus.page">
+      <h1 className="sr-only">开始专注</h1>
 
       {/* 考试倒计时 */}
-      {!timer && <div className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <p className="section-title">
-            考试倒计时
-          </p>
-          <Dialog open={cdOpen} onOpenChange={setCdOpen}>
+      {!timer && <section className="sf-focus-exams">
+        <div className="sf-focus-exam-header">
+          <h2><CalendarDays size={19} /> 考试倒计时</h2>
+          <Dialog open={cdOpen} onOpenChange={(open) => { setCdOpen(open); if (!open) setCalendarOpen(false); }}>
             <DialogTrigger asChild>
               <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs rounded-lg"
+                variant="outline"
+                className="sf-focus-secondary sf-focus-add-exam"
                 data-ocid="focus.add_countdown_button"
               >
-                <Plus className="w-3.5 h-3.5 mr-1" /> 添加
+                <Plus size={18} /> 添加考试
               </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-3xl max-w-sm">
+            <DialogContent className="sf-compact-dialog sf-exam-dialog rounded-3xl" style={examViewport} onOpenAutoFocus={(e) => { if (window.matchMedia("(max-width: 767px)").matches) e.preventDefault(); }}>
               <DialogHeader>
                 <DialogTitle className="font-extrabold">
                   添加考试倒计时
                 </DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleAddCountdown} className="space-y-4 mt-2">
+              <form onSubmit={handleAddCountdown} className="sf-profile-form">
+                <div className="sf-profile-fields">
                 <div className="space-y-1.5">
                   <Label>考试名称</Label>
                   <Input
@@ -331,17 +401,30 @@ export default function FocusPage() {
                     value={cdName}
                     onChange={(e) => setCdName(e.target.value)}
                     className="rounded-xl"
-                    autoFocus
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label>考试日期</Label>
-                  <Input
-                    type="date"
-                    value={cdDate}
-                    onChange={(e) => setCdDate(e.target.value)}
-                    className="rounded-xl"
-                  />
+                  <button type="button" className="sf-exam-date-trigger" aria-expanded={calendarOpen} onClick={() => setCalendarOpen((v) => !v)}>
+                    <CalendarDays size={18} /> {cdDate || "选择考试日期"}
+                  </button>
+                  {calendarOpen && <DayPicker
+                    className="sf-exam-calendar"
+                    mode="single"
+                    locale={zhCN}
+                    weekStartsOn={1}
+                    captionLayout="dropdown"
+                    startMonth={new Date(new Date().getFullYear() - 10, 0)}
+                    endMonth={new Date(new Date().getFullYear() + 10, 11)}
+                    defaultMonth={cdDate ? new Date(cdDate + "T00:00:00") : new Date()}
+                    selected={cdDate ? new Date(cdDate + "T00:00:00") : undefined}
+                    onSelect={(day) => {
+                      if (!day) return;
+                      setCdDate(`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`);
+                      setCalendarOpen(false);
+                    }}
+                  />}
+                </div>
                 </div>
                 <Button
                   type="submit"
@@ -355,45 +438,35 @@ export default function FocusPage() {
           </Dialog>
         </div>
         {sortedCountdowns.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {sortedCountdowns.map((cd) => {
+          <div className="sf-focus-exam-list">
+            {(allExams ? sortedCountdowns : sortedCountdowns.slice(0, 3)).map((cd) => {
               const d = daysLeft(cd.date);
               return (
-                <span
-                  key={cd.id}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border",
-                    d >= 0
-                      ? "bg-secondary border-border text-foreground"
-                      : "bg-muted border-border text-muted-foreground opacity-60",
-                  )}
-                >
-                  <CalendarDays className="w-3.5 h-3.5" />
-                  {cd.name}
-                  <span className="text-muted-foreground">
-                    {d > 0 ? `还有 ${d} 天` : d === 0 ? "就是今天" : "已结束"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeCountdown(cd.id)}
-                    aria-label="删除倒计时"
-                    className="text-muted-foreground hover:text-destructive"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
+                <div key={cd.id} className="sf-focus-exam" data-past={d < 0} id={"sf-reminder-exam-"+cd.id} data-reminder-target={reminderLaunch?.kind==="exam"&&reminderLaunch.examId===cd.id}>
+                  <div className="sf-focus-exam-icon"><CalendarDays size={22} /></div>
+                  <div className="sf-focus-exam-name">
+                    <strong>{cd.name}</strong><span>{cd.date}</span>
+                  </div>
+                  <div className="sf-focus-exam-days">
+                    {d > 0 ? <><b>{d}</b><span>天</span></> : <strong>{d === 0 ? "今天" : "已结束"}</strong>}
+                  </div>
+                  <button type="button" onClick={() => removeCountdown(cd.id)} aria-label={`删除倒计时 ${cd.name}`} className="sf-focus-exam-remove"><X size={17} /></button>
+                  {d>=0&&<button type="button" className="sf-reminder-origin-action sf-reminder-exam-action" onClick={()=>onSchedule({title:cd.name,link:{kind:"exam",examId:cd.id}})}><Bell size={15}/>设置提醒</button>}
+                </div>
               );
             })}
           </div>
         )}
-      </div>}
+        {sortedCountdowns.length > 3 && <button type="button" className="sf-focus-exam-more" aria-expanded={allExams} onClick={() => setAllExams((v) => !v)}>{allExams ? "收起考试" : `查看全部 ${sortedCountdowns.length} 场考试`}</button>}
+        {sortedCountdowns.length === 0 && <p className="sf-focus-exam-empty">添加考试日期，随时查看备考进度。</p>}
+      </section>}
 
       {timer ? (
         /* 进行中 */
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border bg-card shadow-cat px-5 py-8 flex flex-col items-center"
+          className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border sf-a1-card shadow-cat px-5 py-8 flex flex-col items-center"
         >
           <div className="flex items-center gap-2 mb-3 text-base font-bold text-foreground">
             {MODE_CONFIG[timer.mode].icon}
@@ -408,7 +481,7 @@ export default function FocusPage() {
             style={{ background: timer.targetSec
               ? `conic-gradient(#bd77a2 ${Math.min(1, runningElapsed / timer.targetSec) * 360}deg, #eee4f1 0)`
               : "linear-gradient(135deg, #dec9e5, #f1d6cb)" }}>
-            <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-card">
+            <div className="flex h-full w-full flex-col items-center justify-center rounded-full sf-a1-card">
               <span className="text-xs text-muted-foreground mb-1">
                 {timer.resumedAt === null ? "已暂停" : timer.targetSec ? "剩余时间" : "已专注"}
               </span>
@@ -442,108 +515,74 @@ export default function FocusPage() {
         </motion.div>
       ) : (
         /* 设置中 */
-        <>
-          {/* 模式 */}
-          <div
-            className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"
-            data-ocid="focus.mode"
-          >
-            {(Object.keys(MODE_CONFIG) as FocusMode[]).map((m) => {
-              const cfg = MODE_CONFIG[m];
-              const selected = mode === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setMode(m)}
-                  data-ocid={`focus.${m}.tab`}
-                  className={cn(
-                    "rounded-2xl border p-4 text-left transition-all",
-                    selected
-                      ? "border-primary bg-primary/10"
-                      : "border-border bg-card hover:bg-sidebar-accent",
-                  )}
-                >
-                  <div className="text-primary mb-2">{cfg.icon}</div>
-                  <p className="font-bold text-foreground text-sm">
-                    {cfg.label}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {cfg.hint}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 时长 */}
-          <div className="bg-card rounded-3xl border border-border p-5 mb-4">
-            <p className="section-title mb-3">专注时长</p>
-            <div className="flex flex-wrap gap-2">
-              {DURATION_PRESETS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setTargetMin(m)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-xl text-sm font-semibold border transition-colors",
-                    targetMin === m
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-muted text-muted-foreground border-border hover:bg-sidebar-accent",
-                  )}
-                >
-                  {m} 分钟
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setTargetMin(null)}
-                className={cn(
-                  "px-3 py-1.5 rounded-xl text-sm font-semibold border transition-colors",
-                  targetMin === null
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted text-muted-foreground border-border hover:bg-sidebar-accent",
-                )}
-              >
-                不限时
-              </button>
+        <div className="sf-focus-setup">
+          <section className="sf-focus-clock-card" aria-label="专注计时设置">
+            <div className="sf-tabs sf-focus-clock-tabs" aria-label="计时方式">
+              <button type="button" aria-pressed={targetMin !== null} onClick={() => chooseDuration(lastDuration)}>倒计时</button>
+              <button type="button" aria-pressed={targetMin === null} onClick={() => setTargetMin(null)}>正计时</button>
             </div>
-            <p className="text-xs text-muted-foreground mt-3">
-              {targetMin === null
-                ? "不限时将正向计时，到点不会自动结束"
-                : "到点自动结束并记录"}
-            </p>
-          </div>
-
-          {/* 描述 */}
-          <div className="bg-card rounded-3xl border border-border p-5 mb-6">
-            <Label className="text-sm font-bold text-foreground mb-2 block">
-              专注描述（可选）
-            </Label>
-            <Input
-              placeholder="例如：读完第三章、练习六级阅读"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="rounded-xl"
-              data-ocid="focus.description.input"
-            />
-          </div>
-
-          <Button
-            onClick={startFocus}
-            className="w-full sm:w-52 sm:self-start rounded-2xl bg-primary text-foreground font-bold py-5 shadow-cat-pink hover:opacity-90"
-            data-ocid="focus.start_button"
-          >
-            <Play className="w-5 h-5 mr-2" /> 开始专注
-          </Button>
-        </>
+            <div className="sf-focus-clock-row">
+              <button type="button" className="sf-focus-adjust" aria-label="减少5分钟" disabled={targetMin === null || targetMin <= 1} onClick={() => chooseDuration((targetMin ?? lastDuration) - 5)}><Minus size={24} /></button>
+              <div className="sf-focus-clock">
+                <svg viewBox="0 0 240 240" aria-hidden="true">
+                  <circle cx="120" cy="120" r="108" fill="none" stroke="#eee7f6" strokeWidth="10" />
+                  <circle cx="120" cy="120" r="108" fill="none" stroke="#a78bdc" strokeWidth="10" strokeLinecap="round" transform="rotate(-90 120 120)" strokeDasharray={targetMin === null ? "678.584 678.584" : `${678.584 * Math.min(1, targetMin / 60)} 678.584`} />
+                </svg>
+                <div className="sf-focus-clock-value">
+                  <strong>{targetMin === null ? "00:00" : formatClock(targetMin * 60)}</strong>
+                  <span>{targetMin === null ? "不限时专注" : "计划专注时长"}</span>
+                </div>
+              </div>
+              <button type="button" className="sf-focus-adjust" aria-label="增加5分钟" disabled={targetMin === null || targetMin >= MAX_DURATION} onClick={() => chooseDuration((targetMin ?? lastDuration) + 5)}><Plus size={24} /></button>
+            </div>
+            {targetMin !== null ? <div className="sf-focus-presets">
+              {DURATION_PRESETS.map((m) => <button key={m} type="button" aria-pressed={targetMin === m} onClick={() => chooseDuration(m)}>{m} 分钟</button>)}
+              <button type="button" onClick={() => { setCustomMinutes(String(targetMin)); setCustomOpen(true); }}>自定义</button>
+            </div> : <p className="sf-focus-clock-note">正向计时，由你决定何时结束。</p>}
+            <Dialog open={customOpen} onOpenChange={setCustomOpen}>
+              <DialogContent className="rounded-3xl max-w-sm sf-a1-card">
+                <DialogHeader><DialogTitle>自定义专注时长</DialogTitle></DialogHeader>
+                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const n = Number(customMinutes); if (!Number.isInteger(n) || n < 1 || n > MAX_DURATION) return; chooseDuration(n); setCustomOpen(false); }}>
+                  <Label htmlFor="focus-custom-minutes">时长（1–180 分钟）</Label>
+                  <Input id="focus-custom-minutes" type="number" min={1} max={MAX_DURATION} step={1} required value={customMinutes} onChange={(e) => setCustomMinutes(e.target.value)} />
+                  <Button type="submit" className="w-full rounded-xl bg-primary text-foreground font-bold" disabled={!Number.isInteger(Number(customMinutes)) || Number(customMinutes) < 1 || Number(customMinutes) > MAX_DURATION}>确认时长</Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </section>
+          <section className="sf-focus-options">
+            <h2>选择学习模式</h2>
+            <div className="sf-focus-mode-grid" data-ocid="focus.mode">
+              {(Object.keys(MODE_CONFIG) as FocusMode[]).map((m) => {
+                const cfg = MODE_CONFIG[m];
+                return <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} data-ocid={`focus.${m}.tab`} className="sf-focus-mode">
+                  <div className="sf-focus-mode-icon">{cfg.icon}</div>
+                  <strong>{cfg.label}</strong>
+                  <span>{cfg.hint}</span>
+                </button>;
+              })}
+            </div>
+            <div className="sf-focus-description">
+              <Label htmlFor="focus-description">专注描述（选填）</Label>
+              <Input id="focus-description" placeholder="这次想完成什么？" value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl" data-ocid="focus.description.input" />
+            </div>
+            <Button onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
+            <button type="button" className="sf-reminder-origin-action" onClick={()=>onSchedule({title:description.trim()||MODE_CONFIG[mode].label,link:{kind:"focus",mode,minutes:targetMin,description}})}><Bell size={16}/>预约这次专注</button>
+          </section>
+        </div>
       )}
 
       {/* 1~5 分钟询问是否记录 */}
       <AlertDialog
         open={askRecord !== null}
-        onOpenChange={(open) => !open && setAskRecord(null)}
+        onOpenChange={(open) => {
+          if (open) return;
+          const current = currentFocus();
+          if (askRecord && current?.clientId === askRecord.clientId && current.resumedAt === null) {
+            saveFocus(null);
+          }
+          setAskRecord(null);
+        }}
       >
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
@@ -559,6 +598,7 @@ export default function FocusPage() {
               onClick={async () => {
                 if (askRecord) {
                   await recordFocus(
+                    askRecord.owner,
                     askRecord.mode,
                     askRecord.description,
                     askRecord.minutes,

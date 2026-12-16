@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: 'StudyFlow'
+  navigationBarTitleText: '萌爪伴学'
 })

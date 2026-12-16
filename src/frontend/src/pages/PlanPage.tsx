@@ -1,11 +1,19 @@
+import { api, reliableWrites } from "../api/client";
+import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type RunningTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -18,9 +26,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer, restoreTimerIfIdle } from "../lib/timer";
+import { getActiveAccount } from "../lib/account";
 import {
-  FolderPlus,
+  Check, ChevronLeft, ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
   Pause,
   Play,
   Plus,
@@ -28,9 +37,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import "./plan.css";
+import { useCompactDialogViewport } from "../hooks/useCompactDialogViewport";
 import { toast } from "sonner";
 import type { Task, TaskCollection } from "../api/types";
+import { useAuth } from "../hooks/useAuth";
+import type { ReminderDraftRequest, ReminderLink } from "../lib/reminders";
 import {
   useCompleteTask,
   useCreateCollection,
@@ -39,19 +52,39 @@ import {
   useDeleteTask,
   useGetCollections,
   useGetTasks,
+  useRenameCollection,
   useUpdateTask,
 } from "../hooks/useQueries";
 
-// ---- 任务计时器（模块级：切页不丢失进行中的计时） ----
-interface RunningTimer {
-  taskId: number;
-  accumulatedSec: number;
-  resumedAt: number | null; // null = 暂停中
+// ---- 任务计时器（模块级：按账号保留，切页不丢失，账号间互不可见） ----
+// 同一账号只允许一个保存中的结束操作，避免重复提交与互相覆盖。
+const finishingTimers = new Set<string>();
+
+function timerFor(account: string | null): RunningTimer | null {
+  const saved = snapshot(account);
+  return saved?.kind === "task" ? saved.timer : null;
 }
-let timerStore: RunningTimer | null = null;
+
+function currentTimer(): RunningTimer | null {
+  return timerFor(getActiveAccount());
+}
+
+function saveTimerFor(account: string | null, timer: RunningTimer | null) {
+  storeTimer(account, timer ? { kind: "task", timer } : null);
+  // 写入后由快照本身持有互斥，释放同步启动时的临时占用。
+  releaseTimer("task", account);
+}
+
+function saveTimer(timer: RunningTimer | null) {
+  saveTimerFor(getActiveAccount(), timer);
+}
 
 export function startTaskTimer(taskId: number) {
-  if (timerStore) {
+  return startExclusive(() => beginTask(taskId));
+}
+
+function beginTask(taskId: number) {
+  if (currentTimer()) {
     toast.error("已有进行中的任务，请先结束它");
     return false;
   }
@@ -59,35 +92,61 @@ export function startTaskTimer(taskId: number) {
     toast.error("「开始专注」正在计时，请先结束它");
     return false;
   }
-  timerStore = { taskId, accumulatedSec: 0, resumedAt: Date.now() };
+  saveTimer({ taskId, accumulatedSec: 0, resumedAt: Date.now() });
   return true;
 }
 
 const UNGROUPED = "__none";
+const ALL_TASKS = "__all";
 
-export default function PlanPage() {
-  const { data: tasks, isLoading } = useGetTasks("todo");
-  const { data: collections = [] } = useGetCollections();
+export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{title:string;minutes:number}|null;onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
+  const {username}=useAuth();
+  const { data: tasks, isFetchedAfterMount, isFetching, isLoading, isError, refetch } = useGetTasks("todo");
+  const collectionsQuery = useGetCollections();
+  const collections = collectionsQuery.data ?? [];
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const completeTask = useCompleteTask();
   const createCollection = useCreateCollection();
   const deleteCollection = useDeleteCollection();
+  const renameCollection = useRenameCollection();
+  const [filter, setFilter] = useState(ALL_TASKS);
+  const [collectionSearch, setCollectionSearch] = useState("");
+  const [collectionsExpanded, setCollectionsExpanded] = useState(true);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerViewport = useCompactDialogViewport(pickerOpen, 20);
+  const [editingCollection, setEditingCollection] = useState<TaskCollection | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<
+    { kind: "collection"; item: TaskCollection } | { kind: "task"; item: Task } | null
+  >(null);
 
-  const [timer, setTimer] = useState<RunningTimer | null>(timerStore);
+  const [timer, setTimer] = useState<RunningTimer | null>(() => currentTimer());
+  useEffect(() => watchTimer(() => setTimer(currentTimer())), []);
   const [, forceTick] = useState(0);
 
-  // 新建任务表单
-  const [taskOpen, setTaskOpen] = useState(false);
-  const [title, setTitle] = useState("");
+  // 新建/编辑任务表单
+  const submission = useRef<{fingerprint:string; id:string} | null>(null);
+  const [taskOpen, setTaskOpen] = useState(!!prefill);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [title, setTitle] = useState(prefill?.title ?? "");
   const [description, setDescription] = useState("");
-  const [minutesStr, setMinutesStr] = useState("45");
+  const [minutesStr, setMinutesStr] = useState(String(prefill?.minutes ?? 45));
   const [collectionId, setCollectionId] = useState<string>(UNGROUPED);
 
   // 新建集合表单
   const [collectionOpen, setCollectionOpen] = useState(false);
+  const editorViewport = useCompactDialogViewport(taskOpen || collectionOpen, 20);
   const [collectionName, setCollectionName] = useState("");
+
+  // 仅在重新获取待办成功后释放已完成或已删除任务，不能用空缓存判断。
+  useEffect(() => {
+    if (!timer || !isFetchedAfterMount || isFetching || isError || !tasks) return;
+    if (!tasks.some(t => t.id === timer.taskId) && currentTimer()?.taskId === timer.taskId) {
+      saveTimer(null);
+      setTimer(null);
+    }
+  }, [timer, tasks, isFetchedAfterMount, isFetching, isError]);
 
   // 每秒刷新计时显示
   useEffect(() => {
@@ -96,49 +155,98 @@ export default function PlanPage() {
     return () => clearInterval(iv);
   }, [timer]);
 
-  const startTimer = (taskId: number) => {
-    if (startTaskTimer(taskId)) setTimer(timerStore);
+  const startTimer = async (taskId: number) => {
+    if (await startTaskTimer(taskId)) setTimer(currentTimer());
   };
 
   const pauseTimer = () => {
-    if (!timerStore || timerStore.resumedAt === null) return;
-    timerStore = {
-      taskId: timerStore.taskId,
-      accumulatedSec: elapsedOf(timerStore.accumulatedSec, timerStore.resumedAt),
+    const t = currentTimer();
+    if (!t || t.taskId !== timer?.taskId || t.resumedAt === null) return;
+    saveTimer({
+      taskId: t.taskId,
+      accumulatedSec: elapsedOf(t.accumulatedSec, t.resumedAt),
       resumedAt: null,
-    };
-    setTimer(timerStore);
+    });
+    setTimer(currentTimer());
   };
 
   const resumeTimer = () => {
-    if (!timerStore || timerStore.resumedAt !== null) return;
-    timerStore = { ...timerStore, resumedAt: Date.now() };
-    setTimer(timerStore);
+    const t = currentTimer();
+    if (!t || t.taskId !== timer?.taskId || t.resumedAt !== null) return;
+    saveTimer({ ...t, resumedAt: Date.now() });
+    setTimer(currentTimer());
   };
 
   const finishTimer = async () => {
-    if (!timerStore) return;
-    const t = timerStore;
+    const owner = getActiveAccount();
+    const ownerKey = owner ?? "";
+    if (finishingTimers.has(ownerKey)) return;
+    const t = currentTimer();
+    if (!t || t.taskId !== timer?.taskId) return;
+    finishingTimers.add(ownerKey);
     const seconds = Math.max(1, elapsedOf(t.accumulatedSec, t.resumedAt));
-    timerStore = null;
-    releaseTimer("task");
+    const clear = checkpoint(owner, {
+      kind: "task",
+      timer: { ...t, accumulatedSec: seconds, resumedAt: null },
+    });
     setTimer(null);
+    // 只恢复到发起账号；先重新占用全局互斥，已有新计时时不覆盖、不双计时。
+    const restore = () =>
+      restoreTimerIfIdle(
+        "task",
+        owner,
+        () => timerFor(owner) !== null,
+        () => {
+          saveTimerFor(owner, {
+            taskId: t.taskId,
+            accumulatedSec: seconds,
+            resumedAt: Date.now(),
+          });
+          if (getActiveAccount() === owner) setTimer(timerFor(owner));
+        },
+      );
     try {
+      if (getActiveAccount() !== owner) {
+        clear();
+        restore();
+        return;
+      }
       const done = await completeTask.mutateAsync({
         taskId: t.taskId,
         actualSeconds: seconds,
       });
-      toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
+      if (getActiveAccount() === owner) {
+        toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
+      }
     } catch {
-      toast.error("记录失败，已保留本次时长，可点「结束」重试");
-      // 恢复计时器，避免白学
-      timerStore = {
-        taskId: t.taskId,
-        accumulatedSec: seconds,
-        resumedAt: Date.now(),
-      };
-      claimTimer("task");
-      setTimer(timerStore);
+      // 请求可能已提交但响应丢失。只在本账号的任务状态和历史记录同时匹配时确认。
+      if (getActiveAccount() === owner) {
+        try {
+          const [all, sessions] = await Promise.all([api.getTasks(), api.getSessions()]);
+          if (all.some(item => item.id === t.taskId && item.status === "done") &&
+              sessions.some(item => item.taskId === t.taskId)) {
+            if (getActiveAccount() === owner) {
+              void refetch();
+              toast.success("已确认任务完成，学习记录已保存");
+            }
+            return;
+          }
+        } catch {
+          // 回查也失败，沿用原有的恢复路径。
+        }
+      }
+      clear();
+      const restored = restore();
+      if (getActiveAccount() === owner) {
+        toast.error(
+          restored
+            ? "记录失败，已保留本次时长，可点「结束」重试"
+            : "记录失败，已开始新的计时，本次时长未保留",
+        );
+      }
+    } finally {
+      clear();
+      finishingTimers.delete(ownerKey);
     }
   };
 
@@ -149,30 +257,79 @@ export default function PlanPage() {
       toast.error("请填写任务名和时长");
       return;
     }
+    const input = {
+      title: title.trim(),
+      description: description.trim() || null,
+      plannedMinutes: Math.round(minutes),
+      collectionId: collectionId === UNGROUPED ? null : Number(collectionId),
+    };
     try {
-      await createTask.mutateAsync({
-        title: title.trim(),
-        description: description.trim() || null,
-        plannedMinutes: Math.round(minutes),
-        collectionId: collectionId === UNGROUPED ? null : Number(collectionId),
-      });
-      toast.success(`已添加「${title.trim()}」`);
+      if (editingTask) {
+        await updateTask.mutateAsync({ taskId: editingTask.id, patch: reliableWrites ? { ...input, expectedVersion: editingTask.version } : input });
+        toast.success(`已更新「${input.title}」`);
+      } else {
+        if (reliableWrites) {
+          const fingerprint = JSON.stringify([getActiveAccount(), input]);
+          if (submission.current?.fingerprint !== fingerprint) {
+            submission.current = { fingerprint, id: crypto.randomUUID() };
+          }
+          await createTask.mutateAsync({ ...input, clientRequestId: submission.current.id });
+          submission.current = null;
+        } else {
+          await createTask.mutateAsync(input);
+        }
+        if (filter !== ALL_TASKS && filter !== collectionId) setFilter(collectionId);
+        toast.success(`已添加「${input.title}」`);
+      }
       setTitle("");
       setDescription("");
       setMinutesStr("45");
       setCollectionId(UNGROUPED);
+      setEditingTask(null);
       setTaskOpen(false);
-    } catch {
-      toast.error("添加任务失败");
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 409) {
+        void refetch();
+        toast.error("任务已在别处更改，请保留你的修改，重新打开后核对。");
+        return;
+      }
+      toast.error(editingTask ? "更新任务失败" : reliableWrites ? "未确认添加结果，请保留表单并重试" : "添加任务失败");
     }
+  };
+
+  const openEditTask = (task: Task) => {
+    setEditingTask(task);
+    setTitle(task.title);
+    setDescription(task.description ?? "");
+    setMinutesStr(String(task.plannedMinutes));
+    setCollectionId(task.collectionId == null ? UNGROUPED : String(task.collectionId));
+    setTaskOpen(true);
+  };
+
+  const closeTaskDialog = () => {
+    submission.current = null;
+    setEditingTask(null);
+    setTitle("");
+    setDescription("");
+    setMinutesStr("45");
+    setCollectionId(UNGROUPED);
   };
 
   const handleAddCollection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!collectionName.trim()) return;
     try {
-      await createCollection.mutateAsync(collectionName.trim());
-      toast.success(`已创建集合「${collectionName.trim()}」`);
+      if (editingCollection) {
+        await renameCollection.mutateAsync({ collectionId: editingCollection.id, name: collectionName.trim() });
+        toast.success("集合已重命名");
+      } else {
+        const id = await createCollection.mutateAsync(collectionName.trim());
+        setFilter(String(id));
+        setCollectionSearch("");
+        setCollectionsExpanded(true);
+        toast.success(`已创建集合「${collectionName.trim()}」`);
+      }
+      setEditingCollection(null);
       setCollectionName("");
       setCollectionOpen(false);
     } catch {
@@ -183,6 +340,7 @@ export default function PlanPage() {
   const handleDeleteCollection = async (c: TaskCollection) => {
     try {
       await deleteCollection.mutateAsync(c.id);
+      if (filter === String(c.id)) setFilter(ALL_TASKS);
       toast.success(`集合已删除，其中的任务已移至未分组`);
     } catch {
       toast.error("删除集合失败");
@@ -190,7 +348,7 @@ export default function PlanPage() {
   };
 
   const handleDeleteTask = async (task: Task) => {
-    if (timerStore?.taskId === task.id) {
+    if (currentTimer()?.taskId === task.id) {
       toast.error("该任务正在计时，请先结束");
       return;
     }
@@ -207,50 +365,128 @@ export default function PlanPage() {
     try {
       await updateTask.mutateAsync({
         taskId: task.id,
-        patch: { collectionId: nextCollectionId },
+        patch: { collectionId: nextCollectionId, expectedVersion: reliableWrites ? task.version : undefined },
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 409) {
+        void refetch();
+        toast.error("任务已在别处更改，请核对后再移动");
+        return;
+      }
       toast.error("移动失败");
     }
   };
 
-  const groups = useMemo(() => {
-    const todo = tasks ?? [];
-    const list = collections.map((c) => ({
-      collection: c as TaskCollection | null,
-      items: todo.filter((t) => t.collectionId === c.id),
-    }));
-    const ungrouped = todo.filter((t) => t.collectionId == null);
-    if (ungrouped.length > 0) {
-      list.push({ collection: null, items: ungrouped });
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const task of tasks ?? []) {
+      const key = String(task.collectionId ?? UNGROUPED);
+      map.set(key, (map.get(key) ?? 0) + 1);
     }
-    return list;
-  }, [tasks, collections]);
+    return map;
+  }, [tasks]);
+  useEffect(()=>{if(reminderTask)setFilter(ALL_TASKS);},[reminderTask]);
+  useEffect(()=>{if(reminderTask&&tasks?.some(t=>t.id===reminderTask.taskId)&&filter===ALL_TASKS){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-task-"+reminderTask.taskId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderTask,tasks,filter]);
+  const selected = collections.find((c) => String(c.id) === filter);
+  const visibleTasks = (tasks ?? []).filter((t) => filter === ALL_TASKS || String(t.collectionId ?? UNGROUPED) === filter);
+  const runningTask = (tasks ?? []).find((t) => t.id === timer?.taskId);
+  const hiddenRunningTask = runningTask && !visibleTasks.some((t) => t.id === runningTask.id);
+  const filterName = filter === ALL_TASKS ? "全部待办" : filter === UNGROUPED ? "未分组" : selected?.name ?? "集合";
+  const chooseCollection = (id: string) => { setFilter(id); setPickerOpen(false); };
+  const openTask = () => {
+    setEditingTask(null);
+    setTitle("");
+    setDescription("");
+    setMinutesStr("45");
+    setCollectionId(filter === ALL_TASKS ? UNGROUPED : filter);
+    setTaskOpen(true);
+  };
+  const openCollection = (item: TaskCollection | null = null) => {
+    setPickerOpen(false);
+    setEditingCollection(item);
+    setCollectionName(item?.name ?? "");
+    setCollectionOpen(true);
+  };
+  const filteredCollections = collections.filter((c) => c.name.toLocaleLowerCase().includes(collectionSearch.trim().toLocaleLowerCase()));
+  const collectionPanel = (
+    <div className="sf-plan-collection-panel">
+      <div className="sf-plan-collection-fixed">
+        {[{ id: ALL_TASKS, label: "全部待办", icon: Layers, count: tasks?.length ?? 0 },
+          { id: UNGROUPED, label: "未分组", icon: Inbox, count: counts.get(UNGROUPED) ?? 0 }].map((item) => (
+          <button key={item.id} type="button" className="sf-plan-collection-row" aria-pressed={filter === item.id}
+            onClick={() => chooseCollection(item.id)}>
+            <item.icon size={18} /><span>{item.label}</span><small>{item.count}</small>
+          </button>
+        ))}
+      </div>
+      <div className="sf-plan-collection-divider" />
+      <button type="button" className="sf-plan-collection-heading" aria-expanded={collectionsExpanded}
+        onClick={() => setCollectionsExpanded((v) => !v)}>
+        {collectionsExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        <span>集合 · {collections.length}</span>
+      </button>
+      {collectionsExpanded && (
+        <>
+          {(collections.length > 5 || collectionSearch) && <div className="sf-plan-search">
+            <Search size={16} aria-hidden="true" />
+            <Input aria-label="搜索集合" placeholder="搜索集合" value={collectionSearch} onChange={(e) => setCollectionSearch(e.target.value)} />
+          </div>}
+          <div className="sf-plan-collection-list">
+            {collectionsQuery.isLoading ? <p className="sf-plan-muted">正在加载集合…</p> :
+              collectionsQuery.isError ? <button type="button" onClick={() => void collectionsQuery.refetch()} className="sf-plan-muted">集合读取失败，点击重试</button> :
+              !collections.length ? <p className="sf-plan-muted">还没有集合，创建一个来整理任务。</p> :
+              !filteredCollections.length ? <p className="sf-plan-muted">没有匹配的集合</p> :
+              filteredCollections.map((c) => (
+                <div key={c.id} className="sf-plan-collection-item" data-selected={filter === String(c.id)}>
+                  <button type="button" className="sf-plan-collection-row" aria-pressed={filter === String(c.id)} onClick={() => chooseCollection(String(c.id))}>
+                    <Folder size={18} /><span title={c.name}>{c.name}</span><small>{counts.get(String(c.id)) ?? 0}</small>
+                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" className="sf-plan-more" aria-label={`管理集合 ${c.name}`}><Ellipsis size={18} /></button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="rounded-xl">
+                      <DropdownMenuItem onSelect={() => openCollection(c)}><Pencil size={16} /> 重命名</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { setPickerOpen(false); setPendingDelete({ kind: "collection", item: c }); }} className="text-destructive">
+                        <Trash2 size={16} /> 删除集合
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              ))}
+          </div>
+        </>
+      )}
+      <Button type="button" variant="outline" className="sf-plan-new-collection sf-plan-secondary" data-ocid="plan.open_collection_modal_button" onClick={() => openCollection()}>
+        <FolderPlus size={18} /> 新建集合
+      </Button>
+    </div>
+  );
 
   return (
-    <div className="p-6 w-full" data-ocid="plan.page">
-      <div className="flex flex-wrap items-center justify-between mb-8 gap-3">
+    <div className="sf-page-container sf-plan-page max-md:p-6 w-full" data-ocid="plan.page">
+      <header className="sf-plan-header">
         <div>
-          <h1 className="page-title">学习计划</h1>
-          <p className="text-muted-foreground mt-1">
-            今天想完成哪些任务？添加后点开始计时
-          </p>
+          <h1 className="page-title">我的待办</h1>
+          <p className="sf-plan-summary-line">{isLoading ? "正在整理任务…" : `${visibleTasks.length} 项待办 · 预计学习 ${visibleTasks.reduce((n, t) => n + t.plannedMinutes, 0)} 分钟`}</p>
         </div>
-        <Dialog open={collectionOpen} onOpenChange={setCollectionOpen}>
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              className="rounded-2xl font-bold shrink-0"
-              data-ocid="plan.open_collection_modal_button"
-            >
-              <FolderPlus className="w-4 h-4 mr-1" /> 新建集合
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="rounded-3xl max-w-sm">
+ 
+      </header>
+
+      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+        <DialogContent className="sf-compact-dialog sf-collection-dialog rounded-3xl" style={pickerViewport}>
+          <DialogHeader><DialogTitle>我的集合</DialogTitle></DialogHeader>
+          {collectionPanel}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={collectionOpen} onOpenChange={(open) => { setCollectionOpen(open); if (!open) setEditingCollection(null); }}>
+          <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
+            onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
-              <DialogTitle className="font-extrabold">新建待办集合</DialogTitle>
+              <DialogTitle className="font-extrabold">{editingCollection ? "重命名集合" : "新建集合"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleAddCollection} className="space-y-4 mt-2">
+            <form onSubmit={handleAddCollection} className="sf-profile-form">
+              <div className="sf-profile-fields">
               <div className="space-y-1.5">
                 <Label>集合名称</Label>
                 <Input
@@ -258,10 +494,10 @@ export default function PlanPage() {
                   value={collectionName}
                   onChange={(e) => setCollectionName(e.target.value)}
                   className="rounded-xl"
-                  autoFocus
                 />
               </div>
-              <div className="flex gap-2 pt-1">
+              </div>
+              <div className="sf-editor-actions">
                 <Button
                   type="button"
                   variant="outline"
@@ -272,29 +508,23 @@ export default function PlanPage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={!collectionName.trim()}
+                  disabled={!collectionName.trim() || createCollection.isPending || renameCollection.isPending}
                   className="flex-1 rounded-xl bg-primary text-primary-foreground font-bold"
                 >
-                  创建
+                  {editingCollection ? "保存" : "创建"}
                 </Button>
               </div>
             </form>
           </DialogContent>
         </Dialog>
-        <Dialog open={taskOpen} onOpenChange={setTaskOpen}>
-          <DialogTrigger asChild>
-            <Button
-              className="rounded-2xl bg-primary text-primary-foreground font-bold shadow-cat-pink hover:opacity-90 shrink-0"
-              data-ocid="plan.open_task_modal_button"
-            >
-              <Plus className="w-4 h-4 mr-1" /> 新建任务
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="rounded-3xl max-w-sm">
+        <Dialog open={taskOpen} onOpenChange={(open) => { setTaskOpen(open); if (!open) closeTaskDialog(); }}>
+          <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
+            onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
-              <DialogTitle className="font-extrabold">新建任务</DialogTitle>
+              <DialogTitle className="font-extrabold">{editingTask ? "编辑任务" : "新建任务"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleAddTask} className="space-y-4 mt-2">
+            <form onSubmit={handleAddTask} className="sf-profile-form">
+              <div className="sf-profile-fields">
               <div className="space-y-1.5">
                 <Label>任务名</Label>
                 <Input
@@ -302,7 +532,6 @@ export default function PlanPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="rounded-xl"
-                  autoFocus
                 />
               </div>
               <div className="space-y-1.5">
@@ -342,12 +571,13 @@ export default function PlanPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex gap-2 pt-1">
+              </div>
+              <div className="sf-editor-actions">
                 <Button
                   type="button"
                   variant="outline"
                   className="flex-1 rounded-xl"
-                  onClick={() => setTaskOpen(false)}
+                  onClick={() => { setTaskOpen(false); closeTaskDialog(); }}
                 >
                   取消
                 </Button>
@@ -357,84 +587,91 @@ export default function PlanPage() {
                     !title.trim() ||
                     !minutesStr ||
                     Number(minutesStr) <= 0 ||
-                    createTask.isPending
+                    createTask.isPending ||
+                    updateTask.isPending
                   }
                   className="flex-1 rounded-xl bg-primary text-primary-foreground font-bold"
                 >
-                  添加
+                  {editingTask ? "保存" : "添加"}
                 </Button>
               </div>
             </form>
           </DialogContent>
         </Dialog>
-      </div>
 
-      {isLoading ? (
-        <div className="space-y-3" data-ocid="plan.loading_state">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
-          ))}
-        </div>
-      ) : (tasks ?? []).length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-center py-16"
-          data-ocid="plan.empty_state"
-        >
-          <p className="text-muted-foreground font-semibold">
-            还没有待办任务
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">
-            新建一个任务，点开始就能计时学习
-          </p>
-        </motion.div>
-      ) : (
-        <div className="space-y-6">
-          {groups.map((group) => (
-            <section
-              key={group.collection ? `c${group.collection.id}` : "ungrouped"}
-            >
-              <div className="flex items-center justify-between mb-2 px-1">
-                <h2 className="section-title">
-                  {group.collection ? group.collection.name : "未分组"} ·{" "}
-                  {group.items.length}
-                </h2>
-                {group.collection && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCollection(group.collection!)}
-                    className="p-1 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                    aria-label="删除集合"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <ul className="space-y-3">
-                <AnimatePresence>
-                  {group.items.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      collections={collections}
-                      timer={
-                        timer && timer.taskId === task.id ? timer : null
-                      }
-                      onStart={() => startTimer(task.id)}
-                      onPause={pauseTimer}
-                      onResume={resumeTimer}
-                      onFinish={finishTimer}
-                      onDelete={() => handleDeleteTask(task)}
-                      onMove={(v) => handleMoveTask(task, v)}
-                    />
-                  ))}
-                </AnimatePresence>
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除{pendingDelete?.kind === "collection" ? "集合" : "任务"}？</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.kind === "collection" ? `「${pendingDelete.item.name}」中的任务将移至未分组，不会删除任务。` :
+                pendingDelete ? `确定删除「${pendingDelete.item.title}」？` : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              if (pendingDelete?.kind === "collection") void handleDeleteCollection(pendingDelete.item);
+              if (pendingDelete?.kind === "task") void handleDeleteTask(pendingDelete.item);
+            }}>删除</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <div className="sf-plan-workspace">
+        <section className="sf-plan-task-panel" aria-label="待办任务">
+          <div className="sf-plan-toolbar">
+            <div className="sf-plan-filters" aria-label="任务范围">
+              <button type="button" aria-pressed={filter === ALL_TASKS} onClick={() => chooseCollection(ALL_TASKS)}>
+                <Layers size={17} /> 全部待办
+              </button>
+              <button type="button" aria-pressed={filter === UNGROUPED} onClick={() => chooseCollection(UNGROUPED)}>
+                <Inbox size={17} /> 未分组
+              </button>
+              {selected && <button type="button" aria-pressed="true" className="sf-plan-selected-filter" onClick={() => setPickerOpen(true)}>
+                <Folder size={17} /><span title={filterName}>{filterName}</span><ChevronDown size={14} />
+              </button>}
+            </div>
+            <Button variant="outline" type="button" className="sf-plan-picker-button sf-plan-secondary" onClick={() => setPickerOpen(true)} aria-label="选择与管理集合">
+              <Folder size={18} /> 我的集合 <ChevronDown size={14} />
+            </Button>
+          </div>
+          {hiddenRunningTask && <button type="button" className="sf-plan-running-link" onClick={() => chooseCollection(String(runningTask.collectionId ?? UNGROUPED))}>
+            <Clock3 size={16} /> 正在计时：{runningTask.title} · 返回任务 <ChevronRight size={16} />
+          </button>}
+          {isLoading ? (
+            <div className="space-y-3" data-ocid="plan.loading_state">
+              {[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
+            </div>
+          ) : isError ? (
+            <div className="sf-plan-empty" role="alert"><p>任务暂时无法读取</p><Button variant="outline" onClick={() => void refetch()}>重新加载</Button></div>
+          ) : visibleTasks.length === 0 ? (
+            <div className="sf-plan-empty" data-ocid="plan.empty_state">
+              <div className="sf-plan-empty-icon"><ListTodo size={30} /></div>
+              <p>{filter === ALL_TASKS ? "还没有待办任务" : "这个集合还没有待办任务"}</p>
+              <span>添加一项任务，就可以开始计时。</span>
+            </div>
+          ) : (
+            <ul className="sf-plan-task-list" key={filter}>
+              <AnimatePresence initial={false}>
+                {visibleTasks.map((task) => (
+                  <TaskCard key={task.id} task={task} collections={collections}
+                    timer={timer && timer.taskId === task.id ? timer : null}
+                    reminderTarget={reminderTask?.taskId===task.id}
+                    onSchedule={username?()=>onSchedule({title:task.title,link:{kind:"task",taskId:task.id,owner:username}}):undefined}
+                    onStart={() => startTimer(task.id)} onPause={pauseTimer} onResume={resumeTimer} onFinish={finishTimer}
+                    onDelete={() => setPendingDelete({ kind: "task", item: task })}
+                    onEdit={() => openEditTask(task)}
+                    onMove={(v) => handleMoveTask(task, v)} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+          <Button type="button" variant="outline" className="sf-plan-add-task sf-plan-secondary" data-ocid="plan.open_task_modal_button" onClick={openTask} disabled={collectionsQuery.isLoading || isLoading}>
+            <Plus size={20} /> 新建任务
+          </Button>
+        </section>
+      </div>
     </div>
   );
 }
@@ -448,7 +685,10 @@ function TaskCard({
   onResume,
   onFinish,
   onDelete,
+  onEdit,
   onMove,
+  onSchedule,
+  reminderTarget,
 }: {
   task: Task;
   collections: TaskCollection[];
@@ -458,8 +698,17 @@ function TaskCard({
   onResume: () => void;
   onFinish: () => void;
   onDelete: () => void;
+  onEdit: () => void;
   onMove: (value: string) => void;
+  onSchedule?:()=>void;
+  reminderTarget:boolean;
 }) {
+  const [moving, setMoving] = useState(false);
+  const moveRef = useRef<HTMLDivElement>(null);
+  const switchMenu = (next: boolean) => {
+    setMoving(next);
+    requestAnimationFrame(() => moveRef.current?.focus());
+  };
   const elapsedSec = timer ? elapsedOf(timer.accumulatedSec, timer.resumedAt) : 0;
   const over = timer ? elapsedSec >= task.plannedMinutes * 60 : false;
 
@@ -469,54 +718,78 @@ function TaskCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 20 }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
-      className="bg-card rounded-2xl shadow-cat border border-border p-4"
+      className="sf-plan-task-row" id={"sf-reminder-task-"+task.id} data-reminder-target={reminderTarget}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="font-bold text-foreground">{task.title}</p>
+      <div className="sf-plan-task-main">
+        <div className="sf-plan-task-info min-w-0">
+          <p className="sf-plan-task-title font-bold text-foreground break-words">{task.title}</p>
           {task.description && (
-            <p className="text-sm text-muted-foreground mt-0.5">
+            <p className="text-sm text-muted-foreground mt-0.5 break-words">
               {task.description}
             </p>
           )}
-          <p className="text-xs text-muted-foreground mt-1">
-            计划 {task.plannedMinutes} 分钟
-            {over && " · 已超过计划时长"}
-          </p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Select
-            value={String(task.collectionId ?? UNGROUPED)}
-            onValueChange={onMove}
-          >
-            <SelectTrigger
-              className="h-8 w-[110px] text-xs rounded-lg"
-              aria-label="移动到集合"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value={UNGROUPED}>未分组</SelectItem>
-              {collections.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-            aria-label="删除任务"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+        <div className="sf-plan-task-meta text-xs text-muted-foreground">
+          <p>计划 <span className="sf-plan-task-minutes">{task.plannedMinutes}</span> 分钟</p>
+          {over && <p>已超过计划时长</p>}
+        </div>
+        <p className="sf-plan-task-collection text-xs text-muted-foreground">{collections.find((c) => c.id === task.collectionId)?.name ?? "未分组"}</p>
+        <div className="sf-plan-task-actions">
+          {!timer && (
+            <Button size="sm" className="sf-plan-start rounded-xl bg-primary text-primary-foreground font-bold" onClick={onStart}>
+              <Play className="w-4 h-4 mr-1" /> 开始
+            </Button>
+          )}
+          <DropdownMenu onOpenChange={(open) => { if (!open) setMoving(false); }}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="sf-plan-more" aria-label={`管理任务 ${task.title}`}><Ellipsis size={18} /></button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12} className="sf-task-menu"
+              aria-label={moving ? "选择集合" : "任务操作"}
+              onKeyDown={(e) => {
+                if (moving && (e.key === "ArrowLeft" || e.key === "Escape")) {
+                  e.preventDefault();
+                  switchMenu(false);
+                }
+              }}>
+              {moving ? <>
+                <DropdownMenuItem className="sf-task-back" ref={moveRef} onSelect={(e) => {
+                  e.preventDefault();
+                  switchMenu(false);
+                }}>
+                  <ChevronLeft /> 移动到集合
+                </DropdownMenuItem>
+                {[{ id: null, name: "未分组" }, ...collections].map((c) => {
+                  const current = (task.collectionId ?? null) === c.id;
+                  return (
+                    <DropdownMenuItem key={c.id ?? UNGROUPED} disabled={current}
+                      aria-current={current || undefined}
+                      onSelect={() => onMove(c.id === null ? UNGROUPED : String(c.id))}>
+                      {c.id === null ? <Inbox /> : <Folder />}
+                      <span className="truncate" title={c.name}>{c.name}</span>
+                      {current && <Check />}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </> : <>
+                <DropdownMenuItem onSelect={onEdit}><Pencil /> 编辑任务</DropdownMenuItem>
+                {onSchedule && <DropdownMenuItem onSelect={onSchedule}><Clock3 /> 设置学习提醒</DropdownMenuItem>}
+                <DropdownMenuItem ref={moveRef} onSelect={(e) => {
+                  e.preventDefault();
+                  switchMenu(true);
+                }}>
+                  <Folder /> 移动到集合 <ChevronRight />
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!!timer} className="sf-task-remove" onSelect={onDelete}>
+                  <Trash2 /> 删除任务
+                </DropdownMenuItem>
+              </>}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-3">
-        {timer ? (
+      {timer && <div className="sf-plan-timer-actions">
           <>
             <span
               className={cn(
@@ -551,16 +824,7 @@ function TaskCard({
               <Square className="w-4 h-4 mr-1" /> 结束
             </Button>
           </>
-        ) : (
-          <Button
-            size="sm"
-            className="rounded-xl bg-primary text-primary-foreground font-bold"
-            onClick={onStart}
-          >
-            <Play className="w-4 h-4 mr-1" /> 开始
-          </Button>
-        )}
-      </div>
+      </div>}
     </motion.li>
   );
 }

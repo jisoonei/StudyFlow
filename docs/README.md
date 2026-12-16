@@ -14,14 +14,13 @@
 
 ## 项目一句话
 
-StudyFlow 是一个学习时长管理工具：网页端（React + Vite，已上线）与微信小程序端（Taro，待开发）共享同一个 FastAPI 后端和同一个 MySQL 数据库。
+StudyFlow 是一个学习时长管理工具：网页端（React + Vite，已上线）与微信小程序端（Taro，候选联调中）共享同一个 FastAPI 后端和同一个 MySQL 数据库。
 
 ## 当前状态
 
-- 网页端：已部署在 Cloudflare Pages，生产环境仍使用前端 Mock（`VITE_USE_MOCK=true`），数据存浏览器 localStorage。
-- 后端：`backend/` 为 FastAPI + SQLAlchemy + Alembic，本地可运行，尚未部署；Beta 计划使用阿里云 ECS 免费试用（个人版）香港 + Docker Compose MySQL 8（见 ADR-007）。
-- 小程序：未开始。
-- 数据互通：尚未实现，需要后端上线 + 网页关闭 Mock 后才能达成。
+- 网页端已在 Cloudflare Pages 发布，main@6c4af1b 使用真实 API。本地学习搭子已启用，直接新建任务、真实模型与广告仍关闭。
+- 后端 Beta 已在 ECS 运行。生产镜像与迁移版本需现场核实，不能从本分支推断。
+- 小程序见[发布准备](../miniapp/RELEASE.md)。本地双端读写已验证，微信真实云环境、换码与真机验收待完成。体验包数据仅存本机。
 - 前端特性：「我的书桌」（原荣誉小窝）已在 main@c3f85ef 接入。协作分支的旧页面不代表线上版本。
 
 ## 已确认决策

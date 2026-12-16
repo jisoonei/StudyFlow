@@ -102,6 +102,7 @@ export interface TaskCollection {
 export type TaskStatus = "todo" | "done";
 
 export interface Task {
+  version?: string;
   id: number;
   title: string;
   description?: string | null;
@@ -109,22 +110,27 @@ export interface Task {
   actualMinutes?: number | null;
   status: TaskStatus;
   collectionId?: number | null;
+  subjectId?: number | null;
   createdAt: number;
   completedAt?: number | null;
 }
 
 export interface TaskInput {
+  clientRequestId?: string;
   title: string;
   description?: string | null;
   plannedMinutes: number;
   collectionId?: number | null;
+  subjectId?: number | null;
 }
 
 export interface TaskPatch {
+  expectedVersion?: string;
   title?: string;
   description?: string | null;
   plannedMinutes?: number;
   collectionId?: number | null;
+  subjectId?: number | null;
 }
 
 export interface Api {

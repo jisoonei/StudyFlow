@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict')
+const load = require('./load-typescript.cjs')
+const { recentBooks } = load('../src/lib/books.ts', { './study': load('../src/lib/study.ts') })
+const now = Date.parse('2026-12-14T00:05:00+08:00')
+const row = (id, props) => ({ id, duration: 10, timestamp: now - id, ...props })
+const books = (...rows) => recentBooks(rows, now)
+const repeat = props => books(row(1, props), row(2, props))[0].pair
+assert.equal(repeat({taskId: 8}).first.id, 2)
+assert.equal(repeat({notes: '背诵：英语'}).second.id, 1)
+assert.equal(repeat({notes: '自由专注'}), null)
+assert.equal(repeat({subjectId: 3, notes: '背诵：英语'}), null)
+assert.equal(books(row(1, {taskId: 8}), row(2, {taskId: 7}))[0].pair, null)
+const split = books(row(1, {taskId: 8}), row(2, {taskId: 8, timestamp: now-360000}),
+  row(3, {timestamp: now-7*86400000}))
+assert.deepEqual(split.map(b => [b.label, b.total, b.pair]), [['12月13日',10,null],['12月14日',10,null]])

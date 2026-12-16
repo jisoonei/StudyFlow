@@ -1,3 +1,4 @@
+import { previewBooks } from "../lib/homePreview";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type PropsWithChildren,
@@ -8,7 +9,17 @@ import {
   useState,
 } from "react";
 import { api } from "../api/client";
-import { getToken, onUnauthorized, setToken as persistToken } from "../lib/authToken";
+import {
+  ACTIVE_ACCOUNT_STORAGE_KEY,
+  getActiveAccount,
+  setActiveAccount,
+} from "../lib/account";
+import {
+  AUTH_TOKEN_STORAGE_KEY,
+  getToken,
+  onUnauthorized,
+  setToken as persistToken,
+} from "../lib/authToken";
 
 interface AuthContextValue {
   token: string | null;
@@ -22,12 +33,19 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNode }>) {
   const qc = useQueryClient();
-  const [token, setTokenState] = useState<string | null>(() => getToken());
-  const [username, setUsername] = useState<string | null>(null);
-  const [isInitializing, setIsInitializing] = useState<boolean>(() => !!getToken());
+  const [token, setTokenState] = useState<string | null>(() => previewBooks === null ? getToken() : "mock-token");
+  const [username, setUsername] = useState<string | null>(() =>
+    previewBooks !== null ? `f1-sample-${previewBooks}` : getToken() ? getActiveAccount() : null,
+  );
+  const [isInitializing, setIsInitializing] = useState<boolean>(() => !!token);
 
   const logout = () => {
+    if (previewBooks !== null) {
+      window.location.assign(window.location.pathname);
+      return;
+    }
     persistToken(null);
+    setActiveAccount(null);
     setTokenState(null);
     setUsername(null);
     qc.clear();
@@ -39,9 +57,22 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 其它标签页登录/登出/切换账号：整页重载，避免本页 UI 与共享 token 身份不一致
+  useEffect(() => {
+    if (previewBooks !== null) return;
+    const sync = (e: StorageEvent) => {
+      if (e.key === AUTH_TOKEN_STORAGE_KEY || e.key === ACTIVE_ACCOUNT_STORAGE_KEY) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
   // 启动时校验 token 有效性
   useEffect(() => {
     if (!token) {
+      setActiveAccount(null);
       setIsInitializing(false);
       return;
     }
@@ -50,6 +81,8 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
       try {
         const me = await api.me();
         if (!cancelled) {
+          // 以服务端返回的账号为准，账号变化时同步切换本机数据作用域
+          setActiveAccount(me.username);
           setUsername(me.username);
           setIsInitializing(false);
         }
@@ -68,6 +101,7 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
 
   const login = (newToken: string, name: string) => {
     persistToken(newToken);
+    setActiveAccount(name);
     setTokenState(newToken);
     setUsername(name);
   };

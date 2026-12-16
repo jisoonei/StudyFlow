@@ -1,7 +1,7 @@
-// 小程序 HTTP 客户端：与网页端同一套 /api 契约，使用 Taro.request + Bearer JWT。
+// 小程序 HTTP 客户端：与网页端同一套 /api 契约，直连和微信云托管共用 Bearer JWT。
 import Taro from '@tarojs/taro'
 
-import type { Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
+import type { Goal, UserProfile, Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
 
 const API_BASE = (process.env.TARO_APP_API_BASE || '').replace(/\/+$/, '')
 const TOKEN_KEY = 'sf_token'
@@ -55,17 +55,49 @@ function emitUnauthorized() {
   })
 }
 
-async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown } = {}): Promise<T> {
-  const token = await getToken()
-  const res = await Taro.request({
-    url: `${API_BASE}/api${path}`,
-    method: init.method || 'GET',
-    data: init.data,
-    header: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    }
+// Cloud calls never fall back to HTTP or automatically replay a failed write.
+declare const wx: { cloud?: Pick<typeof Taro.cloud, 'init' | 'callContainer'> }
+let initialized = false
+async function send(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', data: unknown, token: string) {
+  const header = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  }
+  if (process.env.TARO_APP_TRANSPORT !== 'container') {
+    return Taro.request({ url: `${API_BASE}/api${path}`, method, data, header })
+  }
+  const env = process.env.TARO_APP_CLOUD_ENV
+  const service = process.env.TARO_APP_CLOUD_SERVICE
+  const cloud = typeof wx !== 'undefined' && wx.cloud
+  if (!env || !service || !cloud || typeof cloud.callContainer !== 'function') {
+    throw new ApiError(0, '微信云服务暂不可用')
+  }
+  const route = path.replace(/^\/v1\//, '/')
+  if (!/^\/[a-z0-9]+(?:\/[a-z0-9]+)*(?:\?[a-zA-Z0-9=&]+)?$/.test(route)) {
+    throw new ApiError(0, '请求路径无效')
+  }
+  if (!initialized) {
+    cloud.init({ env })
+    initialized = true
+  }
+  const result = await cloud.callContainer({
+    config: { env }, path: '/api/v1' + route, method,
+    header: { ...header, 'X-WX-SERVICE': service },
+    ...(data === undefined ? {} : { data: data as Record<string, unknown> }),
+    timeout: 10000
   })
+  if (!Number.isInteger(result?.statusCode) || result.statusCode < 100 || result.statusCode > 599) {
+    throw new ApiError(0, '云服务响应无效')
+  }
+  return { statusCode: result.statusCode, data: result.statusCode === 204 ? undefined : result.data }
+}
+
+async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown; expectedToken?: string } = {}): Promise<T> {
+  const token = await getToken()
+  if (init.expectedToken !== undefined && (!token || token !== init.expectedToken)) {
+    throw new ApiError(0, '会话已切换，请重新打开页面', true)
+  }
+  const res = await send(path, init.method || 'GET', init.data, token)
 
   // 晚到响应：请求期间已退出或切换账号，丢弃结果，避免污染新会话
   const latestToken = await getToken()
@@ -105,10 +137,18 @@ export const api = {
   bindWechat: (code: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code } }),
   me: () => request<{ username: string }>('/auth/me'),
 
+  getProfile: () => request<UserProfile | null>('/profile'),
+  getGoal: () => request<Goal | null>('/goal'),
+  updateProfile: (data: Pick<UserProfile, 'name' | 'signature'>, expectedToken: string) =>
+    request<UserProfile>('/profile', { method: 'PUT', data, expectedToken }),
+  updateGoal: (dailyMinutes: number, expectedToken: string) =>
+    request<Goal>('/goal', { method: 'PUT', data: { dailyMinutes }, expectedToken }),
+
   // ---- 科目：仅查询/创建/删除（不提供编辑接口） ----
   listSubjects: () => request<Subject[]>('/subjects'),
   createSubject: (name: string, color: string) =>
     request<number>('/subjects', { method: 'POST', data: { name, color } }),
+  updateSubject: (id:number, name:string, color:string) => request<Subject>(`/subjects/${id}`, {method:'PUT',data:{name,color}}),
   deleteSubject: (id: number) => request<void>(`/subjects/${id}`, { method: 'DELETE' }),
 
   // ---- 集合 ----
@@ -127,7 +167,7 @@ export const api = {
     ]
       .filter(Boolean)
       .join('&')
-    return request<Task[]>(`/tasks${params ? `?${params}` : ''}`)
+    return request<Task[]>(`/tasks?includeSubject=true${params ? `&${params}` : ''}`)
   },
   createTask: (input: TaskInput) => request<number>('/tasks', { method: 'POST', data: input }),
   updateTask: (id: number, patch: TaskPatch) =>

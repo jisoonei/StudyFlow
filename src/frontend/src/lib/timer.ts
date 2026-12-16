@@ -1,27 +1,49 @@
 /** 计时器共享工具：学习计划任务计时与开始专注计时共用。 */
 
+import { snapshot } from "./timerRecovery";
+import { getActiveAccount } from "./account";
+
 export type ActiveTimerKind = "focus" | "task";
 
-// 全局同一时间只允许一个计时器运行（计划页任务计时 / 专注页计时）
-let activeTimer: ActiveTimerKind | null = null;
+// 每个账号各自最多一个计时器；切换账号不互相阻塞，也不复用对方的占用。
+const claims = new Map<string, ActiveTimerKind>();
 
-/** 尝试占用计时器；已被其它计时占用时返回 false。 */
-export function claimTimer(kind: ActiveTimerKind): boolean {
-  if (activeTimer !== null) return false;
-  activeTimer = kind;
+function accountKey(account: string | null = getActiveAccount()): string {
+  return account ?? "";
+}
+
+/** 尝试为指定账号（默认当前账号）占用计时器；该账号已有计时占用时返回 false。 */
+export function claimTimer(kind: ActiveTimerKind, account: string | null = getActiveAccount()): boolean {
+  const key = accountKey(account);
+  if (getActiveTimer(account)) return false;
+  claims.set(key, kind);
   return true;
 }
 
-/** 释放计时器（仅在持有者结束时调用）。 */
-export function releaseTimer(kind: ActiveTimerKind): void {
-  if (activeTimer === kind) activeTimer = null;
+/** 释放指定账号（默认当前账号）的计时器（仅在持有者结束时调用）。 */
+export function releaseTimer(kind: ActiveTimerKind, account: string | null = getActiveAccount()): void {
+  const key = accountKey(account);
+  if (claims.get(key) === kind) claims.delete(key);
 }
 
-/** 当前占用计时器的类型，null 表示空闲。 */
-export function getActiveTimer(): ActiveTimerKind | null {
-  return activeTimer;
+/** 指定账号（默认当前账号）占用计时器的类型，null 表示空闲。 */
+export function getActiveTimer(account: string | null = getActiveAccount()): ActiveTimerKind | null {
+  return snapshot(account)?.kind ?? claims.get(accountKey(account)) ?? null;
 }
 
+/** 保存失败后的恢复：先确认该账号仍空闲并重新占用互斥，成功后才允许写入。
+ * 返回 false 表示已开始新计时，调用方不得写入，避免覆盖新计时或双计时并存。 */
+export function restoreTimerIfIdle(
+  kind: ActiveTimerKind,
+  account: string | null,
+  hasTimer: () => boolean,
+  write: () => void,
+): boolean {
+  if (hasTimer()) return false;
+  if (!claimTimer(kind, account)) return false;
+  write();
+  return true;
+}
 
 /** 累计秒数 = 已落盘的累计 + 当前进行段（resumedAt 到现在）。resumedAt 为 null 表示暂停中。 */
 export function elapsedOf(
@@ -29,7 +51,7 @@ export function elapsedOf(
   resumedAt: number | null,
 ): number {
   return Math.floor(
-    accumulatedSec + (resumedAt ? (Date.now() - resumedAt) / 1000 : 0),
+    accumulatedSec + (resumedAt ? Math.max(0, Date.now() - resumedAt) / 1000 : 0),
   );
 }
 

@@ -1,217 +1,318 @@
-import { Button } from "@/components/ui/button";
-import HoverCard from "@/components/HoverCard";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CalendarDays, Clock, Flame, ListChecks } from "lucide-react";
-import { motion } from "motion/react";
-import { useMemo } from "react";
+import { MobileMore, type Page } from "../components/Layout";
+import {
+  CalendarDays,
+  Clock3,
+  Flame,
+  CheckCircle2,
+  Circle,
+  ChevronRight,
+  ArrowRight,
+  Armchair,
+  Timer,
+  ListChecks,
+  Pencil,
+  BellRing,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Trend,
+  Subjects,
+  Periods,
+  Milestones,
+} from "../components/DashboardCharts";
+import { buildDashboardAnalytics, local } from "../lib/dashboardAnalytics";
+import Footprints, { type CalendarState } from "../components/Footprints";
 import {
   useGetCallerUserProfile,
-  useGetCurrentStats,
+  useDashboardRecords,
+  useGetSubjects,
   useGetTasks,
 } from "../hooks/useQueries";
-
-const MOTIVATIONAL_MESSAGES = [
-  "做得太棒了！继续保持！🐾",
-  "每一分钟都算数，小学霸！📖",
-  "今天的进度太喵了！✨",
-  "保持专注，保持舒适！☕",
-  "你能行！小猫都相信你！🐱",
-  "一步一步来，完美通关！🌸",
-];
+import { getActiveTimer } from "../lib/timer";
+import { previewBooks } from "../lib/homePreview";
+import { loadReminders, nextReminder, REMINDER_CHANGE, remindersStorageKey, dateKeyLocal } from "../lib/reminders";
+import "../pages/reminders.css";
 
 interface Props {
+  onNavigate: (page: Page) => void;
+  onEdit: () => void;
+  onRoom: () => void;
   onStartTask: (id: number) => void;
   onStartPlan: () => void;
   onStartFocus: () => void;
+  calendar: CalendarState;
+  onMonth: (date: CalendarState) => void;
+  onDetail: (date: CalendarState) => void;
 }
 
-export default function DashboardPage({ onStartTask, onStartPlan, onStartFocus }: Props) {
-  const { data: stats, isLoading: statsLoading } = useGetCurrentStats();
-  const { data: todoTasks } = useGetTasks("todo");
+export default function DashboardPage({
+  onEdit,
+  onNavigate,
+  onRoom,
+  onStartTask,
+  onStartPlan,
+  onStartFocus,
+  calendar,
+  onMonth,
+  onDetail,
+}: Props) {
+  const records = useDashboardRecords(local(Date.now()).day);
+  const subjects = useGetSubjects();
+  const plans = useGetTasks();
   const { data: profile } = useGetCallerUserProfile();
-
-  const msgIndex = new Date().getDate() % MOTIVATIONAL_MESSAGES.length;
-  const message = MOTIVATIONAL_MESSAGES[msgIndex];
-
-  const todayMinutes = stats ? Number(stats.totalToday) : 0;
-  const weekMinutes = stats ? Number(stats.totalWeek) : 0;
-  const streak = stats ? Number(stats.streak) : 0;
-  const todoCount = todoTasks?.length ?? 0;
-
-  // 下一项任务：按创建时间先到先做
-  const nextTask = useMemo(() => {
-    if (!todoTasks || todoTasks.length === 0) return null;
-    return [...todoTasks].sort((a, b) => a.createdAt - b.createdAt)[0];
-  }, [todoTasks]);
-
-  const greeting = profile?.name ? `你好，${profile.name}！🌸` : "你好，小学霸！🌸";
-  const todayLabel = new Date().toLocaleDateString("zh-CN", {
+  const [expanded, setExpanded] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const refresh = () => setTick((t) => t + 1);
+    const timerId = window.setInterval(refresh, 60000);
+    const key = remindersStorageKey();
+    const sync=(e:StorageEvent)=>{if(e.key===key)refresh();};
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener(REMINDER_CHANGE,refresh);window.addEventListener("storage",sync);
+    return () => {
+      clearInterval(timerId);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener(REMINDER_CHANGE,refresh);window.removeEventListener("storage",sync);
+    };
+  }, []);
+  const data = useMemo(
+    () =>
+      buildDashboardAnalytics(
+        records.sessions ?? [],
+        plans.data ?? [],
+        subjects.data ?? [],
+        records.summary?.asOf ?? Date.now(),
+        records.summary,
+      ),
+    [records.sessions, records.summary, plans.data, subjects.data, tick],
+  );
+  const timer = getActiveTimer();
+  const next=nextReminder(loadReminders(),Date.now());
+  const nextDate=next?new Date(next.at):null;
+  const nextTime=nextDate?`${dateKeyLocal(nextDate)===dateKeyLocal(new Date())?"今天":nextDate.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric"})} ${nextDate.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})}`:"";
+  const queries = [records.query, subjects, plans];
+  const tasks = new Map(plans.data?.map((t) => [t.id, t]));
+  const list = [...data.plan.pendingIds, ...data.plan.doneIds].flatMap(
+    (id) => tasks.get(id) ?? [],
+  );
+  const pending = data.plan.pendingIds;
+  const progress =
+    data.plan.progress === null ? null : Math.round(data.plan.progress * 100);
+  const date = new Date().toLocaleDateString("zh-CN", {
     month: "long",
     day: "numeric",
     weekday: "long",
+    timeZone: "Asia/Shanghai",
   });
-
   return (
-    <div className="p-6 w-full" data-ocid="dashboard.page">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
-      >
-        <h1 className="page-title">{greeting}</h1>
-        <p className="text-muted-foreground mt-1">
-          {todayLabel} · {message}
-        </p>
-      </motion.div>
-
-      {/* Mascot + CTA hero */}
-      <HoverCard
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
-      >
-        <motion.img
-          src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-          alt="Study Cat"
-          className="w-40 h-40 object-contain shrink-0 drop-shadow-md"
-          whileHover={{ y: [0, -6, 0, 6, 0] }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
-        />
-        <div className="flex-1">
-          <p className="font-bold text-xl text-foreground">准备好学习了吗？📚</p>
-          <p className="text-sm text-muted-foreground mt-1 mb-4">
-            记录一次学习，让连续打卡不断档！
-          </p>
-          <div className="flex gap-3">
-            <Button
-              onClick={onStartPlan}
-              className="rounded-2xl bg-primary text-primary-foreground font-bold px-6 shadow-cat-pink hover:opacity-90"
-              data-ocid="dashboard.primary_button"
-            >
-              去学习计划
-            </Button>
-            <Button
-              onClick={onStartFocus}
-              variant="outline"
-              className="rounded-2xl font-bold px-6"
-              data-ocid="dashboard.focus_button"
-            >
-              开始专注
-            </Button>
+    <div className="sf-home sf-page-container" data-ocid="dashboard.page">
+      <header>
+        <div className="sf-dashboard-identity">
+          <button type="button" className="sf-dashboard-avatar md:hidden" aria-label="编辑资料" onClick={onEdit}>
+            <span>{profile?.avatar ?? "🦦"}</span><i><Pencil size={12} /></i>
+          </button>
+          <div className="sf-dashboard-greeting">
+            <p>学习面板　·　{date}</p>
+            <h1 title={profile?.name}>{profile?.name || "同学"}，你好！</h1>
+            {profile?.signature?.trim() && <p className="sf-dashboard-signature" title={profile.signature}>{profile.signature}</p>}
           </div>
         </div>
-      </HoverCard>
-
-      {/* Stats cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <StatCard
-          icon={<Clock className="w-5 h-5" />}
-          label="今日"
-          value={statsLoading ? null : `${todayMinutes} 分钟`}
-          color="#FFB7C5"
-          ocid="dashboard.today.card"
-        />
-        <StatCard
-          icon={<CalendarDays className="w-5 h-5" />}
-          label="本周"
-          value={statsLoading ? null : `${weekMinutes} 分钟`}
-          color="#C8B4E3"
-          ocid="dashboard.week.card"
-        />
-        <StatCard
-          icon={<Flame className="w-5 h-5" />}
-          label="连续打卡"
-          value={
-            statsLoading ? null : `${streak} ${streak === 1 ? "天" : "天"}`
-          }
-          color="#FFD1A9"
-          ocid="dashboard.streak.card"
-        />
-      </div>
-
-      {/* Today's plan */}
-      {todoCount > 0 && (
-        <HoverCard
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-5"
-          data-ocid="dashboard.plan.card"
-        >
-          <div className="flex justify-between items-center mb-3">
-            <p className="font-bold text-foreground">今天的学习计划</p>
-            <span className="text-sm font-semibold text-muted-foreground">
-              {todoCount} 项待办
-            </span>
-          </div>
-          {nextTask && (
-            <div className="flex items-start gap-3 rounded-2xl bg-secondary/60 p-3">
-              <div className="mt-0.5 shrink-0 text-primary">
-                <ListChecks className="w-5 h-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                  下一项
-                </p>
-                <p className="font-bold text-foreground truncate">
-                  {nextTask.title}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  计划 {nextTask.plannedMinutes} 分钟
-                  {nextTask.description ? ` · ${nextTask.description}` : ""}
-                </p>
-              </div>
-              <Button
-                onClick={() => onStartTask(nextTask.id)}
-                size="sm"
-                className="rounded-xl shrink-0 font-bold"
-                data-ocid="dashboard.next_task_button"
+        <div className="sf-profile">
+          {previewBooks !== null && (
+            <label className="sf-fixture">
+              样例
+              <select
+                aria-label="切换样例书架"
+                value={previewBooks}
+                disabled={!!timer}
+                onChange={(e) =>
+                  window.location.assign(`?books=${e.target.value}`)
+                }
               >
-                开始
-              </Button>
-            </div>
+                {[0, 1, 4, 7].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? `${n} 本书` : "空桌"}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
-          <p className="text-xs text-muted-foreground mt-2">
-            今天的任务在等着你，去「学习计划」开始吧！
-          </p>
-        </HoverCard>
+          <MobileMore onNavigate={onNavigate} />
+          <button
+            type="button"
+            className="sf-room-link hidden md:inline-flex"
+            onClick={onRoom}
+          >
+            <Armchair className="sf-room-icon" size={17} strokeWidth={1.75} />
+            荣誉小窝 <ChevronRight className="sf-room-arrow" size={16} strokeWidth={1.75} />
+          </button>
+        </div>
+      </header>
+      <div className="sf-mobile-tools">
+        <button type="button" className="sf-reminder-home-entry sf-pal-link" onClick={()=>onNavigate("study-tips")}>
+          <img width="44" height="44" alt="" src={import.meta.env.BASE_URL+"desk/idle.webp"}/>
+          <span className="sf-reminder-home-copy"><strong>学习搭子</strong><span>聊聊怎么学</span></span>
+        </button>
+        <button type="button" className="sf-reminder-home-entry" onClick={()=>onNavigate("reminders")}><span className="sf-reminder-home-icon"><BellRing size={20}/></span><span className="sf-reminder-home-copy"><strong>学习提醒</strong><span>{next?`${nextTime} · ${next.r.title}`:"安排下一次学习"}</span></span><span className="sf-reminder-home-end">{next?(next.r.pendingAt!=null?"待确认":"查看安排"):"去设置"}<ChevronRight size={17}/></span></button>
+      </div>
+      {queries.some((q) => q.isError) ? (
+        <div className="sf-card" role="alert">
+          部分学习数据未能读取。
+          <button
+            type="button"
+            onClick={() =>
+              queries.forEach((q) => {
+                if (q.isError) void q.refetch();
+              })
+            }
+          >
+            重新加载
+          </button>
+        </div>
+      ) : queries.some((q) => !q.data) ? (
+        <div role="status" className="sf-card">
+          正在整理学习记录…
+        </div>
+      ) : (
+        <>
+          <section className="sf-metrics" aria-label="学习概览">
+            {(
+              [
+                ["今日学习", data.todayMinutes, "分钟", Clock3, "today"],
+                ["本周学习", data.weekMinutes, "分钟", CalendarDays, "week"],
+                ["连续打卡", data.streak, "天", Flame, "streak"],
+                ["今日完成", data.plan.done, "项", CheckCircle2, "done"],
+              ] as const
+            ).map(([name, n, unit, Icon, id]) => (
+              <div key={name} data-ocid={`dashboard.${id}.card`}>
+                <span>
+                  <Icon size={17} />
+                  {name}
+                </span>
+                <strong>{n}</strong> {unit}
+              </div>
+            ))}
+          </section>
+          <div className="sf-modules">
+            <section
+              className="sf-card sf-plans"
+              data-ocid="dashboard.plan.card"
+            >
+              <div className="sf-heading">
+                <h2>计划进度</h2>
+                <button type="button" onClick={onStartPlan}>
+                  {pending.length} 项待办
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+              {progress !== null && (
+                <div className="sf-plan-summary">
+                  <span>
+                    已完成 {data.plan.done} / {data.plan.total} 项 · 含此前待办
+                  </span>
+                  <strong>{progress}%</strong>
+                  <div className="sf-track">
+                    <i style={{ width: `${progress}%` }} />
+                  </div>
+                </div>
+              )}
+              {!list.length ? (
+                <button type="button" onClick={onStartPlan}>
+                  暂无待办，去添加计划
+                </button>
+              ) : (
+                <ul className={expanded ? "expanded" : ""}>
+                  {list.map((t, i) => (
+                    <li key={t.id} title={t.description ?? undefined}>
+                      {t.status === "done" ? (
+                        <CheckCircle2 size={17} />
+                      ) : (
+                        <Circle size={17} />
+                      )}
+                      <span className="truncate">{t.title}</span>
+                      <small>
+                        {t.status === "done"
+                          ? "今日完成"
+                          : `${t.plannedMinutes} 分钟`}
+                      </small>
+                      {t.status === "todo" ? (
+                        <button
+                          type="button"
+                          data-ocid={
+                            i === 0 ? "dashboard.next_task_button" : undefined
+                          }
+                          disabled={!!timer}
+                          onClick={() => onStartTask(t.id)}
+                        >
+                          开始
+                        </button>
+                      ) : (
+                        <span>已完成</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {list.length > 3 && (
+                <button
+                  type="button"
+                  className="md:hidden w-full"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded ? "收起" : `展开全部 ${list.length} 项`}
+                </button>
+              )}
+            </section>
+            <Trend data={data} />
+            <Subjects data={data} />
+            <Footprints
+              dashboard={data}
+              value={calendar}
+              onChange={onMonth}
+              onSelect={onDetail}
+            />
+            <Periods data={data} />
+            <Milestones data={data} />
+          </div>
+        </>
       )}
-    </div>
-  );
-}
-
-function StatCard({
-  icon,
-  label,
-  value,
-  color,
-  ocid,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | null;
-  color: string;
-  ocid: string;
-}) {
-  return (
-    <HoverCard
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-5"
-      data-ocid={ocid}
-    >
-      <div
-        className="inline-flex items-center justify-center w-10 h-10 rounded-2xl mb-3"
-        style={{ backgroundColor: `${color}40`, color }}
+      <section
+        data-running={!!timer}
+        className="sf-shortcuts"
+        aria-label="学习快捷入口"
       >
-        {icon}
-      </div>
-      <div className="text-2xl font-extrabold text-foreground">
-        {value === null ? <Skeleton className="h-7 w-20" /> : value}
-      </div>
-      <p className="text-sm text-muted-foreground mt-0.5 font-semibold">
-        {label}
-      </p>
-    </HoverCard>
+        <button
+          type="button"
+          onClick={timer === "task" ? onStartPlan : onStartFocus}
+          data-ocid="dashboard.focus_button"
+        >
+          <img className="md:hidden" src="/shortcuts/timer.webp" alt="" />
+          <span className="md:hidden">{timer ? "继续计时" : "开始专注"}</span>
+          <span className="sf-action-copy hidden md:flex">
+            <span className="sf-action-title">{timer ? "继续计时" : "开始专注"}</span>
+            <span className="sf-action-subtitle">{timer ? "回到正在进行的学习" : "开启一段沉浸学习时光"}</span>
+          </span>
+          <span className="sf-action-cta hidden md:inline-flex" aria-hidden="true">
+            <Timer size={17} strokeWidth={1.75} />
+            {timer ? "继续计时" : "开始专注"} <ArrowRight size={16} strokeWidth={1.75} />
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={onStartPlan}
+          data-ocid="dashboard.primary_button"
+        >
+          <img className="md:hidden" src="/shortcuts/planner.webp" alt="" />
+          <span className="md:hidden">学习计划</span>
+          <span className="sf-action-icon hidden md:grid"><ListChecks size={23} strokeWidth={1.75} /></span>
+          <span className="sf-action-copy hidden md:flex">
+            <span className="sf-action-title">学习计划</span>
+            <span className="sf-action-subtitle">安排下一项学习任务</span>
+          </span>
+          <ChevronRight className="sf-action-arrow hidden md:block" size={19} strokeWidth={1.75} />
+        </button>
+      </section>
+    </div>
   );
 }

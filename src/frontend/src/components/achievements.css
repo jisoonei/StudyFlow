@@ -1,0 +1,37 @@
+/* F2-03 only: preserve the existing dashboard card and purple progress track. */
+.sf-achievements .sf-heading .sf-achievement-link { color:#734aae; font-size:.84rem; font-weight:650; min-height:36px; border-radius:9px; padding:4px 7px; }
+.sf-achievements .sf-heading .sf-achievement-link:hover { background:#f4eafd; }
+.sf-achievements .sf-heading .sf-achievement-link svg { background:none; padding:0; border-radius:0; color:inherit; }
+.sf-achievement-row { display:flex; align-items:center; gap:12px; min-width:0; }
+.sf-achievement-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:13px; background:#f1e6ff; color:#925bbd; }
+.sf-achievement-row[data-achieved=true] .sf-achievement-icon { background:#fff0cd; color:#a46b31; }
+.sf-achievement-row[data-kind=minutes]:not([data-achieved=true]) .sf-achievement-icon { background:#e3eaff; color:#495884; }
+.sf-achievement-row[data-kind=tasks]:not([data-achieved=true]) .sf-achievement-icon { background:#ffe8f1; color:#93486a; }
+.sf-achievements .sf-achievement-icon svg { padding:0; background:none; color:inherit; border-radius:0; }
+.sf-achievement-info { flex:1; min-width:0; }
+.sf-achievement-info strong { font-weight:700; overflow-wrap:anywhere; }
+.sf-achievement-info p { font-size:.78rem; line-height:1.5; color:#756782; margin:4px 0 7px; overflow-wrap:anywhere; }
+.sf-achievement-value { flex:none; max-width:32%; text-align:right; font-size:.78rem; font-weight:650; color:#49345f; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.sf-achievement-dialog[data-slot=dialog-content] { max-width:640px; max-height:min(80dvh,760px); }
+.sf-achievement-dialog-body { display:flex; flex-direction:column; gap:14px; min-height:0; }
+.sf-achievement-overview { display:flex; align-items:center; gap:12px; padding:14px; border-radius:14px; background:#f4eafd; color:#49345f; }
+.sf-achievement-overview > div:nth-child(2) { display:grid; gap:3px; flex:none; }
+.sf-achievement-overview strong { font-size:1.45rem; line-height:1.15; font-variant-numeric:tabular-nums; }
+.sf-achievement-overview > div:nth-child(2) span { font-size:.76rem; color:#756782; }
+.sf-achievement-overview .sf-track { flex:1; min-width:0; }
+.sf-achievement-dialog .sf-track { height:8px; border-radius:999px; background:#ece7f3; overflow:hidden; }
+.sf-achievement-dialog .sf-track i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#c0a2f3,#8b63cc); }
+.sf-achievement-filters { display:flex; flex-wrap:wrap; gap:6px; }
+.sf-achievement-filters button { flex:1 1 auto; min-height:40px; border:1px solid #e6daf5; border-radius:10px; padding:6px 8px; color:#756782; font-size:.85rem; }
+.sf-achievement-filters button[aria-pressed=true] { background:#f4eafd; color:#734aae; font-weight:650; border-color:#cdb8f5; }
+.sf-achievement-list { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:2px 3px; display:grid; gap:15px; }
+.sf-achievement-group { min-width:0; display:grid; gap:8px; }
+.sf-achievement-group h3 { display:flex; align-items:center; gap:6px; font-weight:700; color:#49345f; font-size:.9rem; }
+.sf-achievement-group h3 svg { color:#8b63cc; }
+.sf-achievement-group .sf-achievement-row { padding:12px; border:1px solid #eae2f3; border-radius:12px; }
+.sf-achievement-group .sf-achievement-row[data-achieved=true] { background:#fffcf5; border-color:#f2e6ce; }
+.sf-achievement-empty { text-align:center; padding:26px 8px; color:#756782; display:grid; justify-items:center; gap:8px; font-size:.86rem; }
+.sf-achievement-note { flex:none; color:#756782; font-size:.75rem; line-height:1.5; }
+.sf-achievement-note svg { display:inline; vertical-align:middle; margin-right:4px; }
+.sf-achievement-dialog button:focus-visible { outline:2px solid #8b63cc; outline-offset:2px; }
+@media(max-width:767px) { .sf-achievement-dialog[data-slot=dialog-content] { max-width:420px; } .sf-achievement-row { gap:9px; } .sf-achievement-icon { width:40px; height:40px; } .sf-achievement-value { font-size:.73rem; } .sf-achievement-group .sf-achievement-row { padding:9px; } .sf-achievement-overview { padding:10px; gap:8px; } }

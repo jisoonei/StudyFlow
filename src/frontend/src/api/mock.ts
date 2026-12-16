@@ -15,8 +15,18 @@ import type {
   UserProfile,
 } from "./types";
 
-const STORAGE_KEY = "studyflow:mock:v2";
-const LEGACY_KEY = "studyflow:mock:v1";
+import { previewBooks } from "../lib/homePreview";
+import { accountScopedKey, getActiveAccount } from "../lib/account";
+import { registrationError } from "../lib/registrationRules";
+
+const MOCK_USERNAME = "studyflow:mock:username";
+const STORAGE_BASE_KEY = "studyflow:mock:v2";
+
+/** Mock 数据按登录账号分区；预览模式沿用固定示例键。 */
+function storageKey(): string | null {
+  if (previewBooks !== null) return `studyflow:f1:books:${previewBooks}`;
+  return accountScopedKey(STORAGE_BASE_KEY);
+}
 
 interface MockState {
   subjects: Subject[];
@@ -108,59 +118,92 @@ function normalize(parsed: Partial<MockState>): MockState {
   };
 }
 
-// v1 -> v2：把已完成任务迁移成学习事件，之后历史与统计只读事件表
-function migrateLegacy(parsed: Partial<MockState>): Partial<MockState> {
-  const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
-  const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
-  let nextId = sessions.length ? Math.max(...sessions.map((s) => s.id)) + 1 : 0;
-  const events = [...sessions];
-  for (const t of tasks) {
-    if (t.status === "done" && t.completedAt != null && t.actualMinutes != null) {
-      events.push({
-        id: nextId++,
-        taskId: t.id,
-        title: t.title,
-        duration: t.actualMinutes,
-        notes: t.description ?? undefined,
-        timestamp: t.completedAt,
-      });
+function homeSample(count: number): MockState {
+  const sample = createSeedState();
+  sample.profile = { name: "小满", avatar: "🦦" };
+  sample.sessions = [];
+  if (!count) {
+    sample.tasks = [];
+    sample.collections = [];
+    return sample;
+  }
+  const now = Date.now();
+  const start = Math.floor((now + 28800000) / 86400000) * 86400000 - 28800000;
+  for (let i = 1; i < count; i++) {
+    sample.sessions.push({
+      id: i, timestamp: start - i * 86400000 + (9 + 2 * i) * 3600000, duration: 15 + i * 5,
+      subjectId: i % 3, notes: ["整理积分错题", "精听与跟读", "练习二分查找"][i % 3],
+    });
+  }
+  if (count >= 4) {
+    for (const days of [10, 15, 25, 32, 38, 66]) {
+      sample.sessions.push({ id: 20 + days, timestamp: start - days * 86400000 + 43200000,
+        duration: days + 15, subjectId: days % 3 });
     }
   }
-  return { ...parsed, sessions: events };
+  const doneAt = start + Math.floor((now - start) * 0.75);
+  sample.tasks.push({
+    id: 4, title: "整理课堂笔记", plannedMinutes: 20, actualMinutes: 20,
+    status: "done", createdAt: start, completedAt: doneAt, collectionId: 1,
+  });
+  sample.nextTaskId = 5;
+  sample.sessions.push(
+    { id: 10, timestamp: start + Math.floor((now - start) / 2), notes: "背诵：六级词组", duration: 15 },
+    { id: 11, timestamp: doneAt, taskId: 4, title: "整理课堂笔记", duration: 20 },
+    { id: 12, timestamp: now, notes: "背诵：六级词组", duration: 10 },
+  );
+  return sample;
 }
 
-function loadState(): MockState {
-  if (typeof window === "undefined") return createSeedState();
+function loadStateFor(owner: string | null): MockState {
+  if (typeof window === "undefined" || !owner) return createSeedState();
+  const key = storageKey();
+  if (!key) return createSeedState();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(key);
     if (raw) return normalize(JSON.parse(raw));
-    const legacy = window.localStorage.getItem(LEGACY_KEY);
-    if (legacy) {
-      const migrated = normalize(migrateLegacy(JSON.parse(legacy)));
-      saveState(migrated);
-      return migrated;
+    if (previewBooks !== null) {
+      const sample = homeSample(previewBooks);
+      saveState(sample);
+      return sample;
     }
+    // 旧共享键 studyflow:mock:v2 / v1 无可验证归属，保留原键、不读取、不自动迁移；
+    // 需要找回时由用户显式确认后运行 scripts/migrate-legacy-local-data.js。
   } catch (err) {
     // 数据损坏或不可用时回退到种子数据
     console.warn("[mock] 读取本地数据失败，使用初始数据", err);
   }
-  return createSeedState();
+  return previewBooks === null ? createSeedState() : homeSample(previewBooks);
+}
+
+let cachedState: MockState | null = null;
+let cachedOwner: string | null | undefined = undefined;
+
+/** 当前账号的 Mock 状态；账号切换时重新装载，未登录不暴露任何账号数据。 */
+function db(): MockState {
+  const owner = previewBooks !== null ? `preview:${previewBooks}` : getActiveAccount();
+  if (!owner) return createSeedState();
+  if (!cachedState || cachedOwner !== owner) {
+    cachedOwner = owner;
+    cachedState = loadStateFor(owner);
+  }
+  return cachedState;
 }
 
 function saveState(s: MockState) {
   if (typeof window === "undefined") return;
+  const key = storageKey();
+  if (!key) return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    window.localStorage.setItem(key, JSON.stringify(s));
   } catch (err) {
     // 配额不足等写入失败不影响当前会话内使用
     console.warn("[mock] 写入本地数据失败", err);
   }
 }
 
-const state: MockState = loadState();
-
 function persist() {
-  saveState(state);
+  saveState(db());
 }
 
 function dayKey(d: Date): string {
@@ -174,7 +217,7 @@ function computeStats(): Stats {
   const dayMs = 24 * 60 * 60 * 1000;
 
   // 统计只读事件表：专注记录与任务完成都写入 sessions，不再单独累加任务
-  const events: Array<[number, number]> = state.sessions.map(
+  const events: Array<[number, number]> = db().sessions.map(
     (s) => [s.timestamp, s.duration] as [number, number],
   );
 
@@ -198,8 +241,8 @@ function computeStats(): Stats {
 }
 
 function nextSessionId(): number {
-  return state.sessions.length
-    ? Math.max(...state.sessions.map((s) => s.id)) + 1
+  return db().sessions.length
+    ? Math.max(...db().sessions.map((s) => s.id)) + 1
     : 0;
 }
 
@@ -207,14 +250,14 @@ export const mockApi: Api = {
   // ---- 学习计划 ----
   async getTasks(status?: TaskStatus) {
     const list = status
-      ? state.tasks.filter((t) => t.status === status)
-      : state.tasks;
+      ? db().tasks.filter((t) => t.status === status)
+      : db().tasks;
     return [...list];
   },
 
   async createTask(input: TaskInput) {
-    const id = state.nextTaskId++;
-    state.tasks.push({
+    const id = db().nextTaskId++;
+    db().tasks.push({
       id,
       title: input.title,
       description: input.description ?? null,
@@ -230,7 +273,7 @@ export const mockApi: Api = {
   },
 
   async updateTask(taskId, patch) {
-    const t = state.tasks.find((x) => x.id === taskId);
+    const t = db().tasks.find((x) => x.id === taskId);
     if (!t) throw new Error("task not found");
     if (t.status === "done") throw new Error("已完成的任务不能修改");
     if (patch.title !== undefined) t.title = patch.title;
@@ -242,20 +285,20 @@ export const mockApi: Api = {
   },
 
   async deleteTask(taskId) {
-    const i = state.tasks.findIndex((x) => x.id === taskId);
-    if (i >= 0) state.tasks.splice(i, 1);
+    const i = db().tasks.findIndex((x) => x.id === taskId);
+    if (i >= 0) db().tasks.splice(i, 1);
     persist();
   },
 
   async completeTask(taskId, actualSeconds) {
-    const t = state.tasks.find((x) => x.id === taskId);
+    const t = db().tasks.find((x) => x.id === taskId);
     if (!t) throw new Error("task not found");
     if (t.status === "done") throw new Error("任务已完成");
     t.status = "done";
     t.actualMinutes = Math.max(1, Math.round(actualSeconds / 60));
     t.completedAt = Date.now();
     // 任务完成写入同一条事件表，历史与统计只读事件
-    state.sessions.push({
+    db().sessions.push({
       id: nextSessionId(),
       taskId: t.id,
       title: t.title,
@@ -268,18 +311,18 @@ export const mockApi: Api = {
   },
 
   async listCollections() {
-    return [...state.collections];
+    return [...db().collections];
   },
 
   async createCollection(name) {
-    const id = state.nextCollectionId++;
-    state.collections.push({ id, name, createdAt: Date.now() });
+    const id = db().nextCollectionId++;
+    db().collections.push({ id, name, createdAt: Date.now() });
     persist();
     return id;
   },
 
   async renameCollection(collectionId, name) {
-    const c = state.collections.find((x) => x.id === collectionId);
+    const c = db().collections.find((x) => x.id === collectionId);
     if (!c) throw new Error("collection not found");
     c.name = name;
     persist();
@@ -287,11 +330,11 @@ export const mockApi: Api = {
   },
 
   async deleteCollection(collectionId) {
-    for (const t of state.tasks) {
+    for (const t of db().tasks) {
       if (t.collectionId === collectionId) t.collectionId = null;
     }
-    const i = state.collections.findIndex((x) => x.id === collectionId);
-    if (i >= 0) state.collections.splice(i, 1);
+    const i = db().collections.findIndex((x) => x.id === collectionId);
+    if (i >= 0) db().collections.splice(i, 1);
     persist();
   },
 
@@ -299,39 +342,39 @@ export const mockApi: Api = {
   async addSession(subjectId, duration, notes, clientId) {
     // 幂等：同一 clientId 重复提交只保留第一条
     if (clientId) {
-      const existing = state.sessionClientIds[clientId];
+      const existing = db().sessionClientIds[clientId];
       if (existing !== undefined) return existing;
     }
     const id = nextSessionId();
-    state.sessions.push({
+    db().sessions.push({
       id,
       subjectId: subjectId ?? null,
       duration,
       notes: notes ?? undefined,
       timestamp: Date.now(),
     });
-    if (clientId) state.sessionClientIds[clientId] = id;
+    if (clientId) db().sessionClientIds[clientId] = id;
     persist();
     return id;
   },
 
   async getSessions() {
-    return [...state.sessions];
+    return [...db().sessions];
   },
 
   async deleteSession(sessionId) {
-    const i = state.sessions.findIndex((s) => s.id === sessionId);
-    if (i >= 0) state.sessions.splice(i, 1);
+    const i = db().sessions.findIndex((s) => s.id === sessionId);
+    if (i >= 0) db().sessions.splice(i, 1);
     persist();
   },
 
   async updateSessionDuration(sessionId, minutes) {
-    const s = state.sessions.find((x) => x.id === sessionId);
+    const s = db().sessions.find((x) => x.id === sessionId);
     if (!s) throw new Error("session not found");
     s.duration = Math.max(1, Math.round(minutes));
     // 若该事件来自任务完成，同步任务的实耗时长
     if (s.taskId != null) {
-      const t = state.tasks.find((x) => x.id === s.taskId);
+      const t = db().tasks.find((x) => x.id === s.taskId);
       if (t) t.actualMinutes = s.duration;
     }
     persist();
@@ -339,39 +382,39 @@ export const mockApi: Api = {
 
   // ---- 旧接口（过渡期保留） ----
   async addSubject(name, color, dailyGoal) {
-    const id = state.subjects.length
-      ? Math.max(...state.subjects.map((s) => s.id)) + 1
+    const id = db().subjects.length
+      ? Math.max(...db().subjects.map((s) => s.id)) + 1
       : 0;
-    state.subjects.push({ id, name, color, dailyGoal: dailyGoal ?? null });
+    db().subjects.push({ id, name, color, dailyGoal: dailyGoal ?? null });
     persist();
     return id;
   },
 
   async getSubjects() {
-    return [...state.subjects];
+    return [...db().subjects];
   },
 
   async deleteSubject(subjectId) {
-    const i = state.subjects.findIndex((s) => s.id === subjectId);
-    if (i >= 0) state.subjects.splice(i, 1);
+    const i = db().subjects.findIndex((s) => s.id === subjectId);
+    if (i >= 0) db().subjects.splice(i, 1);
     persist();
   },
 
   async setGoal(dailyMinutes) {
-    state.goal = { dailyMinutes };
+    db().goal = { dailyMinutes };
     persist();
   },
 
   async getGoal() {
-    return state.goal;
+    return db().goal;
   },
 
   async getProfile() {
-    return state.profile;
+    return db().profile;
   },
 
   async saveProfile(input) {
-    state.profile = {
+    db().profile = {
       name: input.name,
       signature: input.signature ?? null,
       avatar: input.avatar ?? null,
@@ -385,14 +428,20 @@ export const mockApi: Api = {
 
   // 认证（Mock：任意账号直接通过）
   async login(username) {
+    localStorage.setItem(MOCK_USERNAME, username);
     return { token: "mock-token", username };
   },
 
-  async register(username) {
-    return { token: "mock-token", username };
+  async register(username, password) {
+    const error = registrationError(username, password);
+    if (error) throw new Error(error);
+    const name = username.trim();
+    localStorage.setItem(MOCK_USERNAME, name);
+    return { token: "mock-token", username: name };
   },
 
   async me() {
-    return { username: state.profile?.name ?? "学习喵" };
+    if (previewBooks !== null) return { username: `f1-sample-${previewBooks}` };
+    return { username: getActiveAccount() ?? localStorage.getItem(MOCK_USERNAME) ?? db().profile?.name ?? "学习喵" };
   },
 };

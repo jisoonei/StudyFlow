@@ -1,11 +1,13 @@
+import {takeStudy} from '../../lib/guideTransfer'
 import { useAuth } from '../../lib/auth'
-import { focusTaskKey } from '../../lib/focusTask'
+import { openFocus } from '../../lib/openFocus'
 import { useCallback, useMemo, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 
 import { api, ApiError } from '../../api/client'
-import type { Task, TaskCollection } from '../../api/types'
+import SubjectField from '../../components/SubjectField'
+import type { Subject, Task, TaskCollection } from '../../api/types'
 import { AppButton, Card, EmptyState, PageHeader } from '../../components/ui'
 
 type Tab = 'todo' | 'done'
@@ -13,6 +15,7 @@ type Filter = 'all' | 'ungrouped' | number
 
 interface Draft {
   id?: number
+  subjectId?: number|null
   title: string
   plannedMinutes: string
   collectionId: number | null
@@ -32,8 +35,10 @@ export default function PlansPage() {
 }
 
 function AccountPlans({ username }: { username: string }) {
+  const {token}=useAuth()
   const [tab, setTab] = useState<Tab>('todo')
   const [filter, setFilter] = useState<Filter>('all')
+  const [subjects,setSubjects]=useState<Subject[]>([])
   const [collections, setCollections] = useState<TaskCollection[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(false)
@@ -50,10 +55,11 @@ function AccountPlans({ username }: { username: string }) {
     setLoading(true)
     setError('')
     try {
-      const [collectionList, taskList] = await Promise.all([
+      const [collectionList, taskList, catalog] = await Promise.all([
         api.listCollections(),
-        api.listTasks({ status })
+        api.listTasks({ status }), api.listSubjects()
       ])
+      setSubjects(catalog)
       setCollections(collectionList)
       setTasks(taskList)
     } catch (err) {
@@ -65,6 +71,17 @@ function AccountPlans({ username }: { username: string }) {
   }, [])
 
   useDidShow(() => {
+    const study=takeStudy('plans',username,token)
+    if(study?.minutes && !draft && !loading){
+      setTab('todo')
+      setFilter('all')
+      setConfirmId(null)
+      setDraft({...EMPTY_DRAFT,title:study.title,plannedMinutes:String(study.minutes)})
+      void load('todo')
+      setTimeout(()=>{void Taro.pageScrollTo({selector:'#guide-draft',duration:0})},160)
+      return
+    }
+    if(study)Taro.showToast({title:'请先处理已有编辑，再试一次',icon:'none'})
     load(tab)
   })
 
@@ -86,7 +103,7 @@ function AccountPlans({ username }: { username: string }) {
     if (task.status === 'done') return
     setConfirmId(null)
     setDraft({
-      id: task.id,
+      id: task.id, subjectId:task.subjectId,
       title: task.title,
       plannedMinutes: String(task.plannedMinutes),
       collectionId: task.collectionId ?? null
@@ -111,10 +128,10 @@ function AccountPlans({ username }: { username: string }) {
         await api.updateTask(draft.id, {
           title,
           plannedMinutes,
-          collectionId: draft.collectionId
+          subjectId:draft.subjectId??null, collectionId: draft.collectionId
         })
       } else {
-        await api.createTask({ title, plannedMinutes, collectionId: draft.collectionId })
+        await api.createTask({ title, plannedMinutes, subjectId:draft.subjectId??null, collectionId: draft.collectionId })
       }
       setDraft(null)
       await load(tab)
@@ -140,13 +157,11 @@ function AccountPlans({ username }: { username: string }) {
     }
   }
 
-  const goFocus = (task: Task) => {
-    Taro.setStorageSync(focusTaskKey(username), { id: task.id, title: task.title })
-    Taro.switchTab({ url: '/pages/focus/index' })
-  }
+  const goFocus = (task: Task) => openFocus(username,task.id)
 
   return (
-    <View className="sf-page">
+    <View className="sf-page plan-page">
+      <View className="plan-heading">
       <PageHeader title="学习计划" subtitle="待办、集合与任务" />
 
       <View className="sf-toolbar">
@@ -158,6 +173,7 @@ function AccountPlans({ username }: { username: string }) {
         </View>
       </View>
 
+      </View>
       <View className="sf-tabs">
         {(['todo', 'done'] as Tab[]).map((key) => (
           <View
@@ -214,17 +230,18 @@ function AccountPlans({ username }: { username: string }) {
             <View className="sf-list-row__main" onClick={() => openEdit(task)}>
               <Text className="sf-list-row__title">{task.title}</Text>
               <Text className="sf-muted">
-                {collectionName(task.collectionId)} · 预计 {task.plannedMinutes} 分钟
+                {collectionName(task.collectionId)}{task.subjectId ? " · "+(subjects.find(s=>s.id===task.subjectId)?.name||"未归科"):""} · 预计 {task.plannedMinutes} 分钟
                 {task.status === 'done' ? ' · 已完成（不可编辑）' : ''}
               </Text>
             </View>
 
             {task.status === 'todo' ? (
               <View className="sf-list-row__actions">
+                <Text className="sf-link" onClick={()=>Taro.navigateTo({url:'/pages/hub/index?mode=bell&task='+task.id})}>提醒</Text>
                 <Text className="sf-link" onClick={() => setConfirmId(task.id)}>
                   删除
                 </Text>
-                <Text className="sf-link" onClick={() => goFocus(task)}>
+                <Text className="sf-link begin-task" onClick={() => goFocus(task)}>
                   去专注
                 </Text>
               </View>
@@ -254,7 +271,7 @@ function AccountPlans({ username }: { username: string }) {
       </Card>
 
       {draft ? (
-        <Card>
+        <View id="guide-draft"><Card>
           <Text className="sf-title" style={{ fontSize: '30rpx' }}>
             {draft.id ? '编辑任务' : '新建任务'}
           </Text>
@@ -272,6 +289,7 @@ function AccountPlans({ username }: { username: string }) {
             value={draft.plannedMinutes}
             onInput={(e) => setDraft({ ...draft, plannedMinutes: e.detail.value })}
           />
+          <View>集合（选填） · 这件事属于哪个计划？</View>
           <View className="sf-chips">
             <View
               className={`sf-chip${draft.collectionId === null ? ' sf-chip--active' : ''}`}
@@ -290,13 +308,16 @@ function AccountPlans({ username }: { username: string }) {
             ))}
           </View>
 
+          <SubjectField owner={username||''} items={subjects} value={draft.subjectId}
+            onCreated={item=>setSubjects(rows=>[...rows,item])}
+            onChange={subjectId=>setDraft(prev=>prev?{...prev,subjectId}:null)}/>
           <AppButton loading={loading} onClick={saveDraft}>
             保存
           </AppButton>
           <AppButton ghost onClick={() => setDraft(null)}>
             取消
           </AppButton>
-        </Card>
+        </Card></View>
       ) : null}
     </View>
   )

@@ -1,7 +1,8 @@
+import { taskRequestId } from '../../lib/taskWrite'
 import {takeStudy} from '../../lib/guideTransfer'
 import { useAuth } from '../../lib/auth'
 import { openFocus } from '../../lib/openFocus'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 
@@ -15,6 +16,8 @@ type Filter = 'all' | 'ungrouped' | number
 
 interface Draft {
   id?: number
+  version?: string
+  requestId?: string
   subjectId?: number|null
   title: string
   plannedMinutes: string
@@ -44,6 +47,9 @@ function AccountPlans({ username }: { username: string }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
+  const saving = useRef(false)
+  const [uncertain, setUncertain] = useState(false)
+  const [conflict, setConflict] = useState(false)
   const [confirmId, setConfirmId] = useState<number | null>(null)
 
   const collectionName = useMemo(() => {
@@ -76,7 +82,7 @@ function AccountPlans({ username }: { username: string }) {
       setTab('todo')
       setFilter('all')
       setConfirmId(null)
-      setDraft({...EMPTY_DRAFT,title:study.title,plannedMinutes:String(study.minutes)})
+      setDraft({...EMPTY_DRAFT,requestId:taskRequestId(),title:study.title,plannedMinutes:String(study.minutes)})
       void load('todo')
       setTimeout(()=>{void Taro.pageScrollTo({selector:'#guide-draft',duration:0})},160)
       return
@@ -97,48 +103,65 @@ function AccountPlans({ username }: { username: string }) {
     return tasks.filter((task) => task.collectionId === filter)
   }, [tasks, filter])
 
-  const openCreate = () => setDraft({ ...EMPTY_DRAFT, collectionId: typeof filter === 'number' ? filter : null })
+  const openCreate = () => !draft && setDraft({ ...EMPTY_DRAFT, requestId:taskRequestId(), collectionId: typeof filter === 'number' ? filter : null })
 
   const openEdit = (task: Task) => {
-    if (task.status === 'done') return
+    if (draft || task.status === 'done') return
     setConfirmId(null)
     setDraft({
-      id: task.id, subjectId:task.subjectId,
+      id: task.id, version: task.version, subjectId:task.subjectId,
       title: task.title,
       plannedMinutes: String(task.plannedMinutes),
       collectionId: task.collectionId ?? null
     })
   }
 
+  const locked = loading || uncertain || conflict
+  const latest = !error && !loading && tasks.find(t => t.id === draft?.id)
+  const closeDraft = () => {
+    if (saving.current) return
+    if (uncertain) void load(tab)
+    setConflict(false)
+    setUncertain(false)
+    setDraft(null)
+  }
+
   const saveDraft = async () => {
-    if (!draft) return
+    if (!draft || loading || saving.current || conflict) return
     const title = draft.title.trim()
     const plannedMinutes = Number(draft.plannedMinutes)
-    if (!title) {
-      Taro.showToast({ title: '请填写任务标题', icon: 'none' })
+    if (!title || !Number.isInteger(plannedMinutes) || plannedMinutes <= 0) {
+      Taro.showToast({ title: '请填写标题和正整数分钟数', icon: 'none' })
       return
     }
-    if (!Number.isFinite(plannedMinutes) || plannedMinutes <= 0) {
-      Taro.showToast({ title: '预计时长需大于 0', icon: 'none' })
-      return
-    }
+    const input = { title, plannedMinutes, collectionId: draft.collectionId, subjectId: draft.subjectId ?? null }
+    saving.current = true
+    setLoading(true)
     try {
-      setLoading(true)
       if (draft.id) {
-        await api.updateTask(draft.id, {
-          title,
-          plannedMinutes,
-          subjectId:draft.subjectId??null, collectionId: draft.collectionId
-        })
+        if (!draft.version) throw new ApiError(409, '缺少版本')
+        await api.updateTask(draft.id, { ...input, expectedVersion: draft.version }, token)
       } else {
-        await api.createTask({ title, plannedMinutes, subjectId:draft.subjectId??null, collectionId: draft.collectionId })
+        if (!draft.requestId) throw new Error('请重新打开表单')
+        await api.createTask({ ...input, clientRequestId: draft.requestId }, token)
       }
+      setUncertain(false)
       setDraft(null)
       await load(tab)
     } catch (err) {
       if (isStale(err)) return
+      if (err instanceof ApiError && (err.status === 409 || (draft.id && (err.status === 404 || (err.status === 400 && String(err.message).includes("已完成")))))) {
+        setConflict(true)
+        await load(tab)
+        return
+      }
+      if (!draft.id && (!(err instanceof ApiError) || !err.status || err.status >= 500 || err.status === 408)) {
+        setUncertain(true)
+        return
+      }
       Taro.showToast({ title: (err as Error).message || '保存失败', icon: 'none' })
     } finally {
+      saving.current = false
       setLoading(false)
     }
   }
@@ -280,20 +303,22 @@ function AccountPlans({ username }: { username: string }) {
             placeholder="任务标题"
             value={draft.title}
             maxlength={40}
-            onInput={(e) => setDraft({ ...draft, title: e.detail.value })}
+            disabled={locked}
+            onInput={(e) => !locked && setDraft({ ...draft, title: e.detail.value })}
           />
           <Input
             className="sf-input"
             type="number"
             placeholder="预计分钟数"
             value={draft.plannedMinutes}
-            onInput={(e) => setDraft({ ...draft, plannedMinutes: e.detail.value })}
+            disabled={locked}
+            onInput={(e) => !locked && setDraft({ ...draft, plannedMinutes: e.detail.value })}
           />
           <View>集合（选填） · 这件事属于哪个计划？</View>
           <View className="sf-chips">
             <View
               className={`sf-chip${draft.collectionId === null ? ' sf-chip--active' : ''}`}
-              onClick={() => setDraft({ ...draft, collectionId: null })}
+              onClick={() => !locked && setDraft({ ...draft, collectionId: null })}
             >
               未分组
             </View>
@@ -301,21 +326,25 @@ function AccountPlans({ username }: { username: string }) {
               <View
                 key={item.id}
                 className={`sf-chip${draft.collectionId === item.id ? ' sf-chip--active' : ''}`}
-                onClick={() => setDraft({ ...draft, collectionId: item.id })}
+                onClick={() => !locked && setDraft({ ...draft, collectionId: item.id })}
               >
                 {item.name}
               </View>
             ))}
           </View>
 
-          <SubjectField owner={username||''} items={subjects} value={draft.subjectId}
+          {locked ? <View>科目 · {subjects.find(s=>s.id===draft.subjectId)?.name || '未选或已移除'}</View> : <SubjectField owner={username||''} items={subjects} value={draft.subjectId}
             onCreated={item=>setSubjects(rows=>[...rows,item])}
-            onChange={subjectId=>setDraft(prev=>prev?{...prev,subjectId}:null)}/>
-          <AppButton loading={loading} onClick={saveDraft}>
-            保存
-          </AppButton>
-          <AppButton ghost onClick={() => setDraft(null)}>
-            取消
+            onChange={subjectId=>setDraft(prev=>prev?{...prev,subjectId}:null)}/> }
+          {uncertain && !conflict && <View>保存结果尚未确认。请重试同一笔提交，或关闭后先核对列表。</View>}
+          {conflict ? <View>
+            <View>未覆盖远端任务。请保留需要的内容，关闭后重新打开核对。</View>
+            {latest && <View>当前记录 · {latest.title} · {latest.plannedMinutes} 分钟 · {collectionName(latest.collectionId)} · {subjects.find(s=>s.id===latest.subjectId)?.name || '未选科目'}</View>}
+          </View> : <AppButton loading={loading} onClick={saveDraft}>
+            {uncertain ? '重试保存' : '保存'}
+          </AppButton>}
+          <AppButton ghost onClick={closeDraft}>
+            {conflict || uncertain ? '关闭草稿' : '取消'}
           </AppButton>
         </Card></View>
       ) : null}

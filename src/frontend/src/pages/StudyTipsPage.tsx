@@ -1,3 +1,4 @@
+import { interpret, report } from "../lib/companion/conversation";
 import { guide, validStudy, readRequest, type Guide, type Study } from "../lib/companion/studyGuide";
 import { loadReminders, nextReminder } from "../lib/reminders";
 import { loadCountdowns, daysLeft } from "../lib/countdowns";
@@ -324,8 +325,15 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
         return append({text:"那就先歇一会儿。回来以后只做一小步，比如翻到上次停下的那页。想试试的话，告诉我你有几分钟。"});
       if (continuing && /^(?:我|就是)?(?:不知道从哪(?:里)?开始|不知道怎么开始|不知道先学什么|后者)[。！!]*$/.test(question))
         return append({text:"我们先挑一件小事。你现在有多少时间？可以说“我有 15 分钟，帮我安排一项”，我会从待办里挑。"});
+      const intent=interpret(question,owner,+now,priorStudy);
+      if(intent?.kind==="time"){
+        const records=await api.getSessions();
+        if(!valid())return;
+        return append({text:report(records,intent.windows,+now),action:{page:"history",label:"查看学习记录"}});
+      }
+      if(intent?.kind==="budget") question="我有"+intent.minutes+"分钟帮我安排一项";
       const plain=question.trim().replace(/[。！？!?]+$/,"");
-      if (/^(?:我|我的|看看|查询|查一下|下次|下一个|最近|还有|有哪些|的){0,4}(?:学习提醒|提醒)(?:是什么|有哪些|是几点|在几点|还有多久)?$/.test(plain)) {
+      if (intent?.kind==="agenda" || /^(?:我|我的|看看|查询|查一下|下次|下一个|最近|还有|有哪些|的){0,4}(?:学习提醒|提醒)(?:是什么|有哪些|是几点|在几点|还有多久)?$/.test(plain)) {
         const next=nextReminder(loadReminders(),+now);
         return append({text:next?(next.r.pendingAt!=null?"待确认":"下一条")+"提醒 · "+next.r.title+" · "+new Date(next.at).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"本机没有待处理的学习提醒。",action:{page:"reminders",label:"查看学习提醒"}});
       }
@@ -333,7 +341,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
         const next=loadCountdowns().map(e=>({...e,days:daysLeft(e.date)})).filter(e=>e.days>=0).sort((a,b)=>a.days-b.days)[0];
         return append({text:next?next.name+(next.days?"还有 "+next.days+" 天。":"就在今天。"):"本机还没有即将到来的倒数日。",action:{page:"reminders",label:"查看倒数日"}});
       }
-      const advised=guide(question,owner,+now,priorStudy);
+      const advised=intent?.kind==="answer"?intent.answer:guide(question,owner,+now,priorStudy);
       if (advised) {
         studying.current=advised.state;
         const id=++msgId;

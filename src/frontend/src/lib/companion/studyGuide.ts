@@ -5,6 +5,7 @@ export type Study = {
   owner: string;
   at: number;
   turns: number;
+  choices?: {title:string; minutes?:number}[];
 };
 export type Guide = { text: string; state?: Study; prompts?: string[] };
 export function validStudy(s: Study | undefined, owner: string, now: number) {

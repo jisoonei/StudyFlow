@@ -133,6 +133,7 @@ class Task(Base):
     """
 
     __tablename__ = "tasks"
+    subject_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     version: Mapped[str] = mapped_column(String(32), server_default="0")
     __mapper_args__ = {"version_id_col": version, "version_id_generator": lambda _: uuid4().hex}
 
@@ -189,6 +190,7 @@ class SummaryPreference(Base):
     categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
 
+
 class WriteReceipt(Base):
     __tablename__ = "write_receipts"
     __table_args__ = (Index("ix_receipt_target", "user_id", "kind", "target"),)
@@ -198,3 +200,15 @@ class WriteReceipt(Base):
     request_id: Mapped[str] = mapped_column(String(32), primary_key=True)
     digest: Mapped[str] = mapped_column(String(64))
     target: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+class TaskCreateReceipt(Base):
+    __tablename__ = "task_create_receipts"
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tasks.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[int] = mapped_column(BigInteger)
+

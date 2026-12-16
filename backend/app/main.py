@@ -21,12 +21,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 from fastapi.responses import JSONResponse
 
-from . import reliable
-
-from . import auth, dashboard, models, reads, schemas, wechat
+from . import auth, dashboard, models, reads, reliable, schemas, task_requests, wechat
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
+app.include_router(task_requests.router)
 
 # 所有业务路由挂在 router 上，下面统一挂 /api/v1（旧 /api 兼容保留）
 router = APIRouter()
@@ -296,11 +295,33 @@ def create_subject(payload: schemas.SubjectCreate, db: Session = Depends(get_db)
     return subject.id
 
 
+def owned_subject(db, uid, subject_id):
+    subject = db.query(models.Subject).filter_by(id=subject_id, user_id=uid).with_for_update().first()
+    if subject is None:
+        raise HTTPException(status_code=404, detail="subject not found")
+    return subject
+
+
+@router.put("/subjects/{subject_id}", response_model=schemas.SubjectOut)
+def edit_subject(subject_id: int, payload: schemas.SubjectEdit, db: Session = Depends(get_db),
+                 current_user: CurrentUser = Depends(auth.get_current_user)):
+    subject = owned_subject(db, current_user.id, subject_id)
+    if len(payload.name) > 20 or len(payload.color) > 20:
+        raise HTTPException(422, "名称或颜色过长")
+    subject.name, subject.color = payload.name, payload.color
+    db.commit()
+    db.refresh(subject)
+    return subject
+
+
 @router.delete("/subjects/{subject_id}", status_code=204)
 def delete_subject(subject_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
-    subject = db.get(models.Subject, subject_id)
-    if subject is None or subject.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="subject not found")
+    uid = current_user.id
+    subject = owned_subject(db, uid, subject_id)
+    db.query(models.Task).filter_by(user_id=uid, subject_id=subject_id).update(
+        {models.Task.subject_id: None, models.Task.version: secrets.token_hex(16)})
+    db.query(models.StudySession).filter_by(user_id=uid, subject_id=subject_id).update(
+        {models.StudySession.subject_id: None})
     db.delete(subject)
     db.commit()
 
@@ -312,6 +333,7 @@ _history_limit = RunVar("studyflow_history_limit")
 _task_limit = RunVar("studyflow_task_limit")
 _session_list = TypeAdapter(list[schemas.SessionOut])
 _task_list = TypeAdapter(list[schemas.TaskOut])
+_subject_tasks = TypeAdapter(list[schemas.SubjectTaskOut])
 _versioned_tasks = TypeAdapter(list[schemas.ReliableTaskOut])
 
 
@@ -494,12 +516,15 @@ async def list_tasks(
     request: Request,
     status: str | None = None,
     collection_id: int | None = None,
+    includeSubject: bool = False,
     db: Session = Depends(get_db),
 ):
     task = models.Task
     fields = ("id", "title", "description", "planned_minutes", "actual_minutes",
               "status", "collection_id", "created_at", "completed_at")
     versioned = request.url.path.endswith("/reliable/tasks")
+    if includeSubject or versioned:
+        fields += ("subject_id",)
     if versioned:
         fields += ("version",)
     predicates = []
@@ -509,7 +534,7 @@ async def list_tasks(
         predicates.append(task.collection_id == collection_id)
     return await to_thread.run_sync(
         _list_response, request, db, task, fields, predicates, task.created_at,
-        _versioned_tasks if versioned else _task_list, limiter=_limiter(_task_limit),
+        _versioned_tasks if versioned else (_subject_tasks if includeSubject else _task_list), limiter=_limiter(_task_limit),
     )
 
 
@@ -525,7 +550,10 @@ def create_task(payload: schemas.TaskCreate, db: Session = Depends(get_db), curr
         collection = db.get(models.Collection, payload.collection_id)
         if collection is None or collection.user_id != current_user.id:
             raise HTTPException(status_code=400, detail="collection not found")
+    if payload.subject_id is not None:
+        owned_subject(db, current_user.id, payload.subject_id)
     task = models.Task(
+        subject_id=payload.subject_id,
         user_id=current_user.id,
         title=payload.title,
         description=payload.description,
@@ -555,6 +583,8 @@ def update_task(task_id: int, payload: schemas.TaskUpdate, db: Session = Depends
     if task.status == "done":
         raise HTTPException(status_code=400, detail="已完成的任务不能修改")
     data = reliable.checked_patch(payload, task)
+    if data.get("subject_id") is not None:
+        owned_subject(db, current_user.id, data["subject_id"])
     if data.get("collection_id") is not None:
         collection = db.get(models.Collection, data["collection_id"])
         if collection is None or collection.user_id != current_user.id:
@@ -577,11 +607,12 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: Curre
     if task is None or task.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="task not found")
     reliable.retire(db, current_user.id, ("task", "complete"), task_id)
+    db.query(models.TaskCreateReceipt).filter_by(user_id=current_user.id, task_id=task_id).update({"task_id": None})
     db.delete(task)
     db.commit()
 
 
-@router.post("/tasks/{task_id}/complete", response_model=schemas.TaskOut)
+@router.post("/tasks/{task_id}/complete", response_model=schemas.SubjectTaskOut)
 def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     """结束任务：更新任务并在同一事务写入一条学习事件（唯一时长来源）。"""
     receipt = None
@@ -605,6 +636,7 @@ def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Dep
         models.StudySession(
             user_id=current_user.id,
             task_id=task.id,
+            subject_id=task.subject_id,
             title=task.title,
             duration=actual_minutes,
             client_id=f"task:{task.id}",

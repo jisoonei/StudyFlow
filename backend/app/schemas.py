@@ -310,3 +310,25 @@ class DashboardAnalytics(BaseModel):
     days: list[DayGroup]
     subjects: list[SubjectGroup]
     periods: list[PeriodGroup]
+
+
+class WebDay(BaseModel):
+    dayStart: int
+    minutes: int
+
+
+class WebBucket(MinutesCount):
+    subjectId: int | None
+    linked: bool
+    startHour: int
+
+
+class WebSummary(BaseModel):
+    asOf: int
+    days: list[WebDay]
+    firstDayStart: int | None
+    studyDays: int
+    longestStreak: int
+    totalMinutes: int
+    streak: int
+    week: list[WebBucket]

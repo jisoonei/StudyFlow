@@ -76,3 +76,26 @@ def test_connection_released_before_serialization(user):
         data = main.dashboard_summary(request, db)
         assert engine.pool.checkedout() == before
         assert data.model_dump(by_alias=True)["totalMinutes"] == 0
+
+
+def test_web_summary(client, user, user2, monkeypatch):
+    from app import reads
+    url = URL + "/web"
+    now = int(datetime.fromisoformat("2026-06-01T18:00:00+08:00").timestamp() * 1000)
+    monkeypatch.setattr(reads, "_now", lambda: now)
+    assert client.get(url).status_code == 401
+    with SessionLocal() as db:
+        uid = db.query(User).filter_by(username=user[1]).one().id
+        for offset in [0, 0, -6*3600000, -12*3600000, -18*3600000, -18*3600000-1,
+                       -92*DAY, -93*DAY, -94*DAY, 1]:
+            db.add(StudySession(user_id=uid, timestamp=now+offset, duration=5))
+        db.add(StudySession(user_id=uid, timestamp=now, duration=30, deleted_at=now))
+        db.commit()
+    data = client.get(url, headers=user[0]).json()
+    assert data["totalMinutes"] == 45 and data["studyDays"] == 5
+    assert data["streak"] == 2 and data["longestStreak"] == 3
+    assert len(data["days"]) == 3 and data["days"][-1]["minutes"] == 25
+    assert sorted((r["startHour"], r["count"]) for r in data["week"]) == [
+        (0, 1), (6, 1), (12, 1), (18, 2)]
+    other = client.get(url, headers=user2[0]).json()
+    assert other["days"] == other["week"] == [] and other["firstDayStart"] is None

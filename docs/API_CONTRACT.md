@@ -314,3 +314,15 @@ profile 和 goal 沿用原读接口形状，缺失为 null。无记录时各计�
 4. `clientId` 幂等：离线补传失败重试沿用同一 id，只补一条。
 5. 时钟偏差 > 10 分钟：统计按服务端接收时间归档，历史显示客户端时间。
 6. 任务/资料等可变字段：最后写入生效。
+
+### B1-WEB 首页学习记录投影（候选）
+
+GET /api/v1/dashboard/summary/web，沿用本人 Bearer 鉴权，401 不回退。原 summary 不变。
+按同一 asOf 毫秒和北京时间，排除软删、未来、负时间及非正时长。
+days 为含当日最近 93 天的活跃日 {dayStart,minutes}，覆盖三个月日历和七日趋势。
+firstDayStart（无记录时 null）、studyDays、longestStreak、totalMinutes、streak 均为全历史口径。
+week 为本周一至今按 {subjectId,linked,startHour} 分组的 {minutes,count}，
+startHour 取 0/6/12/18，linked 只表明是否关联任务，无科目用 null，未知科目用 -1。
+不返回单条记录、任务 ID 或备注。任务、科目和资料仍走既有接口。
+Web 开关 VITE_DASHBOARD_SUMMARY=true 才启用。仅 404/405 走旧 sessions，
+其余失败展示重试，关闭开关重建可回滚。先部署服务端，回滚先回切客户端。

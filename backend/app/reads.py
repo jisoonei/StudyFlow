@@ -170,3 +170,47 @@ def analytics(
                                          count=hours.get(h, (0, 0))[1])
                      for h in range(0, 24, 6)],
         )
+
+
+@router.get("/dashboard/summary/web")
+def web_summary(request: Request, db: Session = Depends(get_db)) -> schemas.WebSummary:
+    """Keep the historical scan grouped by day. Only the current week needs detail."""
+    from .dashboard import daily_query
+
+    with db:
+        uid = auth.get_current_user(request, db).id
+        now = _now()
+        today = (now + OFFSET) // DAY
+        start = (today - (today + 3) % 7) * DAY - OFFSET
+        dialect = db.get_bind().dialect.name
+        daily = {d: int(m) for d, m in db.execute(daily_query(uid, now, dialect))}
+        longest = run = 0
+        previous = None
+        days = []
+        for day in sorted(daily):
+            run = run + 1 if previous == day - 1 else 1
+            previous = day
+            longest = max(longest, run)
+            if day >= today - 92:
+                days.append(schemas.WebDay(dayStart=day * DAY - OFFSET, minutes=daily[day]))
+
+        div = "DIV" if dialect == "mysql" else "/"
+        period = ((Event.timestamp + OFFSET) % DAY).op(div, precedence=8)(DAY // 4).label("bucket")
+        subject = case((Event.subject_id.is_(None), None),
+                       (Subject.id.is_(None), -1), else_=Subject.id).label("category")
+        linked = Event.task_id.is_not(None).label("linked")
+        groups = db.execute(
+            select(subject, linked, period, func.sum(Event.duration), func.count())
+            .select_from(Event)
+            .outerjoin(Subject, and_(Subject.user_id == uid, Subject.id == Event.subject_id))
+            .where(*_events(uid, max(0, start), now + 1, now))
+            .group_by(subject, linked, period)
+        )
+        week = [schemas.WebBucket(subjectId=s, linked=link, startHour=h * 6,
+                                   minutes=m, count=n) for s, link, h, m, n in groups]
+        return schemas.WebSummary(
+            asOf=now, days=days, week=week, studyDays=len(daily),
+            firstDayStart=min(daily) * DAY - OFFSET if daily else None,
+            streak=run if previous == today else 0, longestStreak=longest,
+            totalMinutes=sum(daily.values()),
+        )

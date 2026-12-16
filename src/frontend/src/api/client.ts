@@ -73,6 +73,21 @@ export async function getWebSummary(signal: AbortSignal): Promise<WebSummary | n
   }
 }
 
+export const reliableWrites = !USE_MOCK && import.meta.env.VITE_RELIABLE_WRITES === "true";
+const taskPath = reliableWrites ? "/v1/reliable/tasks" : "/tasks";
+
+// Only retry a transport failure. Reuse the exact body and never switch accounts.
+async function submitOnceMore<T>(path: string, payload: object): Promise<T> {
+  const token = getToken();
+  const init = { method: "POST", body: JSON.stringify(payload) };
+  try {
+    return await request<T>(path, init);
+  } catch (error) {
+    if (!reliableWrites || !(error instanceof TypeError) || !token || getToken() !== token) throw error;
+    return request<T>(path, init);
+  }
+}
+
 const httpApi: Api = {
   // 认证
   login: (username, password) =>
@@ -89,20 +104,19 @@ const httpApi: Api = {
 
   // 学习计划
   getTasks: (status?: TaskStatus) =>
-    request<Task[]>(`/tasks${status ? `?status=${status}` : ""}`),
+    request<Task[]>(`${taskPath}${status ? `?status=${status}` : ""}`),
   createTask: (input: TaskInput) =>
-    request<number>("/tasks", { method: "POST", body: JSON.stringify(input) }),
+    submitOnceMore<number>(taskPath, reliableWrites ? { ...input, clientRequestId: input.clientRequestId ?? crypto.randomUUID() } : input),
   updateTask: (taskId, patch: TaskPatch) =>
-    request<Task>(`/tasks/${taskId}`, {
+    request<Task>(`${taskPath}/${taskId}`, {
       method: "PUT",
       body: JSON.stringify(patch),
     }),
   deleteTask: (taskId) => request<void>(`/tasks/${taskId}`, { method: "DELETE" }),
   completeTask: (taskId, actualSeconds) =>
-    request<Task>(`/tasks/${taskId}/complete`, {
-      method: "POST",
-      body: JSON.stringify({ actualSeconds }),
-    }),
+    submitOnceMore<Task>(`${taskPath}/${taskId}/complete`, reliableWrites
+      ? { actualSeconds, clientRequestId: crypto.randomUUID() }
+      : { actualSeconds }),
 
   listCollections: () => request<TaskCollection[]>("/collections"),
   createCollection: (name) =>

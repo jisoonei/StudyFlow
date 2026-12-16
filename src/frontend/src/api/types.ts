@@ -53,6 +53,7 @@ export interface TaskCollection {
 export type TaskStatus = "todo" | "done";
 
 export interface Task {
+  version?: string;
   id: number;
   title: string;
   description?: string | null;
@@ -65,6 +66,7 @@ export interface Task {
 }
 
 export interface TaskInput {
+  clientRequestId?: string;
   title: string;
   description?: string | null;
   plannedMinutes: number;
@@ -72,6 +74,7 @@ export interface TaskInput {
 }
 
 export interface TaskPatch {
+  expectedVersion?: string;
   title?: string;
   description?: string | null;
   plannedMinutes?: number;

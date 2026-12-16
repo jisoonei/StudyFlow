@@ -1,4 +1,4 @@
-import { api } from "../api/client";
+import { api, reliableWrites } from "../api/client";
 import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type RunningTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
@@ -126,6 +126,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
   const [, forceTick] = useState(0);
 
   // 新建/编辑任务表单
+  const submission = useRef<{fingerprint:string; id:string} | null>(null);
   const [taskOpen, setTaskOpen] = useState(!!prefill);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [title, setTitle] = useState(prefill?.title ?? "");
@@ -264,10 +265,19 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
     };
     try {
       if (editingTask) {
-        await updateTask.mutateAsync({ taskId: editingTask.id, patch: input });
+        await updateTask.mutateAsync({ taskId: editingTask.id, patch: reliableWrites ? { ...input, expectedVersion: editingTask.version } : input });
         toast.success(`已更新「${input.title}」`);
       } else {
-        await createTask.mutateAsync(input);
+        if (reliableWrites) {
+          const fingerprint = JSON.stringify([getActiveAccount(), input]);
+          if (submission.current?.fingerprint !== fingerprint) {
+            submission.current = { fingerprint, id: crypto.randomUUID() };
+          }
+          await createTask.mutateAsync({ ...input, clientRequestId: submission.current.id });
+          submission.current = null;
+        } else {
+          await createTask.mutateAsync(input);
+        }
         if (filter !== ALL_TASKS && filter !== collectionId) setFilter(collectionId);
         toast.success(`已添加「${input.title}」`);
       }
@@ -277,8 +287,13 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
       setCollectionId(UNGROUPED);
       setEditingTask(null);
       setTaskOpen(false);
-    } catch {
-      toast.error(editingTask ? "更新任务失败" : "添加任务失败");
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 409) {
+        void refetch();
+        toast.error("任务已在别处更改，请保留你的修改，重新打开后核对。");
+        return;
+      }
+      toast.error(editingTask ? "更新任务失败" : reliableWrites ? "未确认添加结果，请保留表单并重试" : "添加任务失败");
     }
   };
 
@@ -292,6 +307,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
   };
 
   const closeTaskDialog = () => {
+    submission.current = null;
     setEditingTask(null);
     setTitle("");
     setDescription("");
@@ -349,9 +365,14 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
     try {
       await updateTask.mutateAsync({
         taskId: task.id,
-        patch: { collectionId: nextCollectionId },
+        patch: { collectionId: nextCollectionId, expectedVersion: reliableWrites ? task.version : undefined },
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 409) {
+        void refetch();
+        toast.error("任务已在别处更改，请核对后再移动");
+        return;
+      }
       toast.error("移动失败");
     }
   };

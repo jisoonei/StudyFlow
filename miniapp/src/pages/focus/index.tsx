@@ -27,7 +27,10 @@ import {
   type FocusTimer
 } from '../../lib/timerRecovery'
 
+import SubjectField from '../../components/SubjectField'
+import type {Subject} from '../../api/types'
 interface FocusTask {
+  subjectId?:number|null
   id: number
   title: string
 }
@@ -39,6 +42,7 @@ interface AskRecord {
   minutes: number
   seconds: number
   clientId: string
+  subjectId?:number|null
   taskId: number | null
 }
 
@@ -87,6 +91,9 @@ function AccountFocus({ username }: { username: string }) {
     return saved?.kind === 'focus' ? saved.timer : null
   }
 
+  const [subjects,setSubjects]=useState<Subject[]>([])
+  const [selected,select]=useState<number|null>(null)
+  const [receipt,setReceipt]=useState('')
   const [task, setTask] = useState<FocusTask | null>(readTask)
   const [mode, setMode] = useState<FocusMode>('free')
   const [description, setDescription] = useState('')
@@ -107,6 +114,10 @@ function AccountFocus({ username }: { username: string }) {
 
   useDidShow(() => {
     setVisible(true)
+    void api.listSubjects().then(items=>{
+      setSubjects(items)
+      select(old=>items.some(s=>s.id===old)?old:null)
+    }).catch(()=>Taro.showToast({title:'科目暂时无法读取',icon:'none'}))
     const study=takeStudy('focus',owner,guideToken)
     if(study?.minutes){
       if(focusBusy(owner)||readTask()||askRecord||description.trim()){
@@ -170,7 +181,9 @@ function AccountFocus({ username }: { username: string }) {
       Taro.showToast({ title: '已有进行中的计时，请先结束它', icon: 'none' })
       return
     }
+    setReceipt('')
     saveFocus({
+      subjectId:task?task.subjectId??null:selected,
       mode,
       clientId: makeClientId(),
       description: description.trim(),
@@ -218,7 +231,7 @@ function AccountFocus({ username }: { username: string }) {
         targetSec: null,
         accumulatedSec: rec.seconds,
         resumedAt: null,
-        clientId: rec.clientId
+        subjectId:rec.subjectId, clientId: rec.clientId
       }
     })
     const restore = (): boolean =>
@@ -233,16 +246,18 @@ function AccountFocus({ username }: { username: string }) {
             targetSec: null,
             accumulatedSec: rec.seconds,
             resumedAt: null,
-            clientId: rec.clientId
+            subjectId:rec.subjectId, clientId: rec.clientId
           })
           if (ownerRef.current === owner) setTimer(currentFocus())
         }
       )
-    const succeed = (message: string) => {
+    const succeed = (message: string, id=rec.subjectId, minutes=rec.minutes) => {
       clear()
       saveFocus(null)
       if (ownerRef.current === owner) {
         setTimer(null)
+        const label=subjects.find(s=>s.id===id)?.name
+        setReceipt(label ? label+' +'+minutes+' 分钟' : '已记录 '+minutes+' 分钟')
         notify(message)
       }
     }
@@ -255,15 +270,15 @@ function AccountFocus({ username }: { username: string }) {
       }
       if (rec.taskId !== null) {
         // 关联任务：服务端 complete 同事务写入学习事件（clientId=task:{id} 去重）
-        await api.completeTask(rec.taskId, rec.seconds)
+        const done=await api.completeTask(rec.taskId, rec.seconds)
         // 任务已完成，清掉关联，避免下次重复尝试完成
         Taro.removeStorageSync(focusTaskKey(owner))
         if (ownerRef.current === owner) setTask(null)
-        succeed(`已记录 ${rec.minutes} 分钟，任务完成！`)
+        succeed("已记录，任务完成！",done.subjectId===undefined?rec.subjectId:done.subjectId,done.actualMinutes??rec.minutes)
         return
       }
       const notes = rec.description.trim() ? `${modeLabel(rec.mode)}：${rec.description.trim()}` : modeLabel(rec.mode)
-      await api.addSession(null, rec.minutes, notes, rec.clientId)
+      await api.addSession(rec.subjectId??null, rec.minutes, notes, rec.clientId)
       succeed(`已记录 ${rec.minutes} 分钟专注`)
     } catch (err) {
       clear()
@@ -277,11 +292,11 @@ function AccountFocus({ username }: { username: string }) {
         try {
           const [all, sessions] = await Promise.all([api.listTasks({}), api.getSessions()])
           const done = (all as Task[]).some((t) => t.id === rec.taskId && t.status === 'done')
-          const written = sessions.some((s) => s.taskId === rec.taskId)
+          const written = sessions.find((s) => s.taskId === rec.taskId)
           if (done && written) {
             Taro.removeStorageSync(focusTaskKey(owner))
             if (ownerRef.current === owner) setTask(null)
-            succeed('已确认任务完成，学习记录已保存')
+            succeed('已确认任务完成，学习记录已保存',written.subjectId??null,written.duration)
             return
           }
         } catch {
@@ -341,7 +356,7 @@ function AccountFocus({ username }: { username: string }) {
         minutes,
         seconds,
         clientId,
-        taskId: linked ? linked.id : null
+        subjectId:f.subjectId, taskId: linked ? linked.id : null
       })
       return
     }
@@ -352,7 +367,7 @@ function AccountFocus({ username }: { username: string }) {
       minutes,
       seconds,
       clientId,
-      taskId: linked ? linked.id : null
+      subjectId:f.subjectId, taskId: linked ? linked.id : null
     })
   }
 
@@ -387,12 +402,14 @@ function AccountFocus({ username }: { username: string }) {
         <View className="sf-focus-warn">本地存储不可用，计时可能无法在退出后恢复。</View>
       ) : null}
 
+      {receipt&&!timer&&<View className="sf-row" onClick={()=>Taro.navigateTo({url:'/pages/subjects/index'})}>
+        <Text>{receipt}</Text><Text className="sf-link">查看本周分布 ›</Text></View>}
       {/* 关联任务 */}
       <Card>
         {task ? (
           <View className="sf-focus-linked">
             <View className="sf-row">
-              <Text className="sf-muted">关联任务 · #{task.id}</Text>
+              <Text className="sf-muted">关联任务 · {subjects.find(s=>s.id===task.subjectId)?.name||'未选科目'}</Text>
               {!timer&&!saving&&<Text className="sf-link" onClick={clearTaskLink}>
                 取消关联
               </Text>}
@@ -401,7 +418,8 @@ function AccountFocus({ username }: { username: string }) {
             <Text className="sf-muted">本次专注结束时将完成该任务并记入学习记录</Text>
           </View>
         ) : (
-          <Text className="sf-muted">未关联任务，可从「计划」页点击「去专注」。独立专注只记时长。</Text>
+          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.subjectId)?.name||'独立专注'}</Text>:
+          <SubjectField owner={owner} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
         )}
       </Card>
 

@@ -12,7 +12,7 @@ TESTS = Path(__file__).resolve().parent
 BACKEND = TESTS.parents[1] / "backend"
 ROUTES = {
     "POST": r"auth/(?:login|bind|wechat/login)|tasks|tasks/[1-9][0-9]*/complete|sessions",
-    "GET": r"auth/me|tasks(?:\?status=(?:todo|done))?|sessions",
+    "GET": r"auth/me|tasks\?includeSubject=true(?:&status=(?:todo|done))?|sessions",
     "DELETE": r"tasks/[1-9][0-9]*",
 }
 

@@ -27,8 +27,8 @@ function seed(): State {
     subjects: [{ id: 1, name: '计算机网络', color: '#A78BDC' }, { id: 2, name: '英语', color: '#F58FA6' }],
     collections: [{ id: 3, name: '期末复习', createdAt: now }],
     tasks: [
-      { id: 4, title: '画一张网络分层图', status: 'todo', plannedMinutes: 15, collectionId: 3, createdAt: now },
-      { id: 5, title: '复习十个单词', status: 'todo', plannedMinutes: 10, createdAt: now },
+      { id: 4, subjectId:1, title: '画一张网络分层图', status: 'todo', plannedMinutes: 15, collectionId: 3, createdAt: now },
+      { id: 5, subjectId:2, title: '复习十个单词', status: 'todo', plannedMinutes: 10, createdAt: now },
       { id: 6, title: '读一篇英语短文', status: 'done', plannedMinutes: 20, actualMinutes: 20,
         createdAt: now - 1200000, completedAt: now }
     ],
@@ -73,8 +73,14 @@ export const api = {
     s.subjects.push({ id, name, color })
     return id
   }, true),
+  updateSubject: async (id:number,name:string,color:string) => access(s=>{
+    const item=s.subjects.find(x=>x.id===id)
+    if(!item)throw new ApiError(404,'科目不存在')
+    return Object.assign(item,{name,color})
+  },true),
   deleteSubject: async (id: number) => access(s => {
     s.subjects = s.subjects.filter(x => x.id !== id)
+    for(const t of s.tasks) if(t.subjectId===id)t.subjectId=null
     for (const e of s.events) if (e.subjectId === id) e.subjectId = null
   }, true),
   listCollections: async () => access(s => s.collections),
@@ -109,7 +115,7 @@ export const api = {
     t.status = 'done'
     t.completedAt = Date.now()
     t.actualMinutes = duration
-    s.events.unshift({ id: s.next++, taskId: id, duration, timestamp: t.completedAt, title: t.title })
+    s.events.unshift({ id: s.next++, taskId: id, subjectId:t.subjectId??null, duration, timestamp: t.completedAt, title: t.title })
     return t
   }, true),
   addSession: async (subjectId: number | null, duration: number, notes: string | null, clientId: string) =>

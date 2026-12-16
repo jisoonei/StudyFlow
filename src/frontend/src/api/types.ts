@@ -109,6 +109,7 @@ export interface Task {
   actualMinutes?: number | null;
   status: TaskStatus;
   collectionId?: number | null;
+  subjectId?: number | null;
   createdAt: number;
   completedAt?: number | null;
 }
@@ -118,6 +119,7 @@ export interface TaskInput {
   description?: string | null;
   plannedMinutes: number;
   collectionId?: number | null;
+  subjectId?: number | null;
 }
 
 export interface TaskPatch {
@@ -125,6 +127,7 @@ export interface TaskPatch {
   description?: string | null;
   plannedMinutes?: number;
   collectionId?: number | null;
+  subjectId?: number | null;
 }
 
 export interface Api {

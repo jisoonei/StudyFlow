@@ -10,6 +10,7 @@
 |---|---|---|---|---|
 | MINI-UX-L | K 版用户已走查模拟器页面，L 待开发 | 游客 ID 的 K 体验包，#75@edb0c91 另验 | 科目用途与专注统计联动、首页提醒和倒数日 | 待真机实操，B2 继续 |
 | PERF-B2 | GPT Work L3 隔离验收完成 | [后端 #78](https://github.com/jisoonei/StudyFlow/pull/78)@e8c3b42 ← #76；[Web #79](https://github.com/jisoonei/StudyFlow/pull/79)@034c295 ← #77 | 普通任务与服务端提醒重试去重、版本冲突、完成重试 | 双草稿未发布，待迁移整合与现场验收 |
+| B2-L | GPT Work 进行中 | #78@e8c3b42 + #48@ec95d8f → feature/b2-integration，#75@edb0c91 → feat/mini-l | 迁移联合验证、科目归属和 L 版体验 | 不部署 |
 | B1-WEB | GPT Work 双端隔离联调通过 | [Web #77](https://github.com/jisoonei/StudyFlow/pull/77)@2bfc53a 与 [后端 #76](https://github.com/jisoonei/StudyFlow/pull/76)@104acb4 | 首页摘要开关默认关，旧端回退已验 | 待 ECS 实测、B2，未合并发布 |
 | PLAN-16 | GPT Work 近期计划已更新 | #74、#75 沿用 CHAT-16，#76 沿用 PERF-B1 | 当前只做 Web 对话验收，随后后端收尾 | 真实 AI、微信发布另候条件 |
 | QA-16 | GPT Work Web 定向复测完成，独立盲测待验 | #74@f7380a4，替代 CHAT-16 的 Web 版本 | [24 条首测与追加记录](https://github.com/jisoonei/StudyFlow/blob/f7380a4/docs/QA-16.md) | #75 未同步，未合并发布 |
@@ -144,6 +145,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · B2-L 认领
+
+- 基于两份后端草稿隔离整合回执、验证迁移及业务保留，先修订科目关联契约，再联调 L 版。K 保留，正式开关不变。
 
 ### 2026-12-16 · GPT Work · PERF-B2 结果
 

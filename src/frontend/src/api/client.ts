@@ -1,5 +1,6 @@
 // API 客户端：按 VITE_USE_MOCK 在「内存 Mock」与「FastAPI 后端」之间切换。
 import { getToken, notifyUnauthorized, shouldHandleUnauthorized } from "../lib/authToken";
+import type { WebSummary } from "../lib/dashboardAnalytics";
 import { mockApi } from "./mock";
 import type {
   Api,
@@ -44,10 +45,32 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // 忽略：用默认信息
     }
-    throw new Error(detail);
+    throw Object.assign(new Error(detail), {status: res.status});
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+export const webSummaryEnabled = !USE_MOCK && import.meta.env.VITE_DASHBOARD_SUMMARY === "true";
+
+export async function getWebSummary(signal: AbortSignal): Promise<WebSummary | null> {
+  try {
+    const s = await request<WebSummary>("/v1/dashboard/summary/web", {signal, cache:"no-store"});
+    const natural = (n:number) => Number.isSafeInteger(n) && n >= 0;
+    if (![s.asOf,s.studyDays,s.longestStreak,s.totalMinutes,s.streak].every(natural) ||
+        !(s.firstDayStart === null || Number.isSafeInteger(s.firstDayStart)) ||
+        !Array.isArray(s.days) || s.days.length > 93 ||
+        !s.days.every(d => Number.isSafeInteger(d.dayStart) && natural(d.minutes)) ||
+        !Array.isArray(s.week) || !s.week.every(b =>
+          [0,6,12,18].includes(b.startHour) && natural(b.minutes) && natural(b.count) &&
+          typeof b.linked === "boolean" && (b.subjectId === null || Number.isSafeInteger(b.subjectId))))
+      throw new Error("首页摘要格式异常");
+    return s;
+  } catch (err) {
+    // Only a missing endpoint permits fetching the complete legacy history.
+    if (err instanceof Error && "status" in err && (err.status === 404 || err.status === 405)) return null;
+    throw err;
+  }
 }
 
 const httpApi: Api = {

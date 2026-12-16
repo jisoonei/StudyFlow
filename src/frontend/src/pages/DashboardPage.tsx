@@ -20,11 +20,11 @@ import {
   Periods,
   Milestones,
 } from "../components/DashboardCharts";
-import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
+import { buildDashboardAnalytics, local } from "../lib/dashboardAnalytics";
 import Footprints, { type CalendarState } from "../components/Footprints";
 import {
   useGetCallerUserProfile,
-  useGetSessions,
+  useDashboardRecords,
   useGetSubjects,
   useGetTasks,
 } from "../hooks/useQueries";
@@ -56,7 +56,7 @@ export default function DashboardPage({
   onMonth,
   onDetail,
 }: Props) {
-  const sessions = useGetSessions();
+  const records = useDashboardRecords(local(Date.now()).day);
   const subjects = useGetSubjects();
   const plans = useGetTasks();
   const { data: profile } = useGetCallerUserProfile();
@@ -78,18 +78,19 @@ export default function DashboardPage({
   const data = useMemo(
     () =>
       buildDashboardAnalytics(
-        sessions.data ?? [],
+        records.sessions ?? [],
         plans.data ?? [],
         subjects.data ?? [],
-        Date.now(),
+        records.summary?.asOf ?? Date.now(),
+        records.summary,
       ),
-    [sessions.data, plans.data, subjects.data, tick],
+    [records.sessions, records.summary, plans.data, subjects.data, tick],
   );
   const timer = getActiveTimer();
   const next=nextReminder(loadReminders(),Date.now());
   const nextDate=next?new Date(next.at):null;
   const nextTime=nextDate?`${dateKeyLocal(nextDate)===dateKeyLocal(new Date())?"今天":nextDate.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric"})} ${nextDate.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})}`:"";
-  const queries = [sessions, subjects, plans];
+  const queries = [records.query, subjects, plans];
   const tasks = new Map(plans.data?.map((t) => [t.id, t]));
   const list = [...data.plan.pendingIds, ...data.plan.doneIds].flatMap(
     (id) => tasks.get(id) ?? [],

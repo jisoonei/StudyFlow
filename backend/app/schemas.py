@@ -4,7 +4,7 @@ JSON 字段沿用前端原契约的 camelCase 命名（如 dailyGoal / subjectId
 从而让前端页面改动最小化（仅 bigint → number）。
 """
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import UUID4, BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -332,3 +332,36 @@ class WebSummary(BaseModel):
     totalMinutes: int
     streak: int
     week: list[WebBucket]
+
+
+class ReliableTaskCreate(TaskCreate):
+    model_config = ConfigDict(extra="forbid")
+    client_request_id: UUID4
+
+
+class ReliableTaskComplete(TaskComplete):
+    model_config = ConfigDict(extra="forbid")
+    client_request_id: UUID4
+
+
+class ReliableReminderCreate(ReminderCreate):
+    model_config = ConfigDict(extra="forbid")
+    client_request_id: UUID4
+
+
+class ReliableTaskUpdate(TaskUpdate):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: str
+
+
+class ReliableReminderUpdate(ReminderUpdate):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: str
+
+
+class ReliableTaskOut(TaskOut):
+    version: str
+
+
+class ReliableReminderOut(ReminderOut):
+    version: str

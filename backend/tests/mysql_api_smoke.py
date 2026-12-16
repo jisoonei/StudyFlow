@@ -3,6 +3,7 @@
 不依赖 pytest，也不直接连数据库；只通过 HTTP 验证真实服务。
 """
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import sys
@@ -115,6 +116,28 @@ def main():
     expect("summary excludes deleted event",
            status == 200 and summary["totalMinutes"] == 0, str(summary))
 
+    for path, values in [("/tasks", {"plannedMinutes": 15}), ("/reminders", {"time": "12:00"})]:
+        url = "/reliable" + path
+        payload = dict(values, clientRequestId=str(uuid.uuid4()), title="retry")
+        with ThreadPoolExecutor(5) as pool:
+            results = list(pool.map(lambda _: call("POST", url, token_b, payload), range(5)))
+        expect(path + " retry", all(s == 201 for s, _ in results) and len({v for _, v in results}) == 1)
+        item = results[0][1]
+        _, records = call("GET", url, token_b)
+        row = next(r for r in records if r["id"] == item)
+        def edit(title):
+            return call("PUT", url + "/" + str(item), token_b,
+                        {"title": title, "expectedVersion": row["version"]})[0]
+        with ThreadPoolExecutor(2) as pool:
+            expect(path + " conflict", sorted(pool.map(edit, ["first", "second"])) == [200, 409])
+        if path == "/tasks":
+            done = url + f"/{item}/complete"
+            body = {"clientRequestId": str(uuid.uuid4()), "actualSeconds": 600}
+            with ThreadPoolExecutor(5) as pool:
+                codes = list(pool.map(lambda _: call("POST", done, token_b, body)[0], range(5)))
+            _, events = call("GET", "/sessions", token_b)
+            expect("completion replay", codes == [200]*5 and
+                   sum(e["taskId"] == item for e in events) == 1)
     print("MYSQL_API_SMOKE_OK")
 
 

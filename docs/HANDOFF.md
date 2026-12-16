@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| PERF-B1 | GPT Work 第二阶段验证中 L3 | feature/backend@10f34f1 → perf/b1-summary #76@441d9dd | 分析、两类分页、查找及旧首页四路读 | 67 项通过，待 CI 和 10 分钟混合结果 |
+| PERF-B1 | GPT Work 两阶段隔离验证完成 L3 | feature/backend@10f34f1 → [草稿 #76](https://github.com/jisoonei/StudyFlow/pull/76)@dd7a9dd | 67 项通过、CI 4/4，20 人混合 2100 请求零错误 | 30 人以上摘要超时延目标，待 ECS、客户端和 B2，未合并部署 |
 | UX-DEC15 | GPT Work 草案待验收 | Web #74@1da5ac0、小程序 K #75@75a8a00 | WXSS、启动水獭、双端建议与连续追问，扩展表达仍有缺口 | 未合并、未上线 |
 | PERF-B0 | GPT Work 隔离基线已测，现场待补 | Web 926f057、#69、后端 10f34f1 | 20 人突发 27/80 失败，B1 优先减小首页查询和连接占用 | 生产仅 GET，不扩容 |
 | WEB-REL-03 | GPT Work 已正式发布并复核 | main@6360580 → [926f057](https://github.com/jisoonei/StudyFlow/commit/926f0574771a80845244daa644f67be87c7fdbe7) | #73 → #72 → main | 正式域名 7/7 匹配，API 健康 |
@@ -138,6 +138,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · PERF-B1 两阶段隔离交付
+
+- #76@dd7a9dd（代码 441d9dd），[报告](https://github.com/jisoonei/StudyFlow/blob/dd7a9dd07685b5ef57a71d49f0217ffc508fbc1e/docs/PERF_B1.md) 与 [CI](https://github.com/jisoonei/StudyFlow/actions/runs/49714373877) 已回读。原 24 路径、32 模型和 28 份旧响应不变。摘要、分析、分页、任务查找及全量读取优化。未扩大连接池，无迁移。
+- MySQL 合成库 600 秒 60 批 20 人，2100/2100 成功，900 次摘要 P95 442.43 ms，旧历史 2206.35 ms。单独 20/30/40/50 人各三批摘要 P95 487/616/748/1030 ms。另测进程连接借还 941/941。原始记录和复核脚本保存在 StudyFlow-B1-Phase2-20261216.zip。隔离服务正常退出。
+- 后续 B2 任务创建幂等、编辑冲突、完成与提醒重试。ECS 镜像、统计信息、账单、实际负载与双端接入另验。旧客户端仍读全量，未上线。第二阶段回退 dd7dfaa，整体保留 10f34f1；客户端切换后需先回切客户端。
 
 ### 2026-12-16 · GPT Work · PERF-B1 第二阶段提交
 

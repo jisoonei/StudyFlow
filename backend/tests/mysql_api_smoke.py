@@ -147,3 +147,9 @@ if __name__ == "__main__":
     except Exception as exc:  # noqa: BLE001
         print(f"SMOKE_ERROR: {exc}")
         sys.exit(1)
+
+# The container smoke remains HTTP-only. Use separate schemas in the ephemeral
+# MySQL service job for concurrency and logical recovery tests.
+if __name__ == "__main__" and os.getenv("GITHUB_JOB") == "mysql":
+    import subprocess
+    subprocess.run([sys.executable, "tests/joint_mysql.py"], check=True)

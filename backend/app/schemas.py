@@ -133,6 +133,7 @@ class TaskOut(BaseModel):
 
 
 class TaskCreate(BaseModel):
+    subject_id: int | None = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     title: str
@@ -142,6 +143,7 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    subject_id: int | None = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     title: str | None = None
@@ -360,8 +362,19 @@ class ReliableReminderUpdate(ReminderUpdate):
 
 
 class ReliableTaskOut(TaskOut):
+    subject_id: int | None = None
     version: str
 
 
 class ReliableReminderOut(ReminderOut):
     version: str
+
+
+class SubjectEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_min_length=1)
+    name: str
+    color: str
+
+
+class SubjectTaskOut(TaskOut):
+    subject_id: int | None = None

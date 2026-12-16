@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| PERF-B1 | GPT Work 首页摘要隔离验证通过，剩余范围待做 | feature/backend@10f34f1 → [草稿 #76](https://github.com/jisoonei/StudyFlow/pull/76)@dd7dfaa | 后端及契约，CI 4/4，旧客户端仍走全量 | 未合并部署，待分析、分页、混合流量与现场验证 |
+| PERF-B1 | GPT Work 第二阶段进行中 L3 | feature/backend@10f34f1 → perf/b1-summary #76@dd7dfaa | 后端分析、分页、任务查找及混合流量验证 | 保留原接口，未部署 |
 | UX-DEC15 | GPT Work 草案待验收 | Web #74@1da5ac0、小程序 K #75@75a8a00 | WXSS、启动水獭、双端建议与连续追问，扩展表达仍有缺口 | 未合并、未上线 |
 | PERF-B0 | GPT Work 隔离基线已测，现场待补 | Web 926f057、#69、后端 10f34f1 | 20 人突发 27/80 失败，B1 优先减小首页查询和连接占用 | 生产仅 GET，不扩容 |
 | WEB-REL-03 | GPT Work 已正式发布并复核 | main@6360580 → [926f057](https://github.com/jisoonei/StudyFlow/commit/926f0574771a80845244daa644f67be87c7fdbe7) | #73 → #72 → main | 正式域名 7/7 匹配，API 健康 |
@@ -138,6 +138,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · PERF-B1 第二阶段认领
+
+- 核对 3948cc6、#76@dd7dfaa。继续在该草稿分支实现分析、双键游标、按 ID 查任务与隔离回归。仅后端、测试和契约，不切客户端和生产。
 
 ### 2026-12-16 · GPT Work · PERF-B1 首页摘要
 

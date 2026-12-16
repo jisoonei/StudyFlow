@@ -254,3 +254,81 @@ class BindIn(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
     code: str | None = None
+
+
+class DashboardSummary(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    as_of: int
+    today_minutes: int
+    week_minutes: int
+    rolling7_minutes: int
+    total_minutes: int
+    streak: int
+    trend: list[int]
+    done_today: int
+    pending: int
+    profile: ProfileOut | None
+    goal: GoalOut | None
+
+
+class SessionPage(BaseModel):
+    items: list[SessionOut]
+    asOf: int
+    nextCursor: str | None
+
+
+class TaskPage(BaseModel):
+    items: list[TaskOut]
+    asOf: int
+    nextCursor: str | None
+
+
+class MinutesCount(BaseModel):
+    minutes: int
+    count: int
+
+
+class DayGroup(MinutesCount):
+    dayStart: int
+
+
+class SubjectGroup(MinutesCount):
+    key: str
+
+
+class PeriodGroup(MinutesCount):
+    startHour: int
+
+
+class DashboardAnalytics(BaseModel):
+    asOf: int
+    startMs: int
+    endMs: int
+    totalMinutes: int
+    count: int
+    days: list[DayGroup]
+    subjects: list[SubjectGroup]
+    periods: list[PeriodGroup]
+
+
+class WebDay(BaseModel):
+    dayStart: int
+    minutes: int
+
+
+class WebBucket(MinutesCount):
+    subjectId: int | None
+    linked: bool
+    startHour: int
+
+
+class WebSummary(BaseModel):
+    asOf: int
+    days: list[WebDay]
+    firstDayStart: int | None
+    studyDays: int
+    longestStreak: int
+    totalMinutes: int
+    streak: int
+    week: list[WebBucket]

@@ -10,12 +10,16 @@ import os
 import secrets
 from datetime import datetime, timedelta
 
+from anyio import CapacityLimiter, to_thread
+from anyio.lowlevel import RunVar
+from fastapi.responses import Response
+from pydantic import TypeAdapter
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, models, schemas, wechat
+from . import auth, dashboard, models, reads, schemas, wechat
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
@@ -293,14 +297,43 @@ def delete_subject(subject_id: int, db: Session = Depends(get_db), current_user:
 
 
 # ---- 学习事件（sessions 为物理表名，唯一时长来源） ----
+# Limit each full-list read independently, before checkout. A slow history
+# download must not monopolize the pool or queue lightweight task reads.
+_history_limit = RunVar("studyflow_history_limit")
+_task_limit = RunVar("studyflow_task_limit")
+_session_list = TypeAdapter(list[schemas.SessionOut])
+_task_list = TypeAdapter(list[schemas.TaskOut])
+
+
+def _limiter(slot):
+    limiter = slot.get(None)
+    if limiter is None:
+        limiter = CapacityLimiter(1)
+        slot.set(limiter)
+    return limiter
+
+
+def _list_response(request, db, model, fields, predicates, stamp, adapter):
+    with db:
+        uid = auth.get_current_user(request, db).id
+        rows = (
+            db.query(*(getattr(model, key) for key in fields))
+            .filter(model.user_id == uid, *predicates)
+            .order_by(stamp.desc())
+            .all()
+        )
+    # Validate and encode off the event loop and outside the transaction.
+    items = adapter.validate_python([dict(zip(fields, row)) for row in rows])
+    return Response(adapter.dump_json(items, by_alias=True), media_type="application/json")
+
+
 @router.get("/sessions", response_model=list[schemas.SessionOut])
-def list_sessions(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
-    return (
-        db.query(models.StudySession)
-        .filter(models.StudySession.user_id == current_user.id)
-        .filter(models.StudySession.deleted_at.is_(None))
-        .order_by(models.StudySession.timestamp.desc())
-        .all()
+async def list_sessions(request: Request, db: Session = Depends(get_db)):
+    event = models.StudySession
+    fields = ("id", "subject_id", "task_id", "title", "duration", "notes", "timestamp", "deleted_at")
+    return await to_thread.run_sync(
+        _list_response, request, db, event, fields, [event.deleted_at.is_(None)],
+        event.timestamp, _session_list, limiter=_limiter(_history_limit),
     )
 
 
@@ -446,18 +479,24 @@ def delete_collection(collection_id: int, db: Session = Depends(get_db), current
 
 # ---- 学习计划任务 ----
 @router.get("/tasks", response_model=list[schemas.TaskOut])
-def list_tasks(
+async def list_tasks(
+    request: Request,
     status: str | None = None,
     collection_id: int | None = None,
     db: Session = Depends(get_db),
-    current_user: CurrentUser = Depends(auth.get_current_user),
 ):
-    query = db.query(models.Task).filter(models.Task.user_id == current_user.id)
+    task = models.Task
+    fields = ("id", "title", "description", "planned_minutes", "actual_minutes",
+              "status", "collection_id", "created_at", "completed_at")
+    predicates = []
     if status is not None:
-        query = query.filter(models.Task.status == status)
+        predicates.append(task.status == status)
     if collection_id is not None:
-        query = query.filter(models.Task.collection_id == collection_id)
-    return query.order_by(models.Task.created_at.desc()).all()
+        predicates.append(task.collection_id == collection_id)
+    return await to_thread.run_sync(
+        _list_response, request, db, task, fields, predicates, task.created_at,
+        _task_list, limiter=_limiter(_task_limit),
+    )
 
 
 @router.post("/tasks", response_model=int, status_code=201)
@@ -546,8 +585,10 @@ def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Dep
 
 # ---- 目标 ----
 @router.get("/goal", response_model=schemas.GoalOut | None)
-def get_goal(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
-    return db.query(models.Goal).filter(models.Goal.user_id == current_user.id).first()
+def get_goal(request: Request, db: Session = Depends(get_db)):
+    with db:
+        uid = auth.get_current_user(request, db).id
+        return db.query(models.Goal).filter(models.Goal.user_id == uid).first()
 
 
 @router.put("/goal", response_model=schemas.GoalOut)
@@ -565,8 +606,10 @@ def set_goal(payload: schemas.GoalSet, db: Session = Depends(get_db), current_us
 
 # ---- 用户资料 ----
 @router.get("/profile", response_model=schemas.ProfileOut | None)
-def get_profile(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
-    return db.query(models.Profile).filter(models.Profile.user_id == current_user.id).first()
+def get_profile(request: Request, db: Session = Depends(get_db)):
+    with db:
+        uid = auth.get_current_user(request, db).id
+        return db.query(models.Profile).filter(models.Profile.user_id == uid).first()
 
 
 @router.put("/profile", response_model=schemas.ProfileOut)
@@ -590,6 +633,18 @@ def set_profile(payload: schemas.ProfileSet, db: Session = Depends(get_db), curr
 
 
 # ---- 统计 ----
+@router.get("/dashboard/summary", response_model=schemas.DashboardSummary)
+def dashboard_summary(request: Request, db: Session = Depends(get_db)):
+    # Keep checkout, authenticated read and release in one worker invocation.
+    # No ORM object escapes into response serialization.
+    try:
+        user = auth.get_current_user(request, db)
+        return dashboard.summary(db, user.id, _now_ms())
+    finally:
+        db.close()
+
+
+
 def _day_key(timestamp_ms: int) -> str:
     return datetime.fromtimestamp(timestamp_ms / 1000).strftime("%Y-%m-%d")
 
@@ -742,5 +797,6 @@ def set_summary_preference(payload: schemas.PreferenceSummary, db: Session = Dep
 
 # ---- 路由挂载 ----
 # 契约路径统一 /api/v1；旧 /api/* 为过渡期兼容，保留但不进入 OpenAPI 文档
+router.include_router(reads.router)
 app.include_router(router, prefix="/api/v1")
 app.include_router(router, prefix="/api", include_in_schema=False)

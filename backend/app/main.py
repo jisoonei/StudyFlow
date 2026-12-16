@@ -18,6 +18,10 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
+from fastapi.responses import JSONResponse
+
+from . import reliable
 
 from . import auth, dashboard, models, reads, schemas, wechat
 from .database import get_db
@@ -26,6 +30,11 @@ app = FastAPI(title="StudyFlow API")
 
 # 所有业务路由挂在 router 上，下面统一挂 /api/v1（旧 /api 兼容保留）
 router = APIRouter()
+
+
+@app.exception_handler(StaleDataError)
+async def concurrent_edit(request: Request, error: StaleDataError):
+    return JSONResponse(status_code=409, content={"detail": "内容已变化，请刷新后重新编辑"})
 
 
 def _cors_origins() -> list[str]:
@@ -303,6 +312,7 @@ _history_limit = RunVar("studyflow_history_limit")
 _task_limit = RunVar("studyflow_task_limit")
 _session_list = TypeAdapter(list[schemas.SessionOut])
 _task_list = TypeAdapter(list[schemas.TaskOut])
+_versioned_tasks = TypeAdapter(list[schemas.ReliableTaskOut])
 
 
 def _limiter(slot):
@@ -471,13 +481,14 @@ def delete_collection(collection_id: int, db: Session = Depends(get_db), current
         raise HTTPException(status_code=404, detail="collection not found")
     # 集合删除后，其中的任务自动变为「未分组」
     db.query(models.Task).filter(models.Task.collection_id == collection_id).update(
-        {models.Task.collection_id: None}
+        {models.Task.collection_id: None, models.Task.version: secrets.token_hex(16)}
     )
     db.delete(collection)
     db.commit()
 
 
 # ---- 学习计划任务 ----
+@router.get("/reliable/tasks", response_model=list[schemas.ReliableTaskOut])
 @router.get("/tasks", response_model=list[schemas.TaskOut])
 async def list_tasks(
     request: Request,
@@ -488,6 +499,9 @@ async def list_tasks(
     task = models.Task
     fields = ("id", "title", "description", "planned_minutes", "actual_minutes",
               "status", "collection_id", "created_at", "completed_at")
+    versioned = request.url.path.endswith("/reliable/tasks")
+    if versioned:
+        fields += ("version",)
     predicates = []
     if status is not None:
         predicates.append(task.status == status)
@@ -495,12 +509,17 @@ async def list_tasks(
         predicates.append(task.collection_id == collection_id)
     return await to_thread.run_sync(
         _list_response, request, db, task, fields, predicates, task.created_at,
-        _task_list, limiter=_limiter(_task_limit),
+        _versioned_tasks if versioned else _task_list, limiter=_limiter(_task_limit),
     )
 
 
 @router.post("/tasks", response_model=int, status_code=201)
 def create_task(payload: schemas.TaskCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    receipt = None
+    if isinstance(payload, schemas.ReliableTaskCreate):
+        receipt = reliable.reserve(db, current_user.id, "task", payload)
+        if receipt.target is not None:
+            return receipt.target
     # 任务时长不限制下限，由用户自行设定
     if payload.collection_id is not None:
         collection = db.get(models.Collection, payload.collection_id)
@@ -515,9 +534,17 @@ def create_task(payload: schemas.TaskCreate, db: Session = Depends(get_db), curr
         created_at=_now_ms(),
     )
     db.add(task)
+    db.flush()
+    target = task.id
+    if receipt is not None:
+        receipt.target = target
     db.commit()
-    db.refresh(task)
-    return task.id
+    return target
+
+
+@router.post("/reliable/tasks", response_model=int, status_code=201)
+def reliable_create_task(payload: schemas.ReliableTaskCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    return create_task(payload, db, current_user)
 
 
 @router.put("/tasks/{task_id}", response_model=schemas.TaskOut)
@@ -527,7 +554,7 @@ def update_task(task_id: int, payload: schemas.TaskUpdate, db: Session = Depends
         raise HTTPException(status_code=404, detail="task not found")
     if task.status == "done":
         raise HTTPException(status_code=400, detail="已完成的任务不能修改")
-    data = payload.model_dump(exclude_unset=True)
+    data = reliable.checked_patch(payload, task)
     if data.get("collection_id") is not None:
         collection = db.get(models.Collection, data["collection_id"])
         if collection is None or collection.user_id != current_user.id:
@@ -539,11 +566,17 @@ def update_task(task_id: int, payload: schemas.TaskUpdate, db: Session = Depends
     return task
 
 
+@router.put("/reliable/tasks/{task_id}", response_model=schemas.ReliableTaskOut)
+def reliable_update_task(task_id: int, payload: schemas.ReliableTaskUpdate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    return update_task(task_id, payload, db, current_user)
+
+
 @router.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     task = db.get(models.Task, task_id)
     if task is None or task.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="task not found")
+    reliable.retire(db, current_user.id, ("task", "complete"), task_id)
     db.delete(task)
     db.commit()
 
@@ -551,9 +584,14 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: Curre
 @router.post("/tasks/{task_id}/complete", response_model=schemas.TaskOut)
 def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     """结束任务：更新任务并在同一事务写入一条学习事件（唯一时长来源）。"""
+    receipt = None
+    if isinstance(payload, schemas.ReliableTaskComplete):
+        receipt = reliable.reserve(db, current_user.id, "complete", payload, task_id)
     task = db.get(models.Task, task_id)
     if task is None or task.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="task not found")
+    if receipt is not None and receipt.target is not None:
+        return task
     if task.status == "done":
         raise HTTPException(status_code=400, detail="任务已完成")
 
@@ -574,6 +612,8 @@ def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Dep
             created_at=now,
         )
     )
+    if receipt is not None:
+        receipt.target = task.id
     try:
         db.commit()
     except IntegrityError:
@@ -581,6 +621,11 @@ def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Dep
         raise HTTPException(status_code=400, detail="任务已完成")
     db.refresh(task)
     return task
+
+
+@router.post("/reliable/tasks/{task_id}/complete", response_model=schemas.ReliableTaskOut)
+def reliable_complete_task(task_id: int, payload: schemas.ReliableTaskComplete, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    return complete_task(task_id, payload, db, current_user)
 
 
 # ---- 目标 ----
@@ -683,6 +728,7 @@ def get_stats(db: Session = Depends(get_db), current_user: CurrentUser = Depends
 
 
 # ---- 提醒 ----
+@router.get("/reliable/reminders", response_model=list[schemas.ReliableReminderOut])
 @router.get("/reminders", response_model=list[schemas.ReminderOut])
 def list_reminders(db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     return (
@@ -695,6 +741,11 @@ def list_reminders(db: Session = Depends(get_db), current_user: CurrentUser = De
 
 @router.post("/reminders", response_model=int, status_code=201)
 def create_reminder(payload: schemas.ReminderCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    receipt = None
+    if isinstance(payload, schemas.ReliableReminderCreate):
+        receipt = reliable.reserve(db, current_user.id, "reminder", payload)
+        if receipt.target is not None:
+            return receipt.target
     reminder = models.Reminder(
         user_id=current_user.id,
         title=payload.title,
@@ -704,9 +755,17 @@ def create_reminder(payload: schemas.ReminderCreate, db: Session = Depends(get_d
         enabled=payload.enabled,
     )
     db.add(reminder)
+    db.flush()
+    target = reminder.id
+    if receipt is not None:
+        receipt.target = target
     db.commit()
-    db.refresh(reminder)
-    return reminder.id
+    return target
+
+
+@router.post("/reliable/reminders", response_model=int, status_code=201)
+def reliable_create_reminder(payload: schemas.ReliableReminderCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    return create_reminder(payload, db, current_user)
 
 
 @router.put("/reminders/{reminder_id}", response_model=schemas.ReminderOut)
@@ -719,11 +778,21 @@ def update_reminder(
     reminder = db.get(models.Reminder, reminder_id)
     if reminder is None or reminder.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="reminder not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in reliable.checked_patch(payload, reminder).items():
         setattr(reminder, key, value)
     db.commit()
     db.refresh(reminder)
     return reminder
+
+
+@router.put("/reliable/reminders/{reminder_id}", response_model=schemas.ReliableReminderOut)
+def reliable_update_reminder(
+    reminder_id: int,
+    payload: schemas.ReliableReminderUpdate,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(auth.get_current_user),
+):
+    return update_reminder(reminder_id, payload, db, current_user)
 
 
 @router.delete("/reminders/{reminder_id}", status_code=204)
@@ -731,6 +800,7 @@ def delete_reminder(reminder_id: int, db: Session = Depends(get_db), current_use
     reminder = db.get(models.Reminder, reminder_id)
     if reminder is None or reminder.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="reminder not found")
+    reliable.retire(db, current_user.id, ("reminder",), reminder_id)
     db.delete(reminder)
     db.commit()
 

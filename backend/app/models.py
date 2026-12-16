@@ -6,7 +6,10 @@
   旧数据 user_id 为空，首个注册用户时会归到其名下（见 main.register）。
 """
 
+from uuid import uuid4
+
 from sqlalchemy import (
+    Index,
     BigInteger,
     Boolean,
     ForeignKey,
@@ -130,6 +133,9 @@ class Task(Base):
     """
 
     __tablename__ = "tasks"
+    version: Mapped[str] = mapped_column(String(32), server_default="0")
+    __mapper_args__ = {"version_id_col": version, "version_id_generator": lambda _: uuid4().hex}
+
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
@@ -150,6 +156,9 @@ class Reminder(Base):
     """
 
     __tablename__ = "reminders"
+    version: Mapped[str] = mapped_column(String(32), server_default="0")
+    __mapper_args__ = {"version_id_col": version, "version_id_generator": lambda _: uuid4().hex}
+
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
@@ -178,3 +187,14 @@ class SummaryPreference(Base):
 
     user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     categories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+
+
+class WriteReceipt(Base):
+    __tablename__ = "write_receipts"
+    __table_args__ = (Index("ix_receipt_target", "user_id", "kind", "target"),)
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    target: Mapped[int | None] = mapped_column(Integer, nullable=True)

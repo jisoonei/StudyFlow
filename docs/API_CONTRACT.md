@@ -209,6 +209,19 @@
 
 响应：`{ "streak": int, "totalToday": int(分钟), "totalWeek": int(分钟) }`
 
+### PERF-B1 首页摘要（增量候选）
+
+GET /api/v1/dashboard/summary，Bearer 鉴权，仅本人，兼容 /api/dashboard/summary。
+asOf 为服务端毫秒快照。UTC+8 自然日按 [零点, 次日零点)，仅统计
+0 ≤ timestamp ≤ asOf、未删除且 duration > 0 的已入库事件。未结束计时不写入。
+todayMinutes、weekMinutes（本周一至今）、rolling7Minutes（含今天的七个日历日）、
+totalMinutes 均为分钟。streak 从今天向前计连续天数，今天为空返回 0。
+trend 为从早到晚七个整数分钟，空日补零。doneToday 只计今日截至快照完成的
+done 任务，pending 计截至快照已创建的 todo，两者均不参与分钟累加。
+profile 和 goal 沿用原读接口形状，缺失为 null。无记录时各计数为 0。
+原 /stats.totalWeek 仍为滚动窗口。网页曾允许负时间戳，此处沿用小程序的非负限制。
+此摘要不含明细、科目分布和热力图，客户端完整迁移需另接分析和分页接口。
+
 ---
 
 ## 8. 科目（旧接口，过渡期保留）

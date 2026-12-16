@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import auth, models, schemas, wechat
+from . import auth, dashboard, models, schemas, wechat
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
@@ -590,6 +590,18 @@ def set_profile(payload: schemas.ProfileSet, db: Session = Depends(get_db), curr
 
 
 # ---- 统计 ----
+@router.get("/dashboard/summary", response_model=schemas.DashboardSummary)
+def dashboard_summary(request: Request, db: Session = Depends(get_db)):
+    # Keep checkout, authenticated read and release in one worker invocation.
+    # No ORM object escapes into response serialization.
+    try:
+        user = auth.get_current_user(request, db)
+        return dashboard.summary(db, user.id, _now_ms())
+    finally:
+        db.close()
+
+
+
 def _day_key(timestamp_ms: int) -> str:
     return datetime.fromtimestamp(timestamp_ms / 1000).strftime("%Y-%m-%d")
 

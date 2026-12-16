@@ -254,3 +254,19 @@ class BindIn(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
     code: str | None = None
+
+
+class DashboardSummary(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    as_of: int
+    today_minutes: int
+    week_minutes: int
+    rolling7_minutes: int
+    total_minutes: int
+    streak: int
+    trend: list[int]
+    done_today: int
+    pending: int
+    profile: ProfileOut | None
+    goal: GoalOut | None

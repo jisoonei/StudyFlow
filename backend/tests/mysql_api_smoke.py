@@ -79,6 +79,26 @@ def main():
     status, stats = call("GET", "/stats", token_a)
     expect("stats match sessions", status == 200 and stats.get("totalToday") == expected_today, f"{stats} expected={expected_today}")
 
+    status, summary = call("GET", "/dashboard/summary", token_a)
+    expect("summary counts actual time once",
+           status == 200 and summary["totalMinutes"] == 25, str(summary))
+    at = sessions[0]["timestamp"]
+    status, analysis = call("GET", f"/dashboard/analytics?startMs={at}&endMs={at+1}", token_a)
+    expect("analysis includes exact millisecond",
+           status == 200 and analysis["totalMinutes"] == 25
+           and sum(p["minutes"] for p in analysis["periods"]) == 25
+           and analysis["subjects"] == [{"key": "task-unclassified", "minutes": 25, "count": 1}],
+           str(analysis))
+    status, page = call("GET", "/sessions/page?limit=1", token_a)
+    expect("event page matches legacy",
+           status == 200 and page["items"] == sessions and page["nextCursor"] is None, str(page))
+    status, page = call("GET", "/tasks/page?limit=1", token_a)
+    expect("task page matches legacy", status == 200 and page["items"] == tasks, str(page))
+    status, linked = call("GET", f"/tasks/lookup?ids={task_id}&ids={task_id}", token_a)
+    expect("lookup deduplicates IDs", status == 200 and linked == tasks, str(linked))
+    status, hidden = call("GET", f"/tasks/lookup?ids={task_id}", token_b)
+    expect("foreign task hidden", status == 200 and hidden == [], str(hidden))
+
     status, sessions_b = call("GET", "/sessions", token_b)
     expect("account isolation list", sessions_b == [], str(sessions_b))
     status, _ = call("PUT", f"/sessions/{session_id}/duration", token_b, {"duration": 99})
@@ -88,6 +108,12 @@ def main():
     expect("delete session", status == 204, str(status))
     status, sessions = call("GET", "/sessions", token_a)
     expect("deleted session hidden", all(s["id"] != session_id for s in sessions), str(sessions))
+
+    status, page = call("GET", "/sessions/page", token_a)
+    expect("page excludes deleted event", status == 200 and not page["items"], str(page))
+    status, summary = call("GET", "/dashboard/summary", token_a)
+    expect("summary excludes deleted event",
+           status == 200 and summary["totalMinutes"] == 0, str(summary))
 
     print("MYSQL_API_SMOKE_OK")
 

@@ -222,6 +222,31 @@ profile 和 goal 沿用原读接口形状，缺失为 null。无记录时各计�
 原 /stats.totalWeek 仍为滚动窗口。网页曾允许负时间戳，此处沿用小程序的非负限制。
 此摘要不含明细、科目分布和热力图，客户端完整迁移需另接分析和分页接口。
 
+### PERF-B1 分析与按需读取（候选）
+
+以下 GET 均位于 /api/v1，兼容 /api，仅本人 Bearer。时间为毫秒，区间左闭右开。
+无权访问的 ID 与不存在的 ID 同样处理。输入不合规返回 422。
+
+- /dashboard/analytics?startMs=...&endMs=... 必填区间，最多 366 天，超过当前时间的
+  事件不计。响应 asOf、startMs、endMs、totalMinutes、count、days、subjects、periods。
+  days 只返回有记录的北京时间自然日，dayStart 为该日零点毫秒，首尾日只算区间内。
+  subjects.key 为 subject:ID、missing-subject、task-unclassified 或 free，
+  按网页规则区分已删除、未归科和自由专注。periods.startHour 为北京时间 0、6、12、18。
+  各组含 minutes 与 count。客户端按需补空日，不从明细页推算合计。
+- /sessions/page 支持可选 startMs、endMs、subjectId、taskId。只含有效事件，按 timestamp、id 降序。
+- /tasks/page 支持可选 status（todo 或 done）、collectionId（0 表示未分组），按 createdAt、id 降序。
+- 两种分页均用 limit（1–100，默认 30），可传 cursor。返回 items（沿用原字段）、
+  asOf、nextCursor（末页 null）。游标绑定账号、接口、筛选、首屏截止时间和最大 ID。
+  继续翻页可改页长。篡改或上下文不符返回 400。客户端切账号、改筛选或变更数据后
+  清空游标。翻页不锁库，期间删除、编辑与状态变化实时生效，不提供跨请求事务快照。
+- /tasks/lookup?ids=3&ids=5 最多 100 个正整数，返回 TaskOut 数组，按首次出现顺序去重，
+  跳过不存在或不属于本人的任务。同名任务按 ID 区分。
+
+旧版 GET /sessions 和 /tasks 仍返回全量、原排序和原参数（含 collection_id）。
+每个事件循环分别允许一项全量事件读取和一项全量任务读取同时执行，
+在取连接前排队，归还连接后按原响应模型验证及编码。没有给新分页、摘要、
+目标、资料或写入接口加这个队列。旧客户端仍应迁移到按需读取。
+
 ---
 
 ## 8. 科目（旧接口，过渡期保留）

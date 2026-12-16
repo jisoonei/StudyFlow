@@ -270,3 +270,43 @@ class DashboardSummary(BaseModel):
     pending: int
     profile: ProfileOut | None
     goal: GoalOut | None
+
+
+class SessionPage(BaseModel):
+    items: list[SessionOut]
+    asOf: int
+    nextCursor: str | None
+
+
+class TaskPage(BaseModel):
+    items: list[TaskOut]
+    asOf: int
+    nextCursor: str | None
+
+
+class MinutesCount(BaseModel):
+    minutes: int
+    count: int
+
+
+class DayGroup(MinutesCount):
+    dayStart: int
+
+
+class SubjectGroup(MinutesCount):
+    key: str
+
+
+class PeriodGroup(MinutesCount):
+    startHour: int
+
+
+class DashboardAnalytics(BaseModel):
+    asOf: int
+    startMs: int
+    endMs: int
+    totalMinutes: int
+    count: int
+    days: list[DayGroup]
+    subjects: list[SubjectGroup]
+    periods: list[PeriodGroup]

@@ -175,3 +175,29 @@ const distinctTasks = buildDashboardAnalytics([], [
 ], [], now);
 assert.equal(distinctTasks.achievementStats.completedTasks, 1);
 console.log("PASS: 18 achievement rules, valid event source, exact thresholds, correction, highlights, feedback deduplication and distinct completed tasks.");
+
+// A projected dashboard must match the full-event version, including old streaks.
+const archived = [130,131,132,133].map(n => ({
+  id:n, timestamp:now-n*86400000, duration:5,
+}));
+const catalog = [{id:1,name:"数学",color:"#A78BDC"}];
+const full = buildDashboardAnalytics([...rows,...archived],tasks,catalog,now);
+const start = Date.parse("2026-12-06T16:00:00Z");
+const projected = buildDashboardAnalytics([],tasks,catalog,now,{
+  asOf:now, studyDays:7, longestStreak:4, totalMinutes:210, streak:2,
+  firstDayStart:start-133*86400000,
+  days:[
+    {dayStart:start-36*86400000, minutes:25},
+    {dayStart:start-86400000, minutes:45},
+    {dayStart:start, minutes:120},
+  ],
+  week:[
+    {startHour:0,subjectId:1,linked:false,minutes:30,count:1},
+    {startHour:6,subjectId:null,linked:true,minutes:60,count:1},
+    {startHour:6,subjectId:-1,linked:false,minutes:20,count:1},
+    {startHour:6,subjectId:null,linked:false,minutes:10,count:1},
+  ],
+});
+assert.deepEqual({...full,calendar:null},{...projected,calendar:null});
+for(const m of full.months) assert.deepEqual(full.calendar(m),projected.calendar(m));
+console.log("PASS Web summary parity including all three calendars");

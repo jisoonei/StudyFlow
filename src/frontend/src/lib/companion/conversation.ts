@@ -179,7 +179,7 @@ export function interpret(
 	now: number,
 	prior?: Study,
 ): Decision | undefined {
-	const q = cleaned(raw).replace(/分别/g, "各");
+	const q = cleaned(raw).replace(/分别/g, "各").replace(/钟头/g, "小时");
 	const s = validStudy(prior, owner, now);
 	if (!owner || !q) return;
 	if (/^(?:算了|取消|放弃|不用了|暂停|结束|不学了|先不学)$/.test(q)) return;
@@ -199,7 +199,7 @@ export function interpret(
 		/(?:第[一二三四五六七八九十\d]+题|这道题|这题|这篇|选项|答案|选[A-D])/i.test(
 			q,
 		) &&
-		/为什么|为啥|怎么解|怎么做|哪里错|怎么看|解释|凭什么|讲讲|选哪个|选什么/.test(
+		/为什么|为啥|怎么解|怎么做|哪里错|怎么看|解释|凭什么|依据|理由|讲讲|选哪个|选什么/.test(
 			q,
 		)
 	)
@@ -223,7 +223,7 @@ export function interpret(
 		return;
 	if (
 		/提醒|闹钟/.test(q) &&
-		/下(?:一|次|个|条|回)|几时|何时|几点|什么时候|多久|有没有|有没|哪天|啥时|还有什么|有哪些|啥时候/.test(
+		/下(?:一|次|个|条|回)|几时|何时|几点|什么时候|多久|有没有|有没|哪天|啥时|还有什么|有哪些|啥时候|最先.*响|哪[个条].*响/.test(
 			q,
 		) &&
 		!/提醒我(?:去|要|学|背|做|看)|\d点|[一二三四五六七八九十]点|叫我|加个|定个|设个/.test(
@@ -280,7 +280,7 @@ export function interpret(
 			"最近七天学了多久",
 		]);
 	if (
-		/任务|待办|作业|先做什么|做点啥|干点啥|能干嘛|安排一下|干什么|做什么好|来得及|做点什么|能学点啥|学点什么|能做什么|能做啥|够做啥|先做啥|干点什么|学点啥|做啥|怎么利用|够干啥|能干点什么/.test(
+		/任务|待办|作业|先(?:干|做)(?:点)?(?:啥|什么)|做点啥|干点啥|能干嘛|安排一下|干什么|做什么好|来得及|做点什么|能学点啥|学点什么|能做什么|能做啥|够做啥|先做啥|干点什么|学点啥|做啥|怎么利用|够干啥|能干点什么/.test(
 			q,
 		) &&
 		!/优先|跳过|排除|不想|不要|别|启动|开始|新建|加个|完成了|定个|设个|帮我建|提醒|改成|两项|[二三四五\d]项/.test(
@@ -345,12 +345,20 @@ export function interpret(
 	if (topicsIn.length > 1 && new Set(topicsIn.map((x) => x.title)).size > 1) {
 		if (/还是|或者|各自选/.test(source)) return;
 		const each = /各|每(?:个|门|科|项)/.test(source) && spans.length === 1;
-		const choices = topicsIn.map((x) => ({
+		// A trailing list can be paired only when every subject and duration has one position.
+		const paired =
+			/各/.test(source) &&
+			spans.length === topicsIn.length &&
+			new Set(topicsIn.map((x) => x.title)).size === topicsIn.length &&
+			!topicsIn.slice(0, -1).some((x) => x.minutes !== undefined) &&
+			source.indexOf("各") < source.search(lengthPattern) &&
+			!/总共|一共|总计|合计|还是|或|到|至|[~～]/.test(source);
+		const choices = topicsIn.map((x, i) => ({
 			title: x.title!,
-			minutes: each ? minutes : x.minutes,
+			minutes: each ? minutes : paired ? duration(spans[i]) : x.minutes,
 		}));
 		if (
-			(!each && spans.length === 1) ||
+			(!each && spans.length !== topicsIn.length) ||
 			choices.some((x) => !x.minutes || x.minutes > 180)
 		)
 			return answer(
@@ -455,7 +463,7 @@ export function interpret(
 		if (
 			s &&
 			minutes &&
-			/缩短|压到|太长|只剩|就剩|只能|改|换|只有|行吗|可以吗|够吗|最多/.test(
+			/缩短|压到|太长|只剩|就剩|只能|^(?:只|就)(?:学|练|背|读)|改|换|只有|行吗|可以吗|够吗|最多/.test(
 				source,
 			)
 		) {
@@ -517,6 +525,7 @@ export function interpret(
 		!correction &&
 		plain?.state &&
 		!change.test(source) &&
+		!/留给我|帮我规划|帮我安排|给我安排/.test(plain.state.title) &&
 		!/(来点|搞|整点|弄|啃|补一|巩固|加强|提升|抽空|来一轮|想把|打算把|冲刺|学点|有没有|复习下|想练练|来练)/.test(
 			source,
 		)

@@ -45,3 +45,21 @@ assert.equal(ask("换一种方法",{...e.state,turns:6}),undefined)
 assert.match(suggest("老是记不住怎么办",suggest("背单词").state).text,/例句/)
 assert.match(suggest("看得懂但不会做",suggest("学高数").state).text,/条件/)
 console.log('PASS paraphrases, grouped periods, budget, no-action guards, multi-goal, follow-ups and expiry')
+
+// Reject uncertain assignments instead of silently dropping a duration.
+const paired=suggest("英语和高数分别安排十分钟和二十分钟")
+assert.match(paired.text,/英语 10.*高数 20.*30/)
+const second=suggest("第二个",paired.state)
+const shortened=suggest("只学一刻钟",second.state)
+assert.equal(shortened.state.minutes,15)
+assert.match(shortened.state.title,/高数/)
+for(const q of ["数学和英语分别十分钟到二十分钟","英语10分钟和数学20分钟再加5分钟","英语和数学分别十分钟或二十分钟或者三十分钟"]){
+ assert.ok(!ask(q)?.answer?.state?.choices,q)
+}
+assert.equal(ask("待会儿最先响的是哪个提醒").kind,"agenda")
+assert.equal(ask("明天八点提醒我看看哪个作业没交"),undefined)
+assert.equal(ask("上课前还有半个钟头先干点啥").minutes,30)
+assert.match(ask("第三题选A的依据是什么").answer.text,/题干/)
+assert.equal(suggest("高数我打算学半个钟头，怎么分配").state.minutes,30)
+for (const q of ["英语听力留给我二十分钟，怎么练","想花一刻钟背单词，帮我规划下"])
+ assert.doesNotMatch(suggest(q).state.title,/留给我|帮我/)

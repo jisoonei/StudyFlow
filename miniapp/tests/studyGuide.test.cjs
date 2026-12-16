@@ -1,0 +1,20 @@
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const load = require('./load-typescript.cjs')
+const rules=load('../src/lib/studyGuide.ts')
+const {proposedTask}=load('../src/lib/guideTransfer.ts',{'./studyGuide':rules})
+test('a study goal supports adjustments and account isolation',()=>{
+ const ask=(q,s)=>rules.guide(q,'a',500,s)
+ for(const q of ['学英语','我要学英语','我要学英语30分钟'])assert.ok(ask(q).state)
+ const s=ask('练听力',ask('我要学英语30分钟').state).state
+ assert.equal(ask('改成15分钟',s).state.minutes,15)
+ assert.equal(ask('取消',s).state,undefined)
+ assert.equal(rules.validStudy(s,'b',500),undefined)
+ assert.equal(rules.validStudy(s,'a',900500),undefined)
+})
+test('explicit task drafts only',()=>{
+ for(const q of ['添加学英语待办 30分钟','帮我新建一个任务学英语30分钟'])
+  assert.deepEqual(proposedTask(q,'a',500),{title:'学英语',minutes:30,owner:'a',at:500,turns:0})
+ for(const q of ['不要添加学英语待办30分钟','设置任务10分钟','我要学英语','创建待办数学20分钟然后提醒10分钟','创建待办英语900分钟'])
+  assert.equal(proposedTask(q,'a',500),undefined)
+})

@@ -1,3 +1,4 @@
+import {takeStudy} from '../../lib/guideTransfer'
 import { useEffect, useRef, useState } from 'react'
 import { Input, Text, View } from '@tarojs/components'
 import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
@@ -72,6 +73,7 @@ export default function FocusPage() {
 }
 
 function AccountFocus({ username }: { username: string }) {
+  const {token:guideToken}=useAuth()
   const owner = username
   const ownerRef = useRef(owner)
   ownerRef.current = owner
@@ -105,6 +107,17 @@ function AccountFocus({ username }: { username: string }) {
 
   useDidShow(() => {
     setVisible(true)
+    const study=takeStudy('focus',owner,guideToken)
+    if(study?.minutes){
+      if(focusBusy(owner)||readTask()||askRecord||description.trim()){
+        Taro.showToast({title:'保留原专注设置，未替换',icon:'none'})
+      }else{
+        setDescription(study.title)
+        setTargetMin(study.minutes)
+        setCustomMinutes(String(study.minutes))
+        setCustomOpen(false)
+      }
+    }
     refresh()
     checkAutoFinish()
   })

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| PERF-B1 | GPT Work 进行中 L3 | feature/backend@10f34f1 → perf/b1-summary | 依赖 PERF-B0，双端对账、后端摘要、连接测量、契约与隔离测试 | 不改客户端或生产 |
+| PERF-B1 | GPT Work 首页摘要隔离验证通过，剩余范围待做 | feature/backend@10f34f1 → [草稿 #76](https://github.com/jisoonei/StudyFlow/pull/76)@dd7dfaa | 后端及契约，CI 4/4，旧客户端仍走全量 | 未合并部署，待分析、分页、混合流量与现场验证 |
 | UX-DEC15 | GPT Work 草案待验收 | Web #74@1da5ac0、小程序 K #75@75a8a00 | WXSS、启动水獭、双端建议与连续追问，扩展表达仍有缺口 | 未合并、未上线 |
 | PERF-B0 | GPT Work 隔离基线已测，现场待补 | Web 926f057、#69、后端 10f34f1 | 20 人突发 27/80 失败，B1 优先减小首页查询和连接占用 | 生产仅 GET，不扩容 |
 | WEB-REL-03 | GPT Work 已正式发布并复核 | main@6360580 → [926f057](https://github.com/jisoonei/StudyFlow/commit/926f0574771a80845244daa644f67be87c7fdbe7) | #73 → #72 → main | 正式域名 7/7 匹配，API 健康 |
@@ -138,6 +138,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · PERF-B1 首页摘要
+
+- 由 2db219d 登记恢复。临时工作区清理后从 10f34f1 重建，#76 perf/b1-summary@dd7dfaa 六文件回读相符。[隔离报告](https://github.com/jisoonei/StudyFlow/blob/dd7dfaa0b1778868bfa6cd8fccf598ec960f6be3/docs/PERF_B1.md) 分开记录前轮及恢复后测试。今日、本周、七天、连续、任务、目标和资料按账号读取，查询与归还同一线程。不改 /stats、连接池、客户端和迁移。
+- 61 项通过，[CI](https://github.com/jisoonei/StudyFlow/actions/runs/49711182811) 四项成功。MySQL 跨年及账号隔离、事务回滚通过。55 人合成库，20 人每 10 秒一批，更新隔离库统计信息前后各 120 请求，均无错误，P95 2057.7 → 333.6 ms，全表扫描转为已有索引。生产未知。恢复后原始读数已存 StudyFlow-B1-20261216.zip。
+- 旧四路仍有超时风险。下一步分析、双键游标分页、任务查找、混合负载与长测，双端切换另验。ECS 现场和余额未核，不自动部署。回退保留 10f34f1，#69/#74/#75 未动。
 
 ### 2026-12-15 · GPT Work · B0 及双端体验反馈
 

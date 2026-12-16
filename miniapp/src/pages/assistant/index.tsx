@@ -1,3 +1,4 @@
+import {interpret, report} from '../../lib/conversation'
 import {guide, validStudy, readRequest, Study, Guide} from '../../lib/studyGuide'
 import {sendStudy, proposedTask} from '../../lib/guideTransfer'
 import { useEffect, useRef, useState } from 'react'
@@ -52,9 +53,17 @@ function Chat(){
     try {
       const prior=validStudy(studying.current,username,Date.now())
       studying.current=undefined
-      const advice=guide(q,username,Date.now(),prior)
+      const at=Date.now()
+      const intent=interpret(q,username,at,prior)
+      if(intent?.kind==='budget')q='我有'+intent.minutes+'分钟帮我安排一项'
+      if(intent?.kind==='agenda')q='下次提醒'
+      const advice=intent?.kind==='answer'?intent.answer:guide(q,username,at,prior)
       const proposed=proposedTask(q,username,Date.now())
-      if(proposed){
+      if(intent?.kind==='time'){
+        const records=await api.getSessions()
+        if(id!==version.current)return
+        reply={text:report(records,intent.windows,at),link:'history'}
+      }else if(proposed){
         studying.current=proposed
         reply={text:`「${proposed.title}」${proposed.minutes} 分钟。点“设为待办”可预填，保存后才会添加。`,guide:{text:"",state:proposed}}
       }else if(advice) {

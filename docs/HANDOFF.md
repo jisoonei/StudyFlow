@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | MINI-UX-L | K 版用户已走查模拟器页面，L 待开发 | 游客 ID 的 K 体验包，#75@edb0c91 另验 | 科目用途与专注统计联动、首页提醒和倒数日 | 待真机实操，B2 继续 |
 | PERF-B2 | GPT Work L3 隔离验收完成 | [后端 #78](https://github.com/jisoonei/StudyFlow/pull/78)@e8c3b42 ← #76；[Web #79](https://github.com/jisoonei/StudyFlow/pull/79)@034c295 ← #77 | 普通任务与服务端提醒重试去重、版本冲突、完成重试 | 双草稿未发布，待迁移整合与现场验收 |
-| B2-L | GPT Work 进行中 | #78@e8c3b42 + #48@ec95d8f → feature/b2-integration，#75@edb0c91 → feat/mini-l | 迁移联合验证、科目归属和 L 版体验 | 不部署 |
+| B2-L | GPT Work 隔离联调完成 | #80@edfcef3 + #81@475d0c9 | 后端 CI 4/4，L 游客包已存 | 待微信工具和真机，未部署 |
 | B1-WEB | GPT Work 双端隔离联调通过 | [Web #77](https://github.com/jisoonei/StudyFlow/pull/77)@2bfc53a 与 [后端 #76](https://github.com/jisoonei/StudyFlow/pull/76)@104acb4 | 首页摘要开关默认关，旧端回退已验 | 待 ECS 实测、B2，未合并发布 |
 | PLAN-16 | GPT Work 近期计划已更新 | #74、#75 沿用 CHAT-16，#76 沿用 PERF-B1 | 当前只做 Web 对话验收，随后后端收尾 | 真实 AI、微信发布另候条件 |
 | QA-16 | GPT Work Web 定向复测完成，独立盲测待验 | #74@f7380a4，替代 CHAT-16 的 Web 版本 | [24 条首测与追加记录](https://github.com/jisoonei/StudyFlow/blob/f7380a4/docs/QA-16.md) | #75 未同步，未合并发布 |
@@ -145,6 +145,14 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · B2-L 隔离联调
+
+- 后端 #80@edfcef3 基于 #78@e8c3b42，吸收 #48@ec95d8f 变更，避免重复合入。两条回执迁移合流后添加可空任务科目。原列表默认兼容，L 用 includeSubject=true。SQLite 三个旧版本升级保留任务、提醒及对应回执，pytest 78 通过。隔离 MySQL 8.0.46 升降升及结构校验、三轮 HTTP 回环通过。GitHub Actions 49833393485 四项全过，已核对 MySQL 八并发重放及三表逻辑恢复成功标记。
+- 小程序 #81@475d0c9 基于 #75@edb0c91，保留 K。集合组织待办，科目统计实际时长。新建待办或自由专注时可选、新建科目，支持周占比、改名改色、删除保时长。首页显示下一条提醒、倒数日及数量，可置顶倒数日。
+- 类型检查、Node 27 项、双端构建、直连及模拟云传输通过。H5 320/390 验证任务 18 分钟加自由专注 6 分钟，暂停刷新恢复，累计 24 分钟。#81 未见独立 Actions 记录。
+- StudyFlow-Mobile-L.zip 存于 Library libfile_c079a188e07881919caba4b5fc1830af，解压独立目录导入 StudyFlow-Preview。游客离线，无云同步、微信推送或模型。K 仅模拟器走查，L 待微信开发者工具编译与真机验收。
+- 两份均草稿，未合并、未部署。回退客户端用 #75，后端基线 #78。正式变更前需完整备份和恢复演练，禁止在有数据的库照搬测试降级。先迁移和升级服务端，再启用依赖客户端，试点开关保持关闭。
 
 ### 2026-12-16 · GPT Work · B2-L 认领
 

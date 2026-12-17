@@ -10,8 +10,9 @@
 |---|---|---|---|---|
 | MINI-UX-L | K 版用户已走查模拟器页面，L 待开发 | 游客 ID 的 K 体验包，#75@edb0c91 另验 | 科目用途与专注统计联动、首页提醒和倒数日 | 待真机实操，B2 继续 |
 | PERF-B2 | GPT Work L3 隔离验收完成 | [后端 #78](https://github.com/jisoonei/StudyFlow/pull/78)@e8c3b42 ← #76；[Web #79](https://github.com/jisoonei/StudyFlow/pull/79)@034c295 ← #77 | 普通任务与服务端提醒重试去重、版本冲突、完成重试 | 双草稿未发布，待迁移整合与现场验收 |
-| VAL-16 | GPT Work 隔离验证完成 | c9eae6b | 三路升级、逻辑恢复通过，旧接口复现重复及覆盖 | 待修复，未发布 |
-| B2-L | GPT Work 分支整合完成 | feature/integration-16@c9eae6b | #80 + #81 + #79 + #74 | 未合入正式分支、未部署 |
+| SYNC-17 | GPT Work 两项修复隔离验证通过 | #82@0885255 ← c9eae6b | 小程序待办去重和版本冲突 | 待合入与真机验收 |
+| VAL-16 | GPT Work 隔离验证完成 | c9eae6b | 三路升级、逻辑恢复通过，旧接口复现重复及覆盖 | 小程序修复见 #82，未发布 |
+| INT-16 | GPT Work 分支整合完成 | feature/integration-16@c9eae6b | #80 + #81 + #79 + #74 | 未合入正式分支、未部署 |
 | B2-L | GPT Work 隔离联调完成 | #80@edfcef3 + #81@475d0c9 | 后端 CI 4/4，L 游客包已存 | 待微信工具和真机，未部署 |
 | B1-WEB | GPT Work 双端隔离联调通过 | [Web #77](https://github.com/jisoonei/StudyFlow/pull/77)@2bfc53a 与 [后端 #76](https://github.com/jisoonei/StudyFlow/pull/76)@104acb4 | 首页摘要开关默认关，旧端回退已验 | 待 ECS 实测、B2，未合并发布 |
 | PLAN-16 | GPT Work 近期计划已更新 | #74、#75 沿用 CHAT-16，#76 沿用 PERF-B1 | 当前只做 Web 对话验收，随后后端收尾 | 真实 AI、微信发布另候条件 |
@@ -147,6 +148,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-16 · GPT Work · SYNC-17 修复验证
+
+- [草稿 #82](https://github.com/jisoonei/StudyFlow/pull/82) fix/task-sync-17@0885255，基线及恢复点 feature/integration-16@c9eae6b。仅小程序任务列表、新增和编辑接入已有可靠接口。防连点，同一打开草稿重试复用 UUID，提交编辑时校验原版本，409 保留草稿并刷新列表。
+- SQLite 直连与模拟云、MySQL 8 直连验证响应丢失重试仅一条、网页抢先更新后旧提交 409、读取新版本再编辑成功。表单模拟事件验证双击、重试和冲突保留输入。Node 27 项、类型检查、Taro 微信构建通过。未验真机。
+- 新开草稿属于独立提交。需先部署整合后端，旧客户端和 Web 关闭可靠写时仍可无版本写入。未改正式开关、未合入或部署。修正状态表中 INT-16 误标为 B2-L 的重复编号。
 
 ### 2026-12-16 · GPT Work · SYNC-17 认领
 

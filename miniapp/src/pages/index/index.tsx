@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { useVisibleData } from '../../lib/useVisibleData'
 import { summarize, studyDay, studyTime } from '../../lib/study'
 import { snapshot } from '../../lib/timerRecovery'
-import { api } from '../../api/client'
+import { api, ApiError } from '../../api/client'
 import deskIcon from '../../assets/tabs/desk.png'
 import chartIcon from '../../assets/tabs/chart.png'
 import mascot from '../../assets/mascot.webp'
@@ -16,15 +16,29 @@ const tab = (page: string) => Taro.switchTab({ url: '/pages/' + page + '/index' 
 const history = () => Taro.navigateTo({ url: '/pages/history/index' })
 
 async function loadHome() {
+  const [summary, pending] = await Promise.all([
+    api.getDashboardSummary().catch(err => {
+      if (err instanceof ApiError && !err.stale && [404, 405].includes(err.status)) return null
+      throw err
+    }),
+    api.listTasks({ status: 'todo' })
+  ])
+  if (summary) {
+    return {
+      stats: { today: summary.todayMinutes, week: summary.weekMinutes, streak: summary.streak },
+      done: summary.doneToday, tasks: pending, profile: summary.profile, goal: summary.goal?.dailyMinutes
+    }
+  }
+  // Offline preview or a server without the projection endpoint.
   const [events, tasks, profile, goal] = await Promise.all([
     api.getSessions(),
-    api.listTasks(),
+    api.listTasks({ status: 'done' }),
     api.getProfile(),
     api.getGoal()
   ])
   const now = Date.now()
   const done = tasks.filter(t=>t.status==='done' && t.completedAt && t.completedAt<=now && studyDay(t.completedAt)===studyDay(now)).length
-  return { stats: summarize(events, now), done, tasks:tasks.filter(t=>t.status==='todo'), profile, goal: goal?.dailyMinutes }
+  return { stats: summarize(events, now), done, tasks: pending, profile, goal: goal?.dailyMinutes }
 }
 
 export default function IndexPage() {

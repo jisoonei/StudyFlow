@@ -63,6 +63,8 @@ p.route(
     "**/*",
     lambda r: r.continue_() if r.request.url.startswith((site, root)) else r.abort(),
 )
+reads = []
+p.on("request", lambda r: reads.append(r.url) if r.method == "GET" else None)
 p.clock.install()
 p.goto(site)
 p.wait_for_timeout(750)
@@ -76,6 +78,8 @@ def check(*items):
 
 
 check("55 分钟", "还差 5 分钟", "词汇")
+assert root+"v1/dashboard/summary" in reads
+assert root+"sessions" not in reads
 click("统计与历史 ›")
 check("英语", "未绑定科目", "复习概率论", "累计 55 分钟")
 p.go_back()
@@ -99,11 +103,16 @@ click("首页")
 check("新昵称", "51 分钟", "已达成")
 request("sessions/" + str(event), method="DELETE")
 click("我的")
-p.route("**/api/sessions", lambda route: route.abort())
+reads.clear()
+p.route("**/api/v1/dashboard/summary", lambda route: route.fulfill(status=500, json={}))
 click("首页")
 check("读取失败")
-p.unroute("**/api/sessions")
+assert root+"sessions" not in reads
+p.unroute("**/api/v1/dashboard/summary")
+p.route("**/api/v1/dashboard/summary", lambda route: route.fulfill(status=404, json={}))
 click("读取失败，点击重试")
+assert reads.count(root+"sessions") == 1
+p.unroute("**/api/v1/dashboard/summary")
 check("40 分钟")
 click("开始专注")
 click("正计时")

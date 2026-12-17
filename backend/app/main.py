@@ -711,7 +711,11 @@ def set_profile(payload: schemas.ProfileSet, db: Session = Depends(get_db), curr
 
 # ---- 统计 ----
 @router.get("/dashboard/summary", response_model=schemas.DashboardSummary)
-def dashboard_summary(request: Request, db: Session = Depends(get_db)):
+async def dashboard_read(request: Request, db: Session = Depends(get_db)):
+    return await dashboard.run_summary(dashboard_summary, request, db)
+
+
+def dashboard_summary(request: Request, db: Session):
     # Keep checkout, authenticated read and release in one worker invocation.
     # No ORM object escapes into response serialization.
     try:

@@ -177,3 +177,13 @@ export interface Api {
   register(username: string, password: string): Promise<AuthResult>;
   me(): Promise<{ username: string }>;
 }
+
+// Homepage fields consumed by the miniapp (GET /api/v1/dashboard/summary).
+export interface HomeSummary {
+  todayMinutes: number;
+  weekMinutes: number;
+  streak: number;
+  doneToday: number;
+  profile: UserProfile | null;
+  goal: Goal | null;
+}

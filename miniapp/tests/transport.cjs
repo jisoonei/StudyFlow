@@ -103,6 +103,9 @@ async function run() {
   loseReply = true
   await assert.rejects(save(), /lost response/)
   const retry = await save()
+  const summary = await api.getDashboardSummary()
+  assert.equal(summary.todayMinutes, 5)
+  assert.equal(summary.doneToday, 1)
   const events = await api.getSessions()
   assert.equal(events.length, 2)
   assert(events.some(e => e.id === retry && e.duration === 3))
@@ -111,6 +114,7 @@ async function run() {
   assert.equal(b.isNew, true)
   assert.notEqual(b.username, a.username)
   await setSession(b.token, b.username)
+  assert.equal((await api.getDashboardSummary()).todayMinutes, 0)
   assert.deepEqual(await api.listTasks(), [])
   assert.deepEqual(await api.getSessions(), [])
   await assert.rejects(api.deleteTask(created), { status: 404 })

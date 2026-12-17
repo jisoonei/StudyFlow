@@ -10,7 +10,7 @@ from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
 from . import auth, schemas
-from .dashboard import DAY, OFFSET
+from .dashboard import DAY, OFFSET, daily_minutes, run_summary
 from .database import get_db
 from .models import StudySession as Event, Subject, Task
 
@@ -173,9 +173,12 @@ def analytics(
 
 
 @router.get("/dashboard/summary/web")
-def web_summary(request: Request, db: Session = Depends(get_db)) -> schemas.WebSummary:
+async def web_summary(request: Request, db: Session = Depends(get_db)) -> schemas.WebSummary:
+    return await run_summary(_web_summary, request, db)
+
+
+def _web_summary(request: Request, db: Session) -> schemas.WebSummary:
     """Keep the historical scan grouped by day. Only the current week needs detail."""
-    from .dashboard import daily_query
 
     with db:
         uid = auth.get_current_user(request, db).id
@@ -183,7 +186,7 @@ def web_summary(request: Request, db: Session = Depends(get_db)) -> schemas.WebS
         today = (now + OFFSET) // DAY
         start = (today - (today + 3) % 7) * DAY - OFFSET
         dialect = db.get_bind().dialect.name
-        daily = {d: int(m) for d, m in db.execute(daily_query(uid, now, dialect))}
+        daily = daily_minutes(db, uid, now)
         longest = run = 0
         previous = None
         days = []

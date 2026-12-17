@@ -64,6 +64,7 @@ function pending(s: State, id: number) {
   return task
 }
 export const api = {
+  getDashboardSummary: async (): Promise<import("./types").HomeSummary | null> => null,
   getProfile: async () => access(s => s.profile),
   getGoal: async () => access(s => s.goal),
   updateProfile: async (data: UserProfile, _token: string) => access(s => s.profile = data, true),

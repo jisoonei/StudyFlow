@@ -12,7 +12,7 @@ TESTS = Path(__file__).resolve().parent
 BACKEND = TESTS.parents[1] / "backend"
 ROUTES = {
     "POST": r"auth/(?:login|bind|wechat/login)|reliable/tasks|tasks/[1-9][0-9]*/complete|sessions",
-    "GET": r"auth/me|reliable/tasks\?includeSubject=true(?:&status=(?:todo|done))?|sessions",
+    "GET": r"auth/me|dashboard/summary|reliable/tasks\?includeSubject=true(?:&status=(?:todo|done))?|sessions",
     "PUT": r"reliable/tasks/[1-9][0-9]*",
     "DELETE": r"tasks/[1-9][0-9]*",
 }
@@ -24,7 +24,7 @@ def dispatch(api, msg, container=False):
     prefix = "https://fixture.invalid/api/" + ("v1/" if container else "")
     url = msg["url"]
     path = url[len(prefix):]
-    if not container and path.startswith("v1/reliable/"):
+    if not container and (path.startswith("v1/reliable/") or path == "v1/dashboard/summary"):
         path = path[3:]
     if not url.startswith(prefix) or not re.fullmatch(ROUTES[method], path):
         raise ValueError("outside test contract")

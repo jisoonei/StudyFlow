@@ -138,6 +138,20 @@ def main():
             _, events = call("GET", "/sessions", token_b)
             expect("completion replay", codes == [200]*5 and
                    sum(e["taskId"] == item for e in events) == 1)
+    # Historical data must change in the same transaction as the session.
+    body = {"duration": 17, "occurredAt": 1700000000000, "clientId": str(uuid.uuid4())}
+    code, event_id = call("POST", "/sessions", token_a, body)
+    expect("closed day insert", code == 201)
+    expect("closed day replay", call("POST", "/sessions", token_a, body) == (201, event_id))
+    for expected in (17, 21, 0):
+        if expected == 21:
+            expect("closed day edit", call("PUT", f"/sessions/{event_id}/duration", token_a,
+                                          {"duration": 21})[0] == 200)
+        if expected == 0:
+            expect("closed day delete", call("DELETE", f"/sessions/{event_id}", token_a)[0] == 204)
+        for suffix in ("", "/web"):
+            status, result = call("GET", "/dashboard/summary" + suffix, token_a)
+            expect(f"historical total {expected} {suffix}", status == 200 and result["totalMinutes"] == expected)
     print("MYSQL_API_SMOKE_OK")
 
 

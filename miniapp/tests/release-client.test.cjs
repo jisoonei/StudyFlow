@@ -30,14 +30,14 @@ test('runtime client uses one init and one v1 prefix, supports 204',async()=>{
   await c.api.listTasks({status:'todo',collectionId:2})
   assert.equal(await c.api.deleteTask(3),undefined)
   assert.equal(c.inits(),1)
-  assert.deepEqual(c.calls.map(x=>x.path),['/api/v1/health','/api/v1/tasks?includeSubject=true&status=todo&collectionId=2','/api/v1/tasks/3'])
+  assert.deepEqual(c.calls.map(x=>x.path),['/api/v1/health','/api/v1/reliable/tasks?includeSubject=true&status=todo&collectionId=2','/api/v1/tasks/3'])
   assert.deepEqual(c.calls[1].header,{'Content-Type':'application/json','X-WX-SERVICE':'qa-service',Authorization:'Bearer fake-token'})
 })
 test('missing SDK, malformed status and timeout never dispatch via HTTP or repeat a write',async()=>{
   await assert.rejects(setup().api.health(),{status:0})
   await assert.rejects(setup(async()=>({statusCode:'200'})).api.health(),{status:0})
   const c=setup(async()=>{throw Error('timeout')})
-  await assert.rejects(c.api.createTask({title:'test',plannedMinutes:5}),/timeout/)
+  await assert.rejects(c.api.createTask({title:'test',plannedMinutes:5,clientRequestId:'550e8400-e29b-41d4-a716-446655440000'},'fake-token'),/timeout/)
   assert.equal(c.calls.length,1)
 })
 test('switching accounts during a request discards a stale 401, current 401 clears session',async()=>{

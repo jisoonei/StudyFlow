@@ -80,7 +80,25 @@ async function run() {
   const id = todo[0].id
   await api.completeTask(id, 120)
   await assert.rejects(api.completeTask(id, 120), { status: 400 })
-  const created = await api.createTask({ title: '小程序任务', plannedMinutes: 10 })
+  const { taskRequestId } = require('./load-typescript.cjs')('../src/lib/taskWrite.ts')
+  const data = { title:'小程序任务', plannedMinutes:10, clientRequestId:taskRequestId() }
+  const create = () => api.createTask(data, linked.token)
+  loseReply = true
+  await assert.rejects(create(), /lost response/)
+  const created = await create()
+  assert.equal(await create(), created)
+  await assert.rejects(api.createTask({...data,title:'变更'}, linked.token), {status:409})
+  const drafts = () => api.listTasks({status:'todo'})
+  const original = await drafts()
+  assert.equal(original.length, 1)
+  const version = original[0].version
+  assert.ok(version)
+  await assert.rejects(api.updateTask(created,{title:'过期草稿',expectedVersion:version},linked.token), {status:409})
+  const [current] = await drafts()
+  assert.equal(current.title, '网页修改')
+  assert.notEqual(current.version,version)
+  await api.updateTask(created,{title:data.title,expectedVersion:current.version},linked.token)
+  await assert.rejects(api.createTask(data, 'expired'),{stale:true})
   const save = () => api.addSession(null, 3, null, 'offline-04b')
   loseReply = true
   await assert.rejects(save(), /lost response/)

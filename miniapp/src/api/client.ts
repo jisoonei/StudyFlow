@@ -167,11 +167,12 @@ export const api = {
     ]
       .filter(Boolean)
       .join('&')
-    return request<Task[]>(`/tasks?includeSubject=true${params ? `&${params}` : ''}`)
+    return request<Task[]>(`/v1/reliable/tasks?includeSubject=true${params ? `&${params}` : ''}`)
   },
-  createTask: (input: TaskInput) => request<number>('/tasks', { method: 'POST', data: input }),
-  updateTask: (id: number, patch: TaskPatch) =>
-    request<Task>(`/tasks/${id}`, { method: 'PUT', data: patch }),
+  createTask: (input: TaskInput & { clientRequestId: string }, expectedToken: string) =>
+    request<number>('/v1/reliable/tasks', { method: 'POST', data: input, expectedToken }),
+  updateTask: (id: number, patch: TaskPatch & { expectedVersion: string }, expectedToken: string) =>
+    request<Task>(`/v1/reliable/tasks/${id}`, { method: 'PUT', data: patch, expectedToken }),
   deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
   completeTask: (id: number, actualSeconds: number) =>
     request<Task>(`/tasks/${id}/complete`, { method: 'POST', data: { actualSeconds } }),

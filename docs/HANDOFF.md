@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | MINI-UX-L | K 版用户已走查模拟器页面，L 待开发 | 游客 ID 的 K 体验包，#75@edb0c91 另验 | 科目用途与专注统计联动、首页提醒和倒数日 | 待真机实操，B2 继续 |
 | PERF-B2 | GPT Work L3 隔离验收完成 | [后端 #78](https://github.com/jisoonei/StudyFlow/pull/78)@e8c3b42 ← #76；[Web #79](https://github.com/jisoonei/StudyFlow/pull/79)@034c295 ← #77 | 普通任务与服务端提醒重试去重、版本冲突、完成重试 | 双草稿未发布，待迁移整合与现场验收 |
-| PERF-17 | GPT Work 进行中 | #82@0885255 → feature/perf-17 | 第一阶段并发优化与只读验收 | 隔离验证，不发布 |
+| PERF-17 | GPT Work 开发和隔离回归通过 | [#83](https://github.com/jisoonei/StudyFlow/pull/83)@62c5d89 含 #82 | 摘要优化、小程序接入、恢复演练、公开入口核对 | 待 ECS 登录后现场只读核验，未部署 |
 | SYNC-17 | GPT Work 两项修复隔离验证通过 | #82@0885255 ← c9eae6b | 小程序待办去重和版本冲突 | 待合入与真机验收 |
 | VAL-16 | GPT Work 隔离验证完成 | c9eae6b | 三路升级、逻辑恢复通过，旧接口复现重复及覆盖 | 小程序修复见 #82，未发布 |
 | INT-16 | GPT Work 分支整合完成 | feature/integration-16@c9eae6b | #80 + #81 + #79 + #74 | 未合入正式分支、未部署 |
@@ -149,6 +149,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-17 · GPT Work · PERF-17 第一阶段候选
+
+- feature/integration-16@c9eae6b → #82@0885255 → [#83@62c5d89](https://github.com/jisoonei/StudyFlow/pull/83)。包含 #82，不重复合入。增量 19 文件均回读，保留旧分支，未合入或部署。未开启生产 Web 开关。
+- [性能记录与回退](https://github.com/jisoonei/StudyFlow/blob/62c5d89/docs/PERF_17.md)。API 与 MySQL 共两逻辑 CPU，发压进程分离。配对测试 2520 次计时请求全部通过。50 并发核心 P95 889 → 290 / 328 ms，Web 摘要 1353 → 292 / 316 ms。只代表隔离摘要。小程序首页摘要 + 待办，H5 320/390 验证正常不拉历史、500 不回退、404 回退、跨账号及计时，微信编译通过，未真机。
+- [CI 4/4](https://github.com/jisoonei/StudyFlow/actions/runs/49999991282)，本地 pytest 79、Node 27、直连和模拟云测试通过。隔离 MySQL 8.0.46 全量 mysqldump 恢复另库 15 表校验一致，恢复库触发器写入通过。新迁移 b21700000001 需先确认权限、备份、停写，禁止盲升。回退应用基线 0885255。
+- 生产站首页、/api/health、/api/v1/health 只读返回 200。阿里云控制台停在登录页，当前无 SSH 会话。下一步仅核对 ECS 运行镜像、迁移版本、资源、触发器条件、备份与 gzip 有效性。生产恢复及部署未执行。
 
 ### 2026-12-17 · GPT Work · PERF-17 认领
 

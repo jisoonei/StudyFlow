@@ -8,11 +8,11 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| RELEASE-17 | GPT Work L3 进行中 | feature/perf-17@62c5d89 #83 | 迁移身份分离、隔离恢复、回滚与联调 | 不改生产 |
+| RELEASE-17 | GPT Work 第一阶段技术收尾通过 | [#83@f222d01](https://github.com/jisoonei/StudyFlow/pull/83) | 正式备份隔离恢复、迁移、回退、联调、独立候选部署 | 微信真机及正式切换另行安排，未合并、未发布 |
 | MINI-GUIDE-17 | 用户确认加入待办 | L 版及后续小程序 | 科目引导与账号同步说明 | 见最近记录，待开发 |
 | MINI-UX-L | L 游客包已有，隔离联调完成 | 保留 K 版，后续验证用最新整合版 | 科目关联、首页学习提醒与倒数日摘要 | 待微信真机验收 |
 | PERF-B2 | GPT Work L3 隔离验收完成 | [后端 #78](https://github.com/jisoonei/StudyFlow/pull/78)@e8c3b42 ← #76；[Web #79](https://github.com/jisoonei/StudyFlow/pull/79)@034c295 ← #77 | 普通任务与服务端提醒重试去重、版本冲突、完成重试 | 双草稿未发布，待迁移整合与现场验收 |
-| PERF-17 | GPT Work 开发、隔离回归和现场只读核验完成 | [#83](https://github.com/jisoonei/StudyFlow/pull/83)@62c5d89 含 #82 | 线上旧版，隔离复现 1419 | 上线前需独立迁移身份及恢复验证，未合并部署 |
+| PERF-17 | 性能优化与现场验证完成 | #83 包含 #82 | 隔离压测见 PERF_17，生产仍运行旧版 | 原迁移权限阻塞已在 RELEASE-17 解决，禁止旧库直接启动迁移 |
 | SYNC-17 | GPT Work 两项修复隔离验证通过 | #82@0885255 ← c9eae6b | 小程序待办去重和版本冲突 | 待合入与真机验收 |
 | VAL-16 | GPT Work 隔离验证完成 | c9eae6b | 三路升级、逻辑恢复通过，旧接口复现重复及覆盖 | 小程序修复见 #82，未发布 |
 | INT-16 | GPT Work 分支整合完成 | feature/integration-16@c9eae6b | #80 + #81 + #79 + #74 | 未合入正式分支、未部署 |
@@ -151,6 +151,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-18 · RELEASE-17 第一阶段技术收尾通过
+
+- 用户授权在香港 ECS 对现有备份做断网临时演练。11 表旧库恢复，15 表、3 条触发器、应用写入回滚通过。初次完整程序尝试在恢复后中止并清理，显式使用回环账号后以 1f66173 验证真实 Alembic c3d6e9f12a45 → b21700000001、行数、逐日汇总、新版 API 冒烟通过。副本已清理，未导出数据、修改线上库或切流。
+- 62c5d89 → 1f66173 → [f222d01](https://github.com/jisoonei/StudyFlow/commit/f222d01d9bd2503cbdd880ee60c3e7d15aebb747)。首次新版备份迁移在 CI 复现 1449，修复后合成库验证旧 DEFINER 不存在时重新创建本机触发器。普通账号不负责迁移，未放宽全局设置。升级、退至 b21600000003 再升、备份异库恢复均通过，错误摘要、缺表、缺触发器和每日合计错误均拒绝。
+- [PR CI 4/4](https://github.com/jisoonei/StudyFlow/actions/runs/50295689432) 及 [push CI 4/4](https://github.com/jisoonei/StudyFlow/actions/runs/50295677187) 含独立容器部署。本地 pytest 79、Node 26。恢复后普通账号 MySQL + Web + 小程序 H5 320/390 均通过待办、完成、专注、修正、删除及断网重试。未用微信真机。
+- [部署与恢复说明](https://github.com/jisoonei/StudyFlow/blob/f222d01d9bd2503cbdd880ee60c3e7d15aebb747/docs/RELEASE_17.md)。新项目部署至内部 API，保留原服务。正式发布前另行授权、停写并校验最终备份，未开放写入前可退回原服务。禁止直接对旧库运行新版默认入口。
 
 ### 2026-12-18 · RELEASE-17 接续
 

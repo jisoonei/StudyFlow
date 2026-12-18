@@ -11,8 +11,9 @@ import tempfile
 TESTS = Path(__file__).resolve().parent
 BACKEND = TESTS.parents[1] / "backend"
 ROUTES = {
-    "POST": r"auth/(?:login|bind|wechat/login)|tasks|tasks/[1-9][0-9]*/complete|sessions",
-    "GET": r"auth/me|tasks\?includeSubject=true(?:&status=(?:todo|done))?|sessions",
+    "POST": r"auth/(?:login|bind|wechat/login)|reliable/tasks|tasks/[1-9][0-9]*/complete|sessions",
+    "GET": r"auth/me|dashboard/summary|reliable/tasks\?includeSubject=true(?:&status=(?:todo|done))?|sessions",
+    "PUT": r"reliable/tasks/[1-9][0-9]*",
     "DELETE": r"tasks/[1-9][0-9]*",
 }
 
@@ -23,6 +24,8 @@ def dispatch(api, msg, container=False):
     prefix = "https://fixture.invalid/api/" + ("v1/" if container else "")
     url = msg["url"]
     path = url[len(prefix):]
+    if not container and (path.startswith("v1/reliable/") or path == "v1/dashboard/summary"):
+        path = path[3:]
     if not url.startswith(prefix) or not re.fullmatch(ROUTES[method], path):
         raise ValueError("outside test contract")
     headers = {}
@@ -54,7 +57,16 @@ def exercise(api, container):
         try:
             print(json.dumps(cred), file=child.stdin, flush=True)
             for line in child.stdout:
-                reply = dispatch(api, json.loads(line), container)
+                msg = json.loads(line)
+                if (msg["method"] == "PUT" and msg["data"]["title"] == "过期草稿"
+                        and re.fullmatch(r"https://fixture\.invalid/api/v1/reliable/tasks/[1-9][0-9]*", msg["url"])):
+                    tid = msg["url"].split("/")[-1]
+                    current = api.get("/api/v1/reliable/tasks?status=todo", headers=web).json()[0]
+                    assert str(current["id"]) == tid
+                    updated = api.put("/api/v1/reliable/tasks/"+tid, headers=web,
+                        json={"title":"网页修改", "expectedVersion":current["version"]})
+                    assert updated.status_code == 200
+                reply = dispatch(api, msg, container)
                 print(json.dumps(reply), file=child.stdin, flush=True)
             assert child.wait(timeout=10) == 0
         finally:

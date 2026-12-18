@@ -1,7 +1,7 @@
 // 小程序 HTTP 客户端：与网页端同一套 /api 契约，直连和微信云托管共用 Bearer JWT。
 import Taro from '@tarojs/taro'
 
-import type { Goal, UserProfile, Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
+import type { HomeSummary, Goal, UserProfile, Session, Subject, Task, TaskCollection, TaskInput, TaskPatch } from './types'
 
 const API_BASE = (process.env.TARO_APP_API_BASE || '').replace(/\/+$/, '')
 const TOKEN_KEY = 'sf_token'
@@ -137,6 +137,13 @@ export const api = {
   bindWechat: (code: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code } }),
   me: () => request<{ username: string }>('/auth/me'),
 
+  getDashboardSummary: async (): Promise<HomeSummary> => {
+    const s = await request<HomeSummary>('/v1/dashboard/summary')
+    if (![s.todayMinutes, s.weekMinutes, s.streak, s.doneToday].every(n => Number.isSafeInteger(n) && n >= 0)) {
+      throw new ApiError(0, '学习摘要格式异常')
+    }
+    return s
+  },
   getProfile: () => request<UserProfile | null>('/profile'),
   getGoal: () => request<Goal | null>('/goal'),
   updateProfile: (data: Pick<UserProfile, 'name' | 'signature'>, expectedToken: string) =>
@@ -167,11 +174,12 @@ export const api = {
     ]
       .filter(Boolean)
       .join('&')
-    return request<Task[]>(`/tasks?includeSubject=true${params ? `&${params}` : ''}`)
+    return request<Task[]>(`/v1/reliable/tasks?includeSubject=true${params ? `&${params}` : ''}`)
   },
-  createTask: (input: TaskInput) => request<number>('/tasks', { method: 'POST', data: input }),
-  updateTask: (id: number, patch: TaskPatch) =>
-    request<Task>(`/tasks/${id}`, { method: 'PUT', data: patch }),
+  createTask: (input: TaskInput & { clientRequestId: string }, expectedToken: string) =>
+    request<number>('/v1/reliable/tasks', { method: 'POST', data: input, expectedToken }),
+  updateTask: (id: number, patch: TaskPatch & { expectedVersion: string }, expectedToken: string) =>
+    request<Task>(`/v1/reliable/tasks/${id}`, { method: 'PUT', data: patch, expectedToken }),
   deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
   completeTask: (id: number, actualSeconds: number) =>
     request<Task>(`/tasks/${id}/complete`, { method: 'POST', data: { actualSeconds } }),

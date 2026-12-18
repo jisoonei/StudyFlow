@@ -8,6 +8,7 @@ export class ApiError extends Error {
 }
 
 interface State {
+  receipts?: Record<string, {id:number, body:string}>
   next: number
   profile: UserProfile
   goal: Goal
@@ -63,6 +64,7 @@ function pending(s: State, id: number) {
   return task
 }
 export const api = {
+  getDashboardSummary: async (): Promise<import("./types").HomeSummary | null> => null,
   getProfile: async () => access(s => s.profile),
   getGoal: async () => access(s => s.goal),
   updateProfile: async (data: UserProfile, _token: string) => access(s => s.profile = data, true),
@@ -80,7 +82,7 @@ export const api = {
   },true),
   deleteSubject: async (id: number) => access(s => {
     s.subjects = s.subjects.filter(x => x.id !== id)
-    for(const t of s.tasks) if(t.subjectId===id)t.subjectId=null
+    for(const t of s.tasks) if(t.subjectId===id){ t.subjectId=null; t.version=String(Number(t.version||0)+1) }
     for (const e of s.events) if (e.subjectId === id) e.subjectId = null
   }, true),
   listCollections: async () => access(s => s.collections),
@@ -93,17 +95,31 @@ export const api = {
     Object.assign(item(s.collections, id), { name }), true),
   deleteCollection: async (id: number) => access(s => {
     s.collections = s.collections.filter(x => x.id !== id)
-    for (const t of s.tasks) if (t.collectionId === id) t.collectionId = null
+    for (const t of s.tasks) if (t.collectionId === id) { t.collectionId = null; t.version=String(Number(t.version||0)+1) }
   }, true),
   listTasks: async (q: { status?: Task['status']; collectionId?: number } = {}) =>
     access(s => s.tasks.filter(t => (!q.status || q.status === t.status) &&
-      (q.collectionId === undefined || q.collectionId === t.collectionId))),
-  createTask: async (data: TaskInput) => access(s => {
+      (q.collectionId === undefined || q.collectionId === t.collectionId)).map(t => ({...t, version:t.version || "0"}))),
+  createTask: async (data: TaskInput, _token?: string) => access(s => {
+    const key = data.clientRequestId
+    const body = JSON.stringify(data)
+    const old = key && s.receipts?.[key]
+    if (old) {
+      if (old.body !== body) throw new ApiError(409, '请求内容已变化')
+      return old.id
+    }
     const id = s.next++
+    if (key) (s.receipts ??= {})[key] = {id, body}
     s.tasks.unshift({ ...data, id, status: 'todo', createdAt: Date.now() })
     return id
   }, true),
-  updateTask: async (id: number, patch: TaskPatch) => access(s => Object.assign(pending(s, id), patch), true),
+  updateTask: async (id: number, patch: TaskPatch, _token?: string) => access(s => {
+    const task = pending(s, id)
+    const {expectedVersion, ...fields} = patch
+    const version = task.version || '0'
+    if (expectedVersion !== undefined && version !== expectedVersion) throw new ApiError(409, '任务已更新')
+    return Object.assign(task, fields, {version:String(Number(version)+1)})
+  }, true),
   deleteTask: async (id: number) => access(s => {
     pending(s, id)
     s.tasks = s.tasks.filter(x => x.id !== id)

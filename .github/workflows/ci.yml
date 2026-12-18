@@ -114,5 +114,11 @@ jobs:
             sleep 2
           done
       - run: python3 backend/tests/mysql_api_smoke.py
+      - name: Restore a disposable backup into a separate candidate stack
+        run: |
+          set -eo pipefail
+          bash deploy/ecs/init-env.sh
+          docker exec -e MYSQL_PWD=root ${{ job.services.mysql.id }} mysqldump -uroot --single-transaction --set-gtid-purged=OFF studyflow | gzip > "$RUNNER_TEMP/sf.sql.gz"
+          bash deploy/ecs/candidate.sh "$RUNNER_TEMP/sf.sql.gz" "$(sha256sum < "$RUNNER_TEMP/sf.sql.gz" | cut -d' ' -f1)"
       - if: always()
         run: docker logs studyflow

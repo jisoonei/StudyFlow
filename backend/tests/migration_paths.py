@@ -15,6 +15,7 @@ for rev in ("d4b8f1c7a2e9", "f1a05b300001", "b21600000001"):
             subprocess.run([sys.executable, "-m", "alembic", "upgrade", target], env=env, check=True)
         upgrade(rev)
         with sqlite3.connect(path) as db:
+            db.execute("INSERT INTO sessions (user_id, duration, timestamp) VALUES (1,12,57599999),(1,18,57600000),(NULL,15,1)")
             db.execute("INSERT INTO tasks (id,user_id,title,status,created_at,planned_minutes) VALUES(1,1,'read','todo',1,30)")
             db.execute("INSERT INTO reminders (id,user_id,title,time,days,enabled) VALUES(1,1,'review','12:00','[]',1)")
             if rev.startswith("f"):
@@ -23,7 +24,10 @@ for rev in ("d4b8f1c7a2e9", "f1a05b300001", "b21600000001"):
                 db.execute("INSERT INTO write_receipts (user_id,kind,request_id,digest,target) VALUES(1,'task','abc','xyz',1)")
         upgrade("head")
         with sqlite3.connect(path) as db:
-            assert db.execute("SELECT version_num FROM alembic_version").fetchall()==[("b21600000003",)]
+            assert db.execute("SELECT version_num FROM alembic_version").fetchall()==[("b21700000001",)]
+            assert db.execute("SELECT day_no,minutes FROM study_days ORDER BY day_no").fetchall()==[(0,12),(1,18)]
+            db.execute("UPDATE sessions SET user_id=1 WHERE user_id IS NULL")
+            assert db.execute("SELECT minutes FROM study_days WHERE day_no=0").fetchone()==(27,)
             assert db.execute("SELECT title,subject_id FROM tasks").fetchall()==[("read",None)]
             assert db.execute("SELECT title FROM reminders").fetchall()==[("review",)]
             assert db.execute("SELECT count(*) FROM task_create_receipts WHERE task_id=1").fetchone()[0]==int(rev.startswith("f"))

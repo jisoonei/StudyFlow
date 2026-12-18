@@ -25,9 +25,15 @@ test('offline storage, retries and completed task invariants', async () => {
   const { api } = mod
   const initial = (await api.getSessions()).length
   const collectionId = await api.createCollection('复习')
-  const id = await api.createTask({ title: '练习', plannedMinutes: 5, collectionId })
+  const dataIn = { title: '练习', plannedMinutes: 5, collectionId, clientRequestId:'test-id' }
+  const id = await api.createTask(dataIn)
+  assert.equal(await api.createTask(dataIn),id)
+  await assert.rejects(api.createTask({...dataIn,title:'不同'}),{status:409})
+  const old = (await api.listTasks()).find(t => t.id === id).version
+  assert.ok(old)
   await api.renameCollection(collectionId, '练习')
-  await api.updateTask(id, { title: '题目' })
+  await api.updateTask(id, { title: '题目',expectedVersion:old })
+  await assert.rejects(api.updateTask(id,{title:'旧页面',expectedVersion:old}),{status:409})
   await api.deleteCollection(collectionId)
   assert.equal((await api.listTasks()).find(t => t.id === id).collectionId, null)
   fail = true

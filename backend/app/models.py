@@ -78,6 +78,7 @@ class StudySession(Base):
     # client_id 由客户端生成，同一用户下重复提交只记一条；NULL 不参与唯一（SQLite/MySQL 均允许）
     __table_args__ = (
         UniqueConstraint("user_id", "client_id", name="uq_sessions_user_client"),
+        Index("ix_sessions_active_time", "user_id", "deleted_at", "timestamp"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -212,3 +213,11 @@ class TaskCreateReceipt(Base):
     )
     created_at: Mapped[int] = mapped_column(BigInteger)
 
+
+
+class StudyDay(Base):
+    """Derived by sessions triggers. Never written by API endpoints."""
+    __tablename__ = "study_days"
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    day_no: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    minutes: Mapped[int] = mapped_column(BigInteger)

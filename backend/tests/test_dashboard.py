@@ -99,3 +99,41 @@ def test_web_summary(client, user, user2, monkeypatch):
         (0, 1), (6, 1), (12, 1), (18, 2)]
     other = client.get(url, headers=user2[0]).json()
     assert other["days"] == other["week"] == [] and other["firstDayStart"] is None
+
+
+def test_closed_day_edits_rollback_and_transfer(client, user, user2, monkeypatch):
+    from app import reads
+    now = 1800000000000
+    monkeypatch.setattr(main, "_now_ms", lambda: now)
+    monkeypatch.setattr(reads, "_now", lambda: now)
+
+    def check(owner, minutes):
+        for path in (URL, URL + "/web"):
+            data = client.get(path, headers=owner[0]).json()
+            assert data["totalMinutes"] == minutes
+
+    payload = dict(duration=17, occurredAt=now-2*DAY, clientId="backfill-test")
+    created = client.post("/api/v1/sessions", headers=user[0], json=payload)
+    assert created.status_code == 201
+    assert client.post("/api/v1/sessions", headers=user[0], json=payload).json() == created.json()
+    check(user, 17)
+    check(user2, 0)
+    path = "/api/v1/sessions/" + str(created.json())
+    assert client.put(path+"/duration", headers=user[0], json={"duration": 32}).status_code == 200
+    check(user, 32)
+    with SessionLocal() as db:
+        row = db.get(StudySession, created.json())
+        row.duration = 999
+        db.flush()
+        db.rollback()
+        row.user_id = db.query(User).filter_by(username=user2[1]).one().id
+        row.timestamp -= DAY
+        db.commit()
+    check(user, 0)
+    check(user2, 32)
+    assert client.delete(path, headers=user2[0]).status_code == 204
+    check(user2, 0)
+    with SessionLocal() as db:
+        db.delete(db.get(StudySession, created.json()))
+        db.commit()
+    check(user2, 0)

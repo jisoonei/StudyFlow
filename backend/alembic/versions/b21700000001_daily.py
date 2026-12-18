@@ -27,6 +27,11 @@ def upgrade():
     op.execute(f"""INSERT INTO study_days(user_id, day_no, minutes)
         SELECT user_id, {day('', mysql)}, SUM(duration) FROM sessions
         WHERE {valid('')} GROUP BY user_id, {day('', mysql)}""")
+    for _, sql in trigger_statements(mysql):
+        op.execute(sql)
+
+
+def trigger_statements(mysql):
     for action, changes in (("insert", ["NEW"]), ("delete", ["OLD"]), ("update", ["OLD", "NEW"])):
         parts = []
         for row in changes:
@@ -40,7 +45,7 @@ def upgrade():
             body += " ON DUPLICATE KEY UPDATE minutes = minutes + VALUES(minutes)"
         else:
             body = "BEGIN " + body + " ON CONFLICT(user_id, day_no) DO UPDATE SET minutes = minutes + excluded.minutes; END"
-        op.execute(f"CREATE TRIGGER sf_day_{action} AFTER {action} ON sessions FOR EACH ROW {body}")
+        yield action, f"CREATE TRIGGER sf_day_{action} AFTER {action} ON sessions FOR EACH ROW {body}"
 
 
 def downgrade():

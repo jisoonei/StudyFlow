@@ -64,6 +64,18 @@ def migrate(url):
     command.upgrade(cfg, "head")
     with engine.connect() as conn:
         verify(conn, head)
+        # A restored trigger may refer to a user that only existed on the source.
+        # Recreate only our verified set, from the pinned migration, before API startup.
+        if version == [head]:
+            require(head == "b21700000001", "Review trigger definitions for new revision")
+            revision = ScriptDirectory.from_config(cfg).get_revision(head)
+            for action, sql in revision.module.trigger_statements(True):
+                conn.exec_driver_sql(f"DROP TRIGGER sf_day_{action}")
+                conn.exec_driver_sql(sql)
+        require(conn.exec_driver_sql(
+            "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE() "
+            "AND event_object_table='sessions' AND definer=CURRENT_USER()"
+        ).scalar_one() == 3, "Unexpected trigger owner")
         for table, count in counts.items():
             require(conn.exec_driver_sql(f"SELECT COUNT(*) FROM `{table}`").scalar_one() == count,
                     "Row count changed during migration")

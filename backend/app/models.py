@@ -221,3 +221,12 @@ class StudyDay(Base):
     user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     day_no: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     minutes: Mapped[int] = mapped_column(BigInteger)
+
+
+class Organizer(Base):
+    """One versioned snapshot per account, independent of browser storage keys."""
+    __tablename__ = "organizers"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)

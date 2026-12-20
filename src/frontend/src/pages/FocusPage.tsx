@@ -1,3 +1,4 @@
+import { SyncStatus } from "../components/OrganizerSync";
 import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type FocusTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
@@ -183,9 +184,18 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   useEffect(()=>{if(!reminderLaunch||currentFocus()||askRecord)return;if(reminderLaunch.kind==="focus"){setMode(reminderLaunch.mode);setTargetMin(reminderLaunch.minutes);if(reminderLaunch.minutes!==null)setLastDuration(reminderLaunch.minutes);setDescription(reminderLaunch.description);}else setAllExams(true);},[reminderLaunch]);
   useEffect(()=>{if(reminderLaunch?.kind==="exam"&&allExams){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-exam-"+reminderLaunch.examId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderLaunch,allExams]);
 
+  useEffect(()=>{
+    const refresh=()=>setCountdowns(loadCountdowns());
+    window.addEventListener("studyflow:organizer-change",refresh);
+    window.addEventListener("storage",refresh);
+    return ()=>{window.removeEventListener("studyflow:organizer-change",refresh);window.removeEventListener("storage",refresh);};
+  },[]);
   const persistCountdowns = (list: ExamCountdown[]) => {
-    setCountdowns(list);
-    saveCountdowns(list);
+    try {
+      saveCountdowns(list);
+      setCountdowns(list);
+      return true;
+    } catch { toast.error("未能保存倒数日，请检查浏览器存储权限"); return false; }
   };
 
   const sortedCountdowns = useMemo(
@@ -365,10 +375,10 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       toast.error("请填写事件名称和日期");
       return;
     }
-    persistCountdowns([
-      ...countdowns,
-      { id: Date.now().toString(), name: cdName.trim(), date: cdDate },
-    ]);
+    if (!persistCountdowns([
+      ...loadCountdowns(),
+      { id: globalThis.crypto?.randomUUID?.() ?? Date.now().toString(), name: cdName.trim(), date: cdDate },
+    ])) return;
     toast.success("已添加倒数日");
     setCdName("");
     setCdDate("");
@@ -377,7 +387,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   };
 
   const removeCountdown = (id: string) => {
-    persistCountdowns(countdowns.filter((c) => c.id !== id));
+    persistCountdowns(loadCountdowns().filter((c) => c.id !== id));
   };
 
   const runningElapsed = timer
@@ -396,7 +406,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       {/* 倒数日 */}
       {!timer && <section className="sf-focus-exams">
         <div className="sf-focus-exam-header">
-          <h2><CalendarDays size={19} /> 倒数日</h2>
+          <h2><CalendarDays size={19} /> 倒数日</h2><SyncStatus/>
           <Dialog open={cdOpen} onOpenChange={(open) => { setCdOpen(open); if (!open) setCalendarOpen(false); }}>
             <DialogTrigger asChild>
               <Button

@@ -55,6 +55,14 @@ def main():
     _, token_a = register("mysql_a")
     _, token_b = register("mysql_b")
     headers_a = {"token": token_a}
+    snapshot = {"revision": 0, "start":"2025-12-31", "reminders":[],
+                "countdowns":[{"id":"test","name":"项目","date":"2030-01-01"}]}
+    status, body = call("PUT", "/organizer", token_a, snapshot)
+    expect("organizer upload", status == 200 and body == {"revision":1})
+    expect("organizer conflict", call("PUT", "/organizer", token_a, snapshot)[0] == 409)
+    expect("organizer read", call("GET", "/organizer", token_a) == (200, dict(snapshot, revision=1)))
+    expect("organizer isolation", call("GET", "/organizer", token_b)[1]["countdowns"] == [])
+    expect("organizer update", call("PUT", "/organizer", token_a, dict(snapshot, revision=1, countdowns=[])) == (200, {"revision":2}))
 
     status, task_id = call("POST", "/tasks", token_a, {"title": "MySQL 冒烟任务", "plannedMinutes": 60})
     expect("create task", status == 201, f"{status} {task_id}")

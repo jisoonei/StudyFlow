@@ -22,7 +22,7 @@ export interface Reminder {
   pendingAt?: number;
   snoozeAt?: number;
   completedAt?: number;
-  link?: ReminderLink; // local-only; old reminders remain custom
+  link?: ReminderLink; // Older custom reminders may have no target.
 }
 export const REMINDER_CHANGE = "studyflow:reminders";
 // 账号级键：提醒与提醒设置按登录账号隔离。

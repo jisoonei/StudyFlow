@@ -1,3 +1,4 @@
+import { SyncStatus } from "../components/OrganizerSync";
 import { withReminderWrite } from "../lib/reminderWrite";
 import type { Prefill } from "../lib/companion/parse";
 import ReminderTimePicker from "../components/ReminderTimePicker";
@@ -119,7 +120,7 @@ export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefi
     toast("学习提醒测试",{description:`站内提示正常；${sent?"已请求系统通知":"系统通知未发出"}${settings.sound?(sounded?"；提示音已播放":"；提示音未播放"):""}。`,duration:8000});
   };
   return <div className="sf-page-container sf-reminders-page" data-ocid="reminders.page">
-    <header className="sf-reminder-heading"><div><h1 className="page-title">学习提醒</h1><p>把学习安排变成实际行动。</p></div><div className="sf-reminder-heading-actions"><button className="sf-reminder-quiet" type="button" onClick={()=>setSettingsOpen(true)}><Bell size={17}/>通知设置</button><button className="sf-reminder-primary" type="button" onClick={()=>start()}><Plus size={18}/>新建提醒</button></div></header>
+    <header className="sf-reminder-heading"><div><h1 className="page-title">学习提醒</h1><SyncStatus/></div><div className="sf-reminder-heading-actions"><button className="sf-reminder-quiet" type="button" onClick={()=>setSettingsOpen(true)}><Bell size={17}/>通知设置</button><button className="sf-reminder-primary" type="button" onClick={()=>start()}><Plus size={18}/>新建提醒</button></div></header>
     <section className="sf-reminder-next sf-reminder-hero">
       <div className="sf-reminder-next-main"><p><BellRing size={17}/>{next?.r.pendingAt!=null?"待确认提醒":next?.r.snoozeAt!=null?"稍后提醒":"下一次学习安排"}</p><h2>{next?.r.title??"给下一次学习留个时间"}</h2>{next?<><span>{reminderKind(next.r)} · {targetText(next.r)}</span><span>{displayDate(next.at)} · {next.r.date?"单次":repeatLabel(next.r)}</span></>:<span>关联待办、专注或倒数日，到了时间就能前往学习。</span>}</div>
       <div className="sf-reminder-hero-side">{next?<><span className="sf-reminder-relative">{next.r.pendingAt!=null?"等待确认":reminderCountdown(next.at,now)}</span><strong>{displayTime(next.at)}</strong>{next.r.link&&targetAvailable(next.r)?<button className="sf-reminder-primary" type="button" onClick={()=>void openTarget(next.r)}>{reminderAction(next.r)}</button>:<button className="sf-reminder-quiet" type="button" onClick={()=>start(next.r)}>查看安排</button>}</>:<button className="sf-reminder-primary" type="button" onClick={()=>start()}><Plus size={17}/>创建安排</button>}</div>
@@ -140,7 +141,7 @@ export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefi
       <div className="sf-reminder-setting"><div><strong>系统通知</strong><p>{permission==="granted"?"已授权（浏览器支持时生效）":permission==="denied"?"已拒绝，请在浏览器站点权限中开启":permission==="unsupported"?"此浏览器不支持当前网页通知方式":"尚未授权"}</p></div><button type="button" disabled={permission!=="default"} onClick={async()=>setPermission(await requestReminderPermission())}>{permission==="default"?"开启通知":permission==="granted"?"已授权":permission==="denied"?"已拒绝":"不可用"}</button></div>
       <div className="sf-reminder-setting"><div><strong>提醒音</strong><p>浏览器允许播放时响起；刷新后可能需要再次测试。</p></div><Switch aria-label="提醒音" checked={settings.sound} onCheckedChange={async v=>{try{saveReminderSettings({sound:v});setSettings({sound:v});if(v&&!(await playReminderSound(true)))toast.warning("当前浏览器未允许播放提示音");}catch{toast.error("设置保存失败");}}}/></div>
       <button className="sf-reminder-test" type="button" onClick={test}><BellRing size={17}/>发送测试提醒</button>
-      <p className="sf-reminder-note">当前为本机网页提醒，使用设备本地时间。网页关闭、系统休眠或浏览器冻结时不能保证准时通知；重新进入后可补发最近24小时内符合条件的新提醒（旧计划首次最多补发5分钟内）。真正离线推送与跨设备同步待后端接入。</p>
+      <p className="sf-reminder-note">提醒按设备本地时间触发，通知权限和提示音由各设备单独设置。网页关闭、系统休眠或浏览器冻结时不能保证准时通知；重新进入后可补发最近24小时内符合条件的新提醒（旧计划首次最多补发5分钟内）。真正离线推送与跨设备同步待后端接入。</p>
     </section></DialogContent></Dialog>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sf-compact-dialog sf-reminder-editor" style={viewport} onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}><DialogHeader><DialogTitle>{editing?"编辑提醒":"新建提醒"}</DialogTitle><DialogDescription>选择学习安排，再设定提醒时间和重复方式。</DialogDescription></DialogHeader>
       <form className="sf-profile-form" onSubmit={submit}><div className="sf-profile-fields">

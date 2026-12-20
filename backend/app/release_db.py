@@ -53,10 +53,12 @@ def migrate(url):
         tables = set(inspect(conn).get_table_names())
         require("alembic_version" in tables, "Not a StudyFlow backup")
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
-        require(version in (["c3d6e9f12a45"], [head]), "Unsupported backup version")
+        require(version in (["c3d6e9f12a45"], ["b21700000001"], [head]), "Unsupported backup version")
         from app.models import Base
         expected = set(Base.metadata.tables) | {"alembic_version"}
         if version != [head]:
+            expected.discard("organizers")
+        if version == ["c3d6e9f12a45"]:
             expected -= {"user_identities", "task_create_receipts", "write_receipts", "study_days"}
         require(tables == expected, "Incomplete or unexpected source schema")
         counts = {t: conn.exec_driver_sql(f"SELECT COUNT(*) FROM `{t}`").scalar_one()
@@ -66,9 +68,9 @@ def migrate(url):
         verify(conn, head)
         # A restored trigger may refer to a user that only existed on the source.
         # Recreate only our verified set, from the pinned migration, before API startup.
-        if version == [head]:
-            require(head == "b21700000001", "Review trigger definitions for new revision")
-            revision = ScriptDirectory.from_config(cfg).get_revision(head)
+        if version in (["b21700000001"], [head]):
+            require(head == "b22000000001", "Review trigger definitions for new revision")
+            revision = ScriptDirectory.from_config(cfg).get_revision("b21700000001")
             for action, sql in revision.module.trigger_statements(True):
                 conn.exec_driver_sql(f"DROP TRIGGER sf_day_{action}")
                 conn.exec_driver_sql(sql)

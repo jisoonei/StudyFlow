@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 
-for rev in ("d4b8f1c7a2e9", "f1a05b300001", "b21600000001"):
+for rev in ("d4b8f1c7a2e9", "f1a05b300001", "b21600000001", "b21700000001"):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/"old.db"
         env = dict(os.environ, DATABASE_URL="sqlite:///"+str(path))
@@ -24,7 +24,7 @@ for rev in ("d4b8f1c7a2e9", "f1a05b300001", "b21600000001"):
                 db.execute("INSERT INTO write_receipts (user_id,kind,request_id,digest,target) VALUES(1,'task','abc','xyz',1)")
         upgrade("head")
         with sqlite3.connect(path) as db:
-            assert db.execute("SELECT version_num FROM alembic_version").fetchall()==[("b21700000001",)]
+            assert db.execute("SELECT version_num FROM alembic_version").fetchall()==[("b22000000001",)]
             assert db.execute("SELECT day_no,minutes FROM study_days ORDER BY day_no").fetchall()==[(0,12),(1,18)]
             db.execute("UPDATE sessions SET user_id=1 WHERE user_id IS NULL")
             assert db.execute("SELECT minutes FROM study_days WHERE day_no=0").fetchone()==(27,)

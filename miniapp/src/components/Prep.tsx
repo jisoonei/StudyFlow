@@ -9,7 +9,7 @@ import otter from '../assets/reach.webp'
 import './prep.scss'
 
 type Props={rows:ReturnType<typeof summarize>['rows'];subjects:Subject[];owner:string;today:number}
-const modes:Mode[]=['全程','日','周','月','自定义']
+const modes:Mode[]=['累计','日','周','月','自定义']
 const md=(d:number)=>iso(d).slice(5).replace('-','/')
 const span=(a:number,b:number)=>a===b?iso(a):iso(a)+' 至 '+iso(b)
 export default function Prep({rows,subjects,owner,today}:Props){
@@ -19,13 +19,13 @@ export default function Prep({rows,subjects,owner,today}:Props){
     try{const d=owner?parseDay(Taro.getStorageSync(key)):null;return d!==null&&d<=today?d:null}
     catch{return null}
   })
-  const [mode,setMode]=useState<Mode>('全程')
+  const [mode,setMode]=useState<Mode>('累计')
   const [anchor,move]=useState(today)
   const [custom,range]=useState([saved??first,today])
   const [details,explain]=useState(false)
   const {from,to}=bounds(mode,anchor,mode==='自定义'?custom[0]:saved??first,custom[1],today)
   const data=useMemo(()=>report(rows,subjects,from,to),[rows,subjects,from,to])
-  const comparison=useMemo(()=>mode==='全程'?change(rows,subjects,from,today):null,[rows,subjects,mode,from,today])
+  const comparison=useMemo(()=>mode==='累计'?change(rows,subjects,from,today):null,[rows,subjects,mode,from,today])
   function remember(d:number|null){
     save(d)
     try{
@@ -45,7 +45,7 @@ export default function Prep({rows,subjects,owner,today}:Props){
     <View className="pr-modes">{modes.map(m=><View key={m} className={'pr-mode'+(mode===m?' current':'')}
       onClick={()=>{setMode(m);move(today)}}>{m}</View>)}</View>
     <View className="pr-hero">
-      {mode==='全程'?<View className="pr-row">
+      {mode==='累计'?<View className="pr-row">
         {datePicker(from,0,today,remember,'自 '+iso(from)+' 起 ')}
         {saved!==null&&<Text className="pr-action" onClick={()=>remember(null)}>恢复默认</Text>}
       </View>:mode==='自定义'?<View className="pr-row">
@@ -57,20 +57,20 @@ export default function Prep({rows,subjects,owner,today}:Props){
         <Text className="pr-arrow" style={{opacity:to<today?1:0.3}} onClick={()=>to<today&&move(to+1)}>›</Text>
       </View>}
       <View className="pr-main">
-        <View className="pr-caption">{mode==='全程'?'累计专注':'区间专注'} · {data.count} 次</View>
+        <View className="pr-caption">{mode==='累计'?'累计专注':'区间专注'} · {data.count} 次</View>
         <View className="pr-sum"><Text className="pr-big">{Math.floor(data.total/60)}</Text> 小时 <Text className="pr-big">{data.total%60}</Text> 分</View>
         <Image className="pr-otter" src={otter} mode="aspectFit"/>
       </View>
       <View className="pr-grid">
-        <View className="pr-metric"><View className="pr-number">{data.active} / {data.days} 天</View>学习天数</View>
+        <View className="pr-metric"><View className="pr-number">{data.active} / {data.days} 天</View>专注天数</View>
         <View className="pr-metric"><View className="pr-number">{duration(data.avg)}</View>自然日均</View>
-        <View className="pr-metric"><View className="pr-number">{data.active?duration(data.activeAvg):'—'}</View>学习日均</View>
+        <View className="pr-metric"><View className="pr-number">{data.active?duration(data.activeAvg):'—'}</View>专注日均</View>
       </View>
       <View className="pr-foot" onClick={()=>explain(!details)}>
-        <Text>{mode==='全程'?'点日期设置备考起点':data.delta===null?'按北京时间统计':('比前 '+data.days+' 天'+(data.delta===0?'持平':(data.delta>0?'多':'少')+duration(Math.abs(data.delta))))}</Text>
-        <Text>{details?'收起':'怎么算？'}</Text>
+        <Text>{mode==='累计'?'点击日期修改统计起点':data.delta===null?'按北京时间统计':('比前 '+data.days+' 天'+(data.delta===0?'持平':(data.delta>0?'多':'少')+duration(Math.abs(data.delta))))}</Text>
+        <Text>{details?'收起':'统计说明'}</Text>
       </View>
-      {details&&<View className="pr-sub">只算已保存的学习记录，按北京时间归日，不再加待办预计时长。自然日均含休息日，学习日均只算有记录的天数。今天尚未结束。全程起点默认取首条记录，修改只保存在本机当前账号。</View>}
+      {details&&<View className="pr-sub">只算已保存的学习记录，按北京时间归日，不再加待办预计时长。自然日均含休息日，专注日均只算有记录的天数。今天尚未结束。统计起点默认取首条记录，修改只保存在本机当前账号。</View>}
     </View>
     {data.total?<Report comparison={comparison} key={mode+from+':'+to} data={data}/>:<Card>这段时间暂无记录，试试换个日期。</Card>}
   </>
@@ -90,7 +90,7 @@ function Report({data,comparison}:{comparison:string|null;data:ReturnType<typeof
   const pct=(n:number)=>(100*n/total).toFixed(1)+'%'
   return <>
     {bins.length>1&&<Card>
-      <View className="pr-row"><Text className="pr-title">学习节奏</Text><Text className="pr-sub">{data.days<=31?'按天':data.days<=105?'每 7 天':data.days<=730?'按月':'分阶段'} · 点柱查看</Text></View>
+      <View className="pr-row"><Text className="pr-title">专注趋势</Text><Text className="pr-sub">{data.days<=31?'按天':data.days<=105?'每 7 天':data.days<=730?'按月':'分阶段'} · 点柱查看</Text></View>
       <View className="pr-label">{bin.from===bin.to?iso(bin.from):md(bin.from)+' – '+md(bin.to)}　{duration(bin.minutes)}</View>
       <View className="pr-plot">{bins.map((b,i)=><View key={b.from} onClick={()=>setIndex(i)} className="pr-hit">
         <View className={'pr-bar'+(i===index?' picked':'')} style={{height:b.minutes?Math.max(4,100*b.minutes/max)+'%':'2%'}}/>
@@ -99,7 +99,7 @@ function Report({data,comparison}:{comparison:string|null;data:ReturnType<typeof
       {comparison&&<View className="pr-note">{comparison}<View className="pr-sub">截至昨天 · {md(bins[bins.length-1].to-7)} 至 {md(bins[bins.length-1].to-1)}</View></View>}
     </Card>}
     <Card>
-      <View className="pr-row"><Text className="pr-title">时间花在哪</Text><Text className="pr-sub">点科目查记录</Text></View>
+      <View className="pr-row"><Text className="pr-title">时间分布</Text><Text className="pr-sub">点科目查记录</Text></View>
       <View className="pr-stack">{groups.map(g=><View key={String(g.id)} style={{width:100*g.minutes/total+'%',backgroundColor:g.color}}/>)}</View>
       {groups.map(g=><View key={String(g.id)} className={'pr-subject'+(g===group?' chosen':'')} onClick={()=>{
         select(g===group?undefined:g.id);more(10);toggle(g!==group)

@@ -81,7 +81,7 @@ export default function SubjectsPage() {
 
   return (
     <View className="sf-page">
-      <PageHeader title="本周各科学了多久？" subtitle="在待办或自由专注中选科目，保存后按实际学习时间统计。" />
+      <PageHeader title="本周科目统计" subtitle="在待办或自由专注中选科目，保存后按实际学习时间统计。" />
 
       <Card>
         <Input

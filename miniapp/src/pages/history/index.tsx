@@ -54,8 +54,8 @@ function History() {
   return (
     <View className="sf-page sf-study">
       <View className="pr-row">
-        <PageHeader title={recent?'近期与足迹':'备考全程'} />
-        <Text className="pr-action" onClick={()=>setRecent(!recent)}>{recent?'回到备考全程':'近期与足迹 ›'}</Text>
+        <PageHeader title={recent?'近期与足迹':'专注统计'} />
+        <Text className="pr-action" onClick={()=>setRecent(!recent)}>{recent?'回到专注统计':'近期与足迹 ›'}</Text>
       </View>
       {recent ? <>
         <Charts data={data} />

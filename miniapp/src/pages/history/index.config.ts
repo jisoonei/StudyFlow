@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: '学习统计' })
+export default definePageConfig({ navigationBarTitleText: '专注统计' })

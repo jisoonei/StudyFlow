@@ -314,7 +314,7 @@ function AccountPlans({ username }: { username: string }) {
             disabled={locked}
             onInput={(e) => !locked && setDraft({ ...draft, plannedMinutes: e.detail.value })}
           />
-          <View>集合（选填） · 这件事属于哪个计划？</View>
+          <View>集合（选填）</View>
           <View className="sf-chips">
             <View
               className={`sf-chip${draft.collectionId === null ? ' sf-chip--active' : ''}`}

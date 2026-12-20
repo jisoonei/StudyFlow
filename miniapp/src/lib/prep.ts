@@ -3,7 +3,7 @@ import type { Subject } from '../api/types'
 
 const DAY = 86400000
 type Rows = ReturnType<typeof summarize>['rows']
-export type Mode = '全程'|'日'|'周'|'月'|'自定义'
+export type Mode = '累计'|'日'|'周'|'月'|'自定义'
 export const iso = (day:number) => new Date(day*DAY).toISOString().slice(0,10)
 export function parseDay(value:string) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
@@ -19,7 +19,7 @@ export function bounds(mode:Mode, anchor:number, start:number, end:number, today
   const d = new Date(anchor*DAY)
   const monday = anchor-(d.getUTCDay()+6)%7
   const month = (n:number)=>Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)/DAY
-  const [from,to] = mode==='全程'?[start,today]:mode==='自定义'?[start,end]:
+  const [from,to] = mode==='累计'?[start,today]:mode==='自定义'?[start,end]:
     mode==='月'?[month(0),month(1)-1]:mode==='周'?[monday,monday+6]:[anchor,anchor]
   return {from,to:Math.min(today,to)}
 }

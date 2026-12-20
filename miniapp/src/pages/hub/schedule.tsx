@@ -34,14 +34,14 @@ export function Schedule({owner,countdown,taskId}:{owner:string;countdown:boolea
     if(save(rows=>[...rows,{title:name,when,created:Date.now(),taskId:chosen}]))setTitle('')
   }
   return <>
-    <PageHeader title={countdown?'考试倒数日':'学习提醒'} subtitle={countdown?'按本机日期计算 · 仅保存在本机':'本机每日提醒 · 仅前台提示，30 分钟内返回可补提醒'}/>
+    <PageHeader title={countdown?'倒数日':'学习提醒'} subtitle={countdown?'按本机日期计算 · 仅保存在本机':'本机每日提醒 · 仅前台提示，30 分钟内返回可补提醒'}/>
     <Card>
       {!countdown&&<Picker mode="selector" range={['不关联任务',...(tasks||[]).map(t=>t.title)]}
         value={(tasks||[]).findIndex(t=>t.id===chosen)+1} onChange={e=>setChosen(tasks?.[Number(e.detail.value)-1]?.id)}>
         <View className="study-link">{task?.title|| (chosen?'请重新选择待办':'关联待办（可选）')} ›</View>
       </Picker>}
       {tasks===null&&<View className="study-link" onClick={refresh}>待办读取失败，点此重试</View>}
-      <Input className="sf-input" value={title} maxlength={32} placeholder={countdown?'考试或目标名称':task?'默认使用任务名称':'提醒我做什么？'} onInput={e=>setTitle(e.detail.value)}/>
+      <Input className="sf-input" value={title} maxlength={32} placeholder={countdown?'事件名称':task?'默认使用任务名称':'提醒我做什么？'} onInput={e=>setTitle(e.detail.value)}/>
       {countdown?<Picker mode="date" value={when} start={date(new Date())} onChange={e=>setWhen(String(e.detail.value))}><View className="study-line study-link">目标日期　{when} ›</View></Picker>:
       <Picker mode="time" value={when} onChange={e=>setWhen(String(e.detail.value))}><View className="study-line study-link">每天　{when} ›</View></Picker>}
       <AppButton onClick={add}>{countdown?'添加倒数日':'新建提醒'}</AppButton>

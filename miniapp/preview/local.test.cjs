@@ -60,5 +60,5 @@ test('offline storage, retries and completed task invariants', async () => {
   assert.equal(kept.subjectId,null)
   assert.equal(kept.duration,18)
   assert.equal((await api.listSubjects()).length, 2)
-  assert.deepEqual([...data.keys()], ['sf_preview_v1_data'])
+  assert.deepEqual([...data.keys()], ['sf_preview_n_data'])
 })

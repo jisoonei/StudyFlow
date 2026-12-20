@@ -40,10 +40,10 @@ p.write_text(s[:s.index('  const { username')] + '''  const { username, token } 
 
 ''' + s[s.index('async function loadPersonal'):])
 for f, old, new in [
-    ('lib/schedule.ts','sf_schedule:v1:','sf_preview_v1_schedule:'),
-    ('pages/desk/index.tsx','sf_desk:v1:','sf_preview_v1_desk:'),
-    ('lib/focusTask.ts', 'sf_focus_task:', 'sf_preview_v1_focus:'),
-    ('lib/timerRecovery.ts', 'sf_timer:', 'sf_preview_v1_timer:'),
+    ('lib/schedule.ts','sf_schedule:v1:','sf_preview_n_schedule:'),
+    ('pages/desk/index.tsx','sf_desk:v1:','sf_preview_n_desk:'),
+    ('lib/focusTask.ts', 'sf_focus_task:', 'sf_preview_n_focus:'),
+    ('lib/timerRecovery.ts', 'sf_timer:', 'sf_preview_n_timer:'),
     ('app.config.ts', "navigationBarTitleText: 'StudyFlow'", "navigationBarTitleText: '萌爪伴学 · 本机体验'")]:
     p = Path('src') / f
     s = p.read_text()
@@ -51,8 +51,9 @@ for f, old, new in [
     p.write_text(s.replace(old, new))
 PY
 # Legacy preview storage belongs exclusively to the single offline demo user.
-sed -i "s/const raw=Taro.getStorageSync(studyKey(owner,dates))/const raw=Taro.getStorageSync(studyKey(owner,dates)) || Taro.getStorageSync(dates?'sf_preview_v1_dates':'sf_preview_v1_alarms')/" src/lib/localAgenda.ts
-sed -i 's/sf_subject_help:v1:/sf_preview_m_subject_help:/' src/components/SubjectField.tsx
+sed -i "s/const raw=Taro.getStorageSync(studyKey(owner,dates))/const raw=Taro.getStorageSync(studyKey(owner,dates)) || Taro.getStorageSync(dates?'sf_preview_n_dates':'sf_preview_n_alarms')/" src/lib/localAgenda.ts
+sed -i 's/sf_subject_help:v1:/sf_preview_n_subject_help:/' src/components/SubjectField.tsx
+sed -i 's/sf_prep_start:v1:/sf_preview_n_prep_start:/' src/components/Prep.tsx
 if grep -RE 'sf_schedule:v1:|Taro\.(login|request|uploadFile|connectSocket)|sf_token|sf_username|sf_timer:|sf_focus_task:' src; then exit 1; fi
 unset TARO_APP_API_BASE TARO_APP_TRANSPORT TARO_APP_CLOUD_ENV TARO_APP_CLOUD_SERVICE
 npm run typecheck

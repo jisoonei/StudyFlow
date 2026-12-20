@@ -30,7 +30,7 @@ for page in manifest["pages"]:
     for ext in ("js", "json", "wxml"):
         assert (wx / f"{page}.{ext}").is_file()
 js = "".join(p.read_text() for p in wx.rglob("*.js"))
-assert "sf_preview_v1_data" in js
+assert "sf_preview_n_data" in js
 for marker in ("sf_schedule:v1:", "sf_token", "sf_username", "sf_timer:", "sf_focus_task:", "/auth/login",
                "127.0.0.1", "api.linnai.online", "登录并绑定微信"):
     assert marker not in js, marker
@@ -63,9 +63,36 @@ def exercise(browser, origin, width, scenario):
         p.wait_for_timeout(350)
     p.goto(origin)
     see("还差 40 分钟")
+    if scenario == 'prep':
+        click("统计与历史 ›")
+        see("备考全程")
+        see("近 7 天比此前")
+        p.wait_for_timeout(500)
+        click("怎么算？")
+        see("自然日均含休息日")
+        click("收起")
+        click("日")
+        see("累计")
+        assert '20' in p.locator('.pr-sum').last.inner_text()
+        p.locator('.pr-arrow').first.click()
+        see("25分钟")
+        click("周")
+        see("记录时间归类")
+        click("月")
+        see("学习节奏")
+        click("自定义")
+        see("时间花在哪")
+        p.locator(".pr-subject").first.click()
+        see("收起")
+        p.locator('.pr-more').first.click()
+        p.locator('.pr-plot').first.locator('.pr-hit').first.click()
+        assert not errors,errors
+        print('PASS prep',width)
+        p.close()
+        return
     if scenario == "guide":
         p.evaluate("""() => {
-          const key='sf_preview_v1_data', state=JSON.parse(localStorage.getItem(key))
+          const key='sf_preview_n_data', state=JSON.parse(localStorage.getItem(key))
           const user=JSON.parse(state.data)
           user.subjects=[]
           state.data=JSON.stringify(user)
@@ -231,6 +258,8 @@ def exercise(browser, origin, width, scenario):
     p.reload()
     see("还差 33 分钟")
     click("统计与历史 ›")
+    see("备考全程")
+    click("近期与足迹 ›")
     see("学习足迹")
     see("学习趋势")
     see("专注时段")
@@ -270,7 +299,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / "
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         for w in (320, 390):
-            for scenario in ("guide", "subjects", "agenda", "core", "catchup"):
+            for scenario in ("prep", "guide", "subjects", "agenda", "core", "catchup"):
                 exercise(browser, f"http://127.0.0.1:{server.server_port}/", w, scenario)
         browser.close()
     server.shutdown()

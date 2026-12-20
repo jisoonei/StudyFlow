@@ -12,7 +12,7 @@ interface AuthState {
 
 interface AuthContextValue extends AuthState {
   isLoggedIn: boolean
-  loginWithPassword: (username: string, password: string, options?: { bindWechat?: boolean }) => Promise<void>
+  loginWithPassword: (username: string, password: string, options?: { bindWechat?: boolean }) => Promise<'bound'|'unconfirmed'|'conflict'>
   loginWithWechat: () => Promise<{ isNew: boolean }>
   logout: () => Promise<void>
   requireLogin: () => boolean
@@ -69,20 +69,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await setSession(result.token, result.username)
       setState({ token: result.token, username: result.username, ready: true })
 
-      // 已有账号登录后顺带绑定当前微信；绑定失败不影响登录结果
-      if (options?.bindWechat) {
-        const code = await getWechatCode()
-        if (code) {
-          try {
-            await api.bindWechat(code)
-          } catch (err) {
-            const message =
-              (err as { status?: number }).status === 401
-                ? '登录状态已失效，请重新登录'
-                : (err as Error).message || '微信绑定失败，可稍后在「我的」页重试'
-            Taro.showToast({ title: message, icon: 'none', duration: 3000 })
-          }
-        }
+      const code = options?.bindWechat ? await getWechatCode() : ''
+      if (!code) return 'unconfirmed' as const
+      try {
+        await api.bindWechat(code, result.token)
+        return 'bound' as const
+      } catch (err) {
+        const status = (err as {status?: number}).status
+        if (status === 401 || (err as {stale?:boolean}).stale) throw err
+        return status === 409 ? 'conflict' as const : 'unconfirmed' as const
       }
     },
     []

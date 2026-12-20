@@ -91,6 +91,7 @@ function AccountFocus({ username }: { username: string }) {
     return saved?.kind === 'focus' ? saved.timer : null
   }
 
+  const [catalogReady,setCatalogReady]=useState(false)
   const [subjects,setSubjects]=useState<Subject[]>([])
   const [selected,select]=useState<number|null>(null)
   const [receipt,setReceipt]=useState('')
@@ -114,10 +115,13 @@ function AccountFocus({ username }: { username: string }) {
 
   useDidShow(() => {
     setVisible(true)
+    setCatalogReady(false)
     void api.listSubjects().then(items=>{
+      if(owner!==ownerRef.current)return
+      setCatalogReady(true)
       setSubjects(items)
       select(old=>items.some(s=>s.id===old)?old:null)
-    }).catch(()=>Taro.showToast({title:'科目暂时无法读取',icon:'none'}))
+    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'科目暂时无法读取',icon:'none'})}})
     const study=takeStudy('focus',owner,guideToken)
     if(study?.minutes){
       if(focusBusy(owner)||readTask()||askRecord||description.trim()){
@@ -257,7 +261,7 @@ function AccountFocus({ username }: { username: string }) {
       if (ownerRef.current === owner) {
         setTimer(null)
         const label=subjects.find(s=>s.id===id)?.name
-        setReceipt(label ? label+' +'+minutes+' 分钟' : '已记录 '+minutes+' 分钟')
+        setReceipt(label ? '本次专注 '+minutes+' 分钟，已计入「'+label+'」' : '已记录 '+minutes+' 分钟')
         notify(message)
       }
     }
@@ -403,7 +407,7 @@ function AccountFocus({ username }: { username: string }) {
       ) : null}
 
       {receipt&&!timer&&<View className="sf-row" onClick={()=>Taro.navigateTo({url:'/pages/subjects/index'})}>
-        <Text>{receipt}</Text><Text className="sf-link">查看本周分布 ›</Text></View>}
+        <Text className="sf-receipt">{receipt}</Text><Text className="sf-link" style={{flexShrink:0}}>查看本周分布 ›</Text></View>}
       {/* 关联任务 */}
       <Card>
         {task ? (
@@ -419,7 +423,7 @@ function AccountFocus({ username }: { username: string }) {
           </View>
         ) : (
           timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.subjectId)?.name||'独立专注'}</Text>:
-          <SubjectField owner={owner} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
+          <SubjectField key={owner} ready={catalogReady} owner={owner} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
         )}
       </Card>
 

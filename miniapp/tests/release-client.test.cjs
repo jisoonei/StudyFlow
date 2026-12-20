@@ -47,3 +47,11 @@ test('switching accounts during a request discards a stale 401, current 401 clea
   await assert.rejects(c.api.me(),{status:401})
   assert.equal(await c.getToken(),'')
 })
+test('a delayed WeChat code cannot bind to a different session', async()=>{
+  const c=setup(async()=>({statusCode:200,data:{username:'alice'}}))
+  c.state.set('sf_token','other')
+  await assert.rejects(c.api.bindWechat('late-code','fake-token'),{stale:true})
+  assert.equal(c.calls.length,0)
+  await c.api.bindWechat('fresh-code','other')
+  assert.equal(c.calls[0].header.Authorization,'Bearer other')
+})

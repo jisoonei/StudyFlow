@@ -14,13 +14,15 @@ cat >src/lib/auth.tsx <<'TS'
 import type { PropsWithChildren } from 'react'
 export function AuthProvider({ children }: PropsWithChildren) { return <>{children}</> }
 export function useAuth() {
-  return { token: 'offline', username: '小爪', ready: true, isLoggedIn: true, loginWithPassword: async (...args: unknown[])=>{}, loginWithWechat:async()=>({isNew:false}) }
+  return { token: 'offline', username: '小爪', ready: true, isLoggedIn: true, loginWithPassword: async (...args: unknown[])=>'unconfirmed' as string, loginWithWechat:async()=>({isNew:false}) }
 }
 TS
 python - <<'PY'
 from pathlib import Path
 p=Path('src/pages/login/index.tsx')
-s=p.read_text().replace('<Input','<Input disabled').replace('登录并绑定微信','模拟登录并进入').replace('新用户，用微信创建账号','模拟微信进入').replace('和你一起，慢慢变好','仅预览 · 输入已关闭，不会绑定微信').replace("useState('')","useState('体验')",2)
+s=p.read_text().replace('<Input','<Input disabled').replace('登录并绑定微信','模拟登录并进入').replace('继续使用微信','模拟微信进入').replace('和你一起，慢慢变好','仅预览 · 输入已关闭，不会绑定微信').replace("useState('')","useState('体验')",2)
+s=s.replace("title:message,", "title:'本机体验，不会登录或绑定',")
+s=s.replace("欢迎来到萌爪伴学","本机体验 · 模拟登录").replace("确认登录方式","模拟微信登录")
 s=s.replace('placeholder="用户名"','placeholder="用户名"').replace('value={username}',"value='体验账号'").replace('value={password}',"value='offline'")
 p.write_text(s)
 p = Path('src/pages/profile/index.tsx')
@@ -50,6 +52,7 @@ for f, old, new in [
 PY
 # Legacy preview storage belongs exclusively to the single offline demo user.
 sed -i "s/const raw=Taro.getStorageSync(studyKey(owner,dates))/const raw=Taro.getStorageSync(studyKey(owner,dates)) || Taro.getStorageSync(dates?'sf_preview_v1_dates':'sf_preview_v1_alarms')/" src/lib/localAgenda.ts
+sed -i 's/sf_subject_help:v1:/sf_preview_m_subject_help:/' src/components/SubjectField.tsx
 if grep -RE 'sf_schedule:v1:|Taro\.(login|request|uploadFile|connectSocket)|sf_token|sf_username|sf_timer:|sf_focus_task:' src; then exit 1; fi
 unset TARO_APP_API_BASE TARO_APP_TRANSPORT TARO_APP_CLOUD_ENV TARO_APP_CLOUD_SERVICE
 npm run typecheck

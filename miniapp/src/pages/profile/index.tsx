@@ -33,7 +33,7 @@ export default function ProfilePage() {
     }
     try {
       setBinding(true)
-      await api.bindWechat(code)
+      await api.bindWechat(code, token)
       Taro.showToast({ title: '绑定成功', icon: 'success' })
     } catch (err) {
       const status = (err as { status?: number }).status

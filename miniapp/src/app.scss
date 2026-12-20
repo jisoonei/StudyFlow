@@ -483,3 +483,17 @@ page {
 .sf-focus-clock__sub{font-size:22rpx;color:#786e87}
 .profile-hero{display:flex;align-items:center;justify-content:space-between;gap:12rpx;background:linear-gradient(120deg,#e8defc,#fce8f4);padding:28rpx 10rpx 28rpx 36rpx;border-radius:36rpx;overflow-wrap:anywhere}
 .profile-hero .home-pal{flex-shrink:0}
+
+.sf-modal.sf-help {
+  top:0; bottom:0; left:0; right:0; z-index:1000; align-items:flex-end;
+  .sf-modal__mask {top:0; bottom:0; left:0; right:0}
+  .sf-modal__panel {
+    width:100%; max-width:900rpx; box-sizing:border-box; background:#fff;
+    padding:44rpx 40rpx 36rpx; padding-bottom:calc(36rpx + env(safe-area-inset-bottom));
+    border-radius:40rpx 40rpx 0 0; font-size:28rpx; line-height:1.65; color:#534563;
+    max-height:90vh; overflow-y:auto; gap:20rpx;
+  }
+  .sf-help-title {font-size:36rpx; font-weight:700; color:#49345F}
+}
+.sf-help-link {color:#785bb0; text-align:center; padding:20rpx 0; font-size:26rpx}
+.sf-receipt {flex:1; min-width:0; overflow-wrap:anywhere}

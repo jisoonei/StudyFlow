@@ -134,7 +134,7 @@ export const api = {
     request<AuthResult>('/auth/register', { method: 'POST', data: { username, password } }),
   wechatLogin: (code: string) =>
     request<WechatAuthResult>('/auth/wechat/login', { method: 'POST', data: { code } }),
-  bindWechat: (code: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code } }),
+  bindWechat: (code: string, expectedToken?: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code }, expectedToken }),
   me: () => request<{ username: string }>('/auth/me'),
 
   getDashboardSummary: async (): Promise<HomeSummary> => {

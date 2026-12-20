@@ -1,3 +1,4 @@
+import { validRecords } from "../lib/focusRange";
 import { dateKey } from "../lib/calendar";
 import Analysis from "../components/Analysis";
 import type { CalendarState } from "../components/Footprints";
@@ -97,7 +98,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   };
 
   const records = useMemo<HistoryRecord[]>(() => {
-    const list = (sessions ?? []).map((s: Session) => ({
+    const list = validRecords(sessions ?? [], Date.now()).map((s: Session) => ({
       id: s.id,
       time: s.timestamp,
       title: s.title || subjectName(s.subjectId),

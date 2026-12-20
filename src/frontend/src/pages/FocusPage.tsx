@@ -44,7 +44,7 @@ import {
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useAddSession } from "../hooks/useQueries";
+import { useGetSubjects, useAddSubject, useAddSession } from "../hooks/useQueries";
 import "./focus.css";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "date-fns/locale";
@@ -137,6 +137,23 @@ interface AskRecord {
 
 export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderLaunch:Exclude<ReminderLink,{kind:"task"}>|null}) {
   const addSession = useAddSession();
+  const {data: subjects, isError: subjectError} = useGetSubjects();
+  const addSubject = useAddSubject();
+  const [subject, pick] = useState("");
+  const [draftSubject, editSubject] = useState<string | null>(null);
+  async function createSubject() {
+    const name = draftSubject?.trim();
+    if (!name || addSubject.isPending) return;
+    const owner = getActiveAccount();
+    try {
+      const existing = subjects?.find(s => s.name === name);
+      const id = existing?.id ?? await addSubject.mutateAsync({name,color:"#9374cf",dailyGoal:null});
+      if (owner === getActiveAccount()) {
+        pick(String(id));
+        editSubject(null);
+      }
+    } catch { toast.error("科目创建失败，请重试"); }
+  }
 
   const [mode, setMode] = useState<FocusMode>("free");
   const [description, setDescription] = useState("");
@@ -207,6 +224,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       mode,
       clientId: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
       description: description.trim(),
+      subjectId: subjects?.find(s=>String(s.id)===subject)?.id ?? null,
       targetSec: targetMin ? targetMin * 60 : null,
       accumulatedSec: 0,
       resumedAt: Date.now(),
@@ -243,11 +261,13 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   ) => {
     const ownerKey = owner ?? "";
     if (savingFocus.has(ownerKey)) return;
-    if (focusFor(owner)?.clientId !== clientId) return;
+    const current = focusFor(owner);
+    if (!current || current.clientId !== clientId) return;
+    const subjectId = current.subjectId ?? null;
     savingFocus.add(ownerKey);
     const clear = checkpoint(owner, {
       kind: "focus",
-      timer: { mode: recMode, description: recDescription, targetSec: null,
+      timer: { subjectId, mode: recMode, description: recDescription, targetSec: null,
         accumulatedSec: seconds, resumedAt: null, clientId },
     });
     const cfg = MODE_CONFIG[recMode];
@@ -262,6 +282,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         () => focusFor(owner) !== null,
         () => {
           saveFocusFor(owner, {
+            subjectId,
             mode: recMode,
             description: recDescription,
             targetSec: null,
@@ -279,7 +300,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         return;
       }
       await addSession.mutateAsync({
-        subjectId: null,
+        subjectId,
         duration: minutes,
         notes,
         clientId,
@@ -562,11 +583,27 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
                 </button>;
               })}
             </div>
+            <div className="sf-subject-pick">
+              {draftSubject === null ? <>
+                <label htmlFor="focus-subject">科目（选填）</label>
+                <select id="focus-subject" value={subjects?.some(s=>String(s.id)===subject) ? subject : ""} onChange={e=>pick(e.target.value)}>
+                  <option value="">不选科目</option>
+                  {subjects?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <button type="button" onClick={()=>editSubject("")}>＋ 新建科目</button>
+              </> : <>
+                <Input aria-label="科目名称" placeholder="科目名称" maxLength={20} disabled={addSubject.isPending}
+                  value={draftSubject} onChange={e=>editSubject(e.target.value)}/>
+                <button type="button" disabled={!draftSubject.trim() || addSubject.isPending} onClick={createSubject}>保存</button>
+                <button type="button" disabled={addSubject.isPending} onClick={()=>editSubject(null)}>取消</button>
+              </>}
+              {subjectError && <span>科目读取失败，仍可不选科目开始。</span>}
+            </div>
             <div className="sf-focus-description">
               <Label htmlFor="focus-description">专注描述（选填）</Label>
               <Input id="focus-description" placeholder="这次想完成什么？" value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl" data-ocid="focus.description.input" />
             </div>
-            <Button onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
+            <Button disabled={draftSubject !== null} onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
             <button type="button" className="sf-reminder-origin-action" onClick={()=>onSchedule({title:description.trim()||MODE_CONFIG[mode].label,link:{kind:"focus",mode,minutes:targetMin,description}})}><Bell size={16}/>预约这次专注</button>
           </section>
         </div>

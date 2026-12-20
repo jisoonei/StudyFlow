@@ -1,4 +1,6 @@
-import { isValidEvent } from "../lib/dashboardAnalytics";
+import { validRecords } from "../lib/focusRange";
+import FocusRange from "./FocusRange";
+import { useAuth } from "../hooks/useAuth";
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
@@ -30,10 +32,9 @@ export default function Analysis({
   const daily = new Map<string, number>();
   const groups = new Map<string, number>();
   const periods = [0, 0, 0, 0];
-  const entries = (data ?? []).filter(
-    (s) =>
-      isValidEvent(s, Date.now()) && dateKey(s.timestamp).startsWith(month),
-  );
+  const { username } = useAuth();
+  const records = validRecords(data ?? [], Date.now());
+  const entries = records.filter(s => dateKey(s.timestamp).startsWith(month));
   for (const e of entries) {
     const key = dateKey(e.timestamp);
     daily.set(key, (daily.get(key) ?? 0) + e.duration);
@@ -62,6 +63,7 @@ export default function Analysis({
   const tooltipStyle = { borderRadius: 12, border: "1px solid #cdb8f5", boxShadow: "0 4px 16px #49345f12" };
   return (
     <div className="sf-analysis sf-analysis-v2">
+      {data && !isError && <FocusRange key={username} owner={username} rows={records} subjects={subjects}/>}
       <div className="sf-analysis-overview">
         <Footprints value={calendar} onChange={onChange} onSelect={onChange} />
         <section className="sf-card sf-analysis-trend">

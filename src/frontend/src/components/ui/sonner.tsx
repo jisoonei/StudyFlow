@@ -13,6 +13,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       style={
         {
           // Sonner expects complete CSS colors, not bare OKLCH component tuples.
+          fontFamily: "inherit",
           "--normal-bg": "var(--sf-a1-card, #FCFAFF)",
           "--normal-text": "#49345F",
           "--normal-border": "#E6DAF5",

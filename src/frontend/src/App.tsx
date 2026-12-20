@@ -1,3 +1,4 @@
+import OrganizerSync from "./components/OrganizerSync";
 import type { Prefill } from "./lib/companion/parse";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
@@ -193,7 +194,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <OrganizerSync key={username} owner={username ?? ""}>
       <Layout
         onEdit={() => setEditing(true)}
         currentPage={currentPage}
@@ -207,6 +208,6 @@ export default function App() {
       />
       <ReminderWatcher onOpenTarget={openReminderTarget} />
       <Toaster />
-    </>
+    </OrganizerSync>
   );
 }

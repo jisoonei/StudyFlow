@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { SyncStatus } from "../components/OrganizerSync";
+import { useEffect, useState } from "react";
 import type { Session, Subject } from "../api/types";
 import { dateKey } from "../lib/calendar";
 import { focusRange } from "../lib/focusRange";
@@ -17,12 +18,19 @@ export default function FocusRange({ rows, subjects, owner }: {
   const now = Date.now(), today = dateKey(now);
   const first = dateKey(rows.reduce((t,r) => Math.min(t,r.timestamp),now));
   const key = "studyflow:focus-start:"+owner;
-  const [start,setStart] = useState(() => {
+  const readStart = () => {
     try {
       const s = owner && localStorage.getItem(key);
       return s && /^\d{4}-\d\d-\d\d$/.test(s) && s <= today && dateKey(Date.parse(s)) === s ? s : "";
     } catch { return ""; }
-  });
+  };
+  const [start,setStart] = useState(readStart);
+  useEffect(()=>{
+    const refresh=()=>setStart(readStart());
+    window.addEventListener("studyflow:organizer-change",refresh);
+    window.addEventListener("storage",refresh);
+    return ()=>{window.removeEventListener("studyflow:organizer-change",refresh);window.removeEventListener("storage",refresh);};
+  },[key]);
   const [warning,warn] = useState(false);
   const [range,setRange] = useState<[string,string] | null>(null);
   const [from,to] = range ?? [start || first,today];
@@ -34,6 +42,7 @@ export default function FocusRange({ rows, subjects, owner }: {
     try {
       if (value) localStorage.setItem(key,value);
       else localStorage.removeItem(key);
+      window.dispatchEvent(new Event("studyflow:organizer-change"));
       warn(false);
     } catch { warn(true); }
   }
@@ -48,7 +57,7 @@ export default function FocusRange({ rows, subjects, owner }: {
         onChange={e=>range ? setRange([e.target.value,to]) : save(e.target.value)}/></label>
       {range ? <label>结束日期<input type="date" value={to} min={from} max={today}
         onChange={e=>setRange([from,e.target.value])}/></label> : <>
-        <span>至今天</span>{start && <button type="button" onClick={()=>save("")}>恢复默认</button>}</>}
+        <span>至今天</span><SyncStatus/>{start && <button type="button" onClick={()=>save("")}>恢复默认</button>}</>}
     </div>
     {warning && <p role="status">统计起点仅本次有效。</p>}
     {!result || to > today || from < "1970-01-01" ? <p role="alert">请选择有效日期区间。</p> : <>
@@ -65,6 +74,6 @@ export default function FocusRange({ rows, subjects, owner }: {
           <progress max={result.total} value={m}/><span>{duration(m)} · {(m*100/result.total).toFixed(1)}%</span>
         </div>)}</details>}
     </>}
-    <details><summary>统计说明</summary>按北京时间统计已保存的记录。自然日均包含休息日，专注日均只算有记录的日期。累计起点按账号保存在本机，区间选择仅影响本卡片。</details>
+    <details><summary>统计说明</summary>按北京时间统计已保存的记录。自然日均包含休息日，专注日均只算有记录的日期。累计起点随账号同步，区间选择仅影响本卡片。</details>
   </section>;
 }

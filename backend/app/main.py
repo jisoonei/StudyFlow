@@ -21,11 +21,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 from fastapi.responses import JSONResponse
 
-from . import auth, dashboard, models, reads, reliable, schemas, task_requests, wechat
+from . import auth, dashboard, models, organizer, reads, reliable, schemas, task_requests, wechat
 from .database import get_db
 
 app = FastAPI(title="StudyFlow API")
 app.include_router(task_requests.router)
+app.include_router(organizer.router)
 
 # 所有业务路由挂在 router 上，下面统一挂 /api/v1（旧 /api 兼容保留）
 router = APIRouter()

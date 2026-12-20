@@ -63,10 +63,41 @@ def exercise(browser, origin, width, scenario):
         p.wait_for_timeout(350)
     p.goto(origin)
     see("还差 40 分钟")
+    if scenario == "guide":
+        p.evaluate("""() => {
+          const key='sf_preview_v1_data', state=JSON.parse(localStorage.getItem(key))
+          const user=JSON.parse(state.data)
+          user.subjects=[]
+          state.data=JSON.stringify(user)
+          localStorage.setItem(key,JSON.stringify(state))
+        }""")
+        click("专注")
+        see("＋ 新建科目")
+        assert not p.locator(".sf-help").count()
+        click("＋ 新建科目")
+        see("继续新建")
+        click("继续新建")
+        p.locator('input[placeholder="科目名称"]').wait_for()
+        click("计划")
+        click("＋ 新建任务")
+        click("＋ 新建科目")
+        p.locator('input[placeholder="科目名称"]').last.wait_for()
+        assert not p.locator(".sf-help").count()
+        click("科目有什么用？")
+        see("集合用来整理待办")
+        click("知道了")
+        assert not errors, errors
+        print("PASS one-time cross-page help and manual revisit",width)
+        p.close()
+        return
     if scenario == 'subjects':
         click("计划")
         click("＋ 新建任务")
         p.locator('input[placeholder="任务标题"]').fill("精听训练")
+        assert not p.locator(".sf-help").count()
+        click("科目有什么用？")
+        see("集合用来整理待办")
+        click("知道了")
         click("＋ 新建科目")
         p.locator('input[placeholder="科目名称"]').fill("英语听力")
         click("保存并选择")
@@ -80,7 +111,7 @@ def exercise(browser, origin, width, scenario):
         click("开始专注")
         p.clock.fast_forward(1080000)
         click("结束")
-        see("英语听力 +18 分钟")
+        see("本次专注 18 分钟，已计入「英语听力」")
         click("查看本周分布 ›")
         see("18 分钟 · 47%")
         p.go_back()
@@ -93,7 +124,7 @@ def exercise(browser, origin, width, scenario):
         p.reload()
         see("继续")
         click("结束")
-        see("英语听力 +6 分钟")
+        see("本次专注 6 分钟，已计入「英语听力」")
         click("查看本周分布 ›")
         see("24 分钟 · 55%")
         assert not errors, errors
@@ -219,10 +250,14 @@ def exercise(browser, origin, width, scenario):
     assert p.evaluate("localStorage.getItem('sf_token')") == "sentinel"
     click("预览登录页")
     see("仅预览")
+    click("账号与同步说明")
+    see("仅保存在本机")
+    click("知道了")
     click("已有账号登录")
     assert p.locator('input[placeholder="密码"]').is_disabled()
     click("返回登录选择")
-    click("微信一键登录")
+    click("微信登录")
+    see("无法自动合并网页记录")
     click("模拟微信进入")
     see("还差 33 分钟")
     assert not errors, errors
@@ -235,7 +270,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / "
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         for w in (320, 390):
-            for scenario in ("subjects", "agenda", "core", "catchup"):
+            for scenario in ("guide", "subjects", "agenda", "core", "catchup"):
                 exercise(browser, f"http://127.0.0.1:{server.server_port}/", w, scenario)
         browser.close()
     server.shutdown()

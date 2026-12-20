@@ -157,10 +157,10 @@ export function validReminderLink(link: unknown): link is ReminderLink {
 export function reminderKind(r: Reminder): string {
   if(!r.link)return "自定义";
   if(!validReminderLink(r.link))return "关联异常";
-  return r.link.kind==="task"?"任务":r.link.kind==="exam"?"考试":"专注";
+  return r.link.kind==="task"?"任务":r.link.kind==="exam"?"倒数日":"专注";
 }
 export function reminderAction(r: Reminder): string {
-  return !r.link?"知道了":!validReminderLink(r.link)?"查看提醒":r.link.kind==="task"?"前往任务":r.link.kind==="exam"?"查看考试":"准备专注";
+  return !r.link?"知道了":!validReminderLink(r.link)?"查看提醒":r.link.kind==="task"?"前往任务":r.link.kind==="exam"?"查看倒数日":"准备专注";
 }
 export function nextReminder(rows: readonly Reminder[],now:number): {r:Reminder;at:number}|undefined {
   return rows.map(r=>({r,at:nextOccurrence(r,now)})).filter((x):x is {r:Reminder;at:number}=>x.at!==null)

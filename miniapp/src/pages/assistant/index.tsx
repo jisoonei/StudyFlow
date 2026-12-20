@@ -120,7 +120,7 @@ function Chat(){
     {!messages.length?<View className="welcome">
       <View className="aura"><Image className="pal" mode="aspectFit" src={pal}/></View>
       <View className="headline">今天，想学点什么？</View>
-      <Text className="sf-subtitle">也可以问我「下次提醒」或「考试倒数」。</Text>
+      <Text className="sf-subtitle">也可以问我「下次提醒」或「最近的倒数日」。</Text>
     </View>:<ScrollView className="talk" scrollY scrollTop={bottom}>
       {messages.map((m,i)=><View key={i} id={'msg'+i} className={m.mine?'bubble mine':'bubble'}>
         {m.text}

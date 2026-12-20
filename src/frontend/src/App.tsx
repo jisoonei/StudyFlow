@@ -140,7 +140,7 @@ export default function App() {
         if(getActiveTimer()){toast.warning("请先结束当前计时，再查看安排。");return false;}
         navigate("plan");setReminderLaunch(l);return true;
       }
-      if(l.kind==="exam"&&!loadCountdowns().some(e=>e.id===l.examId&&daysLeft(e.date)>=0)){toast.error("考试已结束或删除，请编辑提醒。");return false;}
+      if(l.kind==="exam"&&!loadCountdowns().some(e=>e.id===l.examId&&daysLeft(e.date)>=0)){toast.error("倒数日已结束或删除，请编辑提醒。");return false;}
       navigate("focus");setReminderLaunch(l);return true;
     }finally{targetBusy.current=false;}
   }

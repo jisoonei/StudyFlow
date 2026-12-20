@@ -48,8 +48,8 @@ export default function SubjectField({items,value,onChange,onCreated,owner,ready
   }
   return <View style={{marginTop:'24rpx'}}>
     <View className="sf-row"><Text>科目（选填）</Text>
-      <Text className="sf-link" onClick={()=>show('manual')}>科目有什么用？</Text></View>
-    {help&&<HelpSheet title="科目帮你看清时间花在哪" close={closeHelp} action={help==='create'?'继续新建':'知道了'}>
+      <Text className="sf-link" onClick={()=>show('manual')}>科目说明</Text></View>
+    {help&&<HelpSheet title="科目说明" close={closeHelp} action={help==='create'?'继续新建':'知道了'}>
       <View>集合用来整理待办，比如「期末复习」。</View>
       <View>科目用来统计时间。给「练听力」选上英语，专注 20 分钟并保存，本周英语就多记 20 分钟。</View>
       <View className="sf-muted">不选科目也能专注，时长照常计入总数。</View>

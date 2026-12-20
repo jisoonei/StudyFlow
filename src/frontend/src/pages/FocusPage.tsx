@@ -155,7 +155,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   const [, forceTick] = useState(0);
   const [askRecord, setAskRecord] = useState<AskRecord | null>(null);
 
-  // 考试倒计时
+  // 倒数日
   const [countdowns, setCountdowns] = useState<ExamCountdown[]>(loadCountdowns);
   const [cdOpen, setCdOpen] = useState(false);
   const [cdName, setCdName] = useState("");
@@ -341,14 +341,14 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   const handleAddCountdown = (e: React.FormEvent) => {
     e.preventDefault();
     if (!cdName.trim() || !cdDate) {
-      toast.error("请填写考试名称和日期");
+      toast.error("请填写事件名称和日期");
       return;
     }
     persistCountdowns([
       ...countdowns,
       { id: Date.now().toString(), name: cdName.trim(), date: cdDate },
     ]);
-    toast.success("已添加考试倒计时");
+    toast.success("已添加倒数日");
     setCdName("");
     setCdDate("");
     setCalendarOpen(false);
@@ -372,10 +372,10 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     <div className="sf-page-container sf-focus-page w-full max-md:p-6 flex flex-1 flex-col" data-ocid="focus.page">
       <h1 className="sr-only">开始专注</h1>
 
-      {/* 考试倒计时 */}
+      {/* 倒数日 */}
       {!timer && <section className="sf-focus-exams">
         <div className="sf-focus-exam-header">
-          <h2><CalendarDays size={19} /> 考试倒计时</h2>
+          <h2><CalendarDays size={19} /> 倒数日</h2>
           <Dialog open={cdOpen} onOpenChange={(open) => { setCdOpen(open); if (!open) setCalendarOpen(false); }}>
             <DialogTrigger asChild>
               <Button
@@ -383,30 +383,30 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
                 className="sf-focus-secondary sf-focus-add-exam"
                 data-ocid="focus.add_countdown_button"
               >
-                <Plus size={18} /> 添加考试
+                <Plus size={18} /> 添加倒数日
               </Button>
             </DialogTrigger>
             <DialogContent className="sf-compact-dialog sf-exam-dialog rounded-3xl" style={examViewport} onOpenAutoFocus={(e) => { if (window.matchMedia("(max-width: 767px)").matches) e.preventDefault(); }}>
               <DialogHeader>
                 <DialogTitle className="font-extrabold">
-                  添加考试倒计时
+                  添加倒数日
                 </DialogTitle>
               </DialogHeader>
               <form onSubmit={handleAddCountdown} className="sf-profile-form">
                 <div className="sf-profile-fields">
                 <div className="space-y-1.5">
-                  <Label>考试名称</Label>
+                  <Label>事件名称</Label>
                   <Input
-                    placeholder="例如：考研 / 期末考试"
+                    placeholder="例如：项目交付、旅行、考试"
                     value={cdName}
                     onChange={(e) => setCdName(e.target.value)}
                     className="rounded-xl"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>考试日期</Label>
+                  <Label>目标日期</Label>
                   <button type="button" className="sf-exam-date-trigger" aria-expanded={calendarOpen} onClick={() => setCalendarOpen((v) => !v)}>
-                    <CalendarDays size={18} /> {cdDate || "选择考试日期"}
+                    <CalendarDays size={18} /> {cdDate || "选择目标日期"}
                   </button>
                   {calendarOpen && <DayPicker
                     className="sf-exam-calendar"
@@ -450,15 +450,15 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
                   <div className="sf-focus-exam-days">
                     {d > 0 ? <><b>{d}</b><span>天</span></> : <strong>{d === 0 ? "今天" : "已结束"}</strong>}
                   </div>
-                  <button type="button" onClick={() => removeCountdown(cd.id)} aria-label={`删除倒计时 ${cd.name}`} className="sf-focus-exam-remove"><X size={17} /></button>
+                  <button type="button" onClick={() => removeCountdown(cd.id)} aria-label={`删除倒数日 ${cd.name}`} className="sf-focus-exam-remove"><X size={17} /></button>
                   {d>=0&&<button type="button" className="sf-reminder-origin-action sf-reminder-exam-action" onClick={()=>onSchedule({title:cd.name,link:{kind:"exam",examId:cd.id}})}><Bell size={15}/>设置提醒</button>}
                 </div>
               );
             })}
           </div>
         )}
-        {sortedCountdowns.length > 3 && <button type="button" className="sf-focus-exam-more" aria-expanded={allExams} onClick={() => setAllExams((v) => !v)}>{allExams ? "收起考试" : `查看全部 ${sortedCountdowns.length} 场考试`}</button>}
-        {sortedCountdowns.length === 0 && <p className="sf-focus-exam-empty">添加考试日期，随时查看备考进度。</p>}
+        {sortedCountdowns.length > 3 && <button type="button" className="sf-focus-exam-more" aria-expanded={allExams} onClick={() => setAllExams((v) => !v)}>{allExams ? "收起倒数日" : `查看全部 ${sortedCountdowns.length} 个倒数日`}</button>}
+        {sortedCountdowns.length === 0 && <p className="sf-focus-exam-empty">添加重要日期，查看剩余天数。</p>}
       </section>}
 
       {timer ? (

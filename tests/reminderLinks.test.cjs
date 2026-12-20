@@ -7,7 +7,7 @@ let count=0;
 const check=(x,y)=>{assert.deepEqual(x,y);count++};
 for (const link of [task,focus,exam,{...focus,minutes:null},{...focus,minutes:1},{...focus,minutes:180}])check(r.validReminderLink(link),true);
 for (const link of [null,{},'focus',{kind:'task',taskId:'7',owner:'x'},{...task,owner:''},{...task,taskId:1.5},{...exam,examId:''},{...focus,mode:'toString'},{...focus,minutes:0},{...focus,minutes:181},{...focus,minutes:2.5},{...focus,description:null}])check(r.validReminderLink(link),false);
-for (const [link,kind,action] of [[undefined,'自定义','知道了'],[task,'任务','前往任务'],[focus,'专注','准备专注'],[exam,'考试','查看考试'],[{},'关联异常','查看提醒']]){check(r.reminderKind({...base,link}),kind);check(r.reminderAction({...base,link}),action);}
+for (const [link,kind,action] of [[undefined,'自定义','知道了'],[task,'任务','前往任务'],[focus,'专注','准备专注'],[exam,'倒数日','查看倒数日'],[{},'关联异常','查看提醒']]){check(r.reminderKind({...base,link}),kind);check(r.reminderAction({...base,link}),action);}
 check(r.nextReminder([],now),undefined);
 check(r.nextReminder([{...base,enabled:false}],now),undefined);
 check(r.nextReminder([{...base,id:'late',time:'12:00'},base],now).r.id,'r');

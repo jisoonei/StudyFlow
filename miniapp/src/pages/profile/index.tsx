@@ -199,7 +199,7 @@ function Personal({ token, username }: { token: string; username: string }) {
             className="sf-row study-line"
             onClick={() => Taro.navigateTo({ url: '/pages/history/index' })}
           >
-            <Text>学习统计与历史</Text>
+            <Text>专注统计</Text>
             <Text className="study-link">查看 ›</Text>
           </View>
         </>

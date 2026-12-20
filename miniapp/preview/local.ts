@@ -17,7 +17,7 @@ interface State {
   collections: TaskCollection[]
   events: (Session & { clientId?: string })[]
 }
-const key = 'sf_preview_v1_data'
+const key = 'sf_preview_n_data'
 function seed(): State {
   const now = Date.now()
   const yesterday = Math.floor((now + 28800000) / 86400000) * 86400000 - 28800000 - 86400000
@@ -34,6 +34,13 @@ function seed(): State {
         createdAt: now - 1200000, completedAt: now }
     ],
     events: [
+      // Deterministic older sessions for the N preview only. Leave recent fixtures unchanged.
+      ...Array.from({length:173},(_,i)=>i+7).flatMap(i=>i%8===0?[]:[8,10,15,20].map((hour,j)=>({
+        id:100000+i*4+j,subjectId:j===0||j===3?2:1,
+        title:['精听练习','网络层复习','计网真题','英语阅读'][j],
+        timestamp:yesterday-(i-1)*86400000+hour*3600000,
+        duration:30+(i*37+j*11)%60
+      }))),
       { id: 7, duration: 20, taskId: 6, title: '读一篇英语短文', timestamp: now },
       { id: 8, duration: 10, subjectId: null, timestamp: yesterday + 9 * 3600000, notes: '刷题：复习传输层' },
       { id: 13, duration: 15, subjectId: null, timestamp: yesterday + 19 * 3600000, notes: '刷题：复习传输层' },

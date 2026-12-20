@@ -1,3 +1,4 @@
+import Prep from '../../components/Prep'
 import { Footprint } from '../../components/Footprint'
 import { analyze } from '../../lib/analysis'
 import { Charts, Milestones } from '../../components/Insights'
@@ -6,7 +7,7 @@ import { View, Text } from '@tarojs/components'
 import { AppButton, Card, EmptyState, PageHeader } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { api } from '../../api/client'
-import { studyTime, summarize } from '../../lib/study'
+import { studyDay, studyTime, summarize } from '../../lib/study'
 import { useVisibleData } from '../../lib/useVisibleData'
 
 async function loadHistory() {
@@ -14,7 +15,7 @@ async function loadHistory() {
   const names = new Map(subjects.map((s) => [s.id, s.name]))
   const now = Date.now()
   const stats = summarize(events, now)
-  return { ...stats, ...analyze(stats, subjects, tasks, now), names }
+  return { catalog:subjects, asOf:studyDay(now), ...stats, ...analyze(stats, subjects, tasks, now), names }
 }
 
 export default function HistoryPage() {
@@ -24,6 +25,8 @@ export default function HistoryPage() {
 
 function History() {
   const { data, failed, refresh } = useVisibleData(loadHistory)
+  const { username } = useAuth()
+  const [recent,setRecent]=useState(false)
   const [limit, setLimit] = useState(15)
   if (!data)
     return (
@@ -50,13 +53,18 @@ function History() {
     id == null ? '未绑定科目' : data.names.get(id) || '科目已不可用'
   return (
     <View className="sf-page sf-study">
-      <PageHeader title="学习统计" subtitle="按北京时间统计，仅包含已保存的记录" />
-      <Charts data={data} />
-      <Footprint data={data} />
-      <Milestones data={data} />
+      <View className="pr-row">
+        <PageHeader title={recent?'近期与足迹':'专注统计'} />
+        <Text className="pr-action" onClick={()=>setRecent(!recent)}>{recent?'回到专注统计':'近期与足迹 ›'}</Text>
+      </View>
+      {recent ? <>
+        <Charts data={data} />
+        <Footprint data={data} />
+        <Milestones data={data} />
+      </> : <Prep rows={data.rows} subjects={data.catalog} today={data.asOf} owner={username} />}
       <Card>
         <View className="sf-row">
-          <Text>历史记录</Text>
+          <Text>全部历史记录</Text>
           <Text className="sf-muted">累计 {data.total} 分钟</Text>
         </View>
         {data.rows.slice(0, limit).map((r) => (

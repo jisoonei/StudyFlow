@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| FOCUS-23 | GPT Work 双端实现及隔离联调通过 | [#88@f642b14](https://github.com/jisoonei/StudyFlow/pull/88) ← #87@2f6e884 | 集合、计时、书桌、历史、日期、迁移 | 待 ECS 登录、隔离迁移及微信真机，未合并未发布 |
+| FOCUS-23 | GPT Work 网页、香港 ECS 生产已切换 | [#89 main@be75024](https://github.com/jisoonei/StudyFlow/pull/89) · [#88 后端及小程序 f642b14](https://github.com/jisoonei/StudyFlow/pull/88) | 集合、计时、书桌、历史、日期、迁移 | 微信游客包已生成，待正式配置及真机，详见最新记录 |
 | CLOUD-20 | GPT Work 网页云同步隔离通过 | #87@2f6e884 ← #86 | 学习提醒、倒数日、统计起点 | 待正式授权和发布，小程序未接 |
 | WEB-STATS-20 | GPT Work 网页实现与隔离验收通过 | #86@4708641 ← #85 | 累计区间、科目分布、自由专注归科及重试 | 待真实联调、未合并未部署 |
 | PREP-20 | GPT Work 修订及本地验收完成 | #85@ec2cac3 | 专注统计、两端命名与 N2 | 待联网真机，未合并未部署 |
@@ -155,6 +155,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-23 · FOCUS-23 正式发布记录
+
+- 用户已要求联调通过后部署。香港 ECS 在断网项目恢复备份，跨账号及任务归属不一致、历史时长差均为 0。应用权限写入和回滚通过，HTTP 冒烟 50 项通过，临时演练容器和卷已清理。停写后制作最终一致性备份，验证摘要，在专用新库迁移 c3d6e9f12a45 → b22300000001，核对表行数、用户日时长、触发器与应用写入回滚。新备份和 HTTPS 验收标记均通过。正式 API 健康、Web CORS、POST 预检正常。恢复会话后回读 ecs-backend-1 sf-focus23:f642b14、数据库健康，正式库版本正确。
+- 部署目录 /home/studyflow/release-focus23-f642b14/live 保留脚本、前版配置、最终备份摘要与执行标记。原项目 /home/studyflow/studyflow 没有切换 Git 工作树，其 deploy/ecs/docker-compose.ecs.yml、backup-db.sh 有正式运行覆盖，不能用 git 重置或直接拉旧版重建。当前使用固定镜像、外部卷 sffocus23_mysql-data 和含触发器的备份脚本。旧镜像 ecs-backend 和原卷 ecs_mysql-data 保留。已开放写入，回退必须先停写并核对增量，禁止直接切回旧卷或重跑切换脚本。
+- 单独发布 #89 仅 31 个网页文件，main 从 926f057 到 be75024，src/frontend 树与 #88 完全相同。Cloudflare Pages https://61b0f112.studyflow-bpt.pages.dev 与 Vercel 成功，https://studyflow.linnai.online 浏览器可打开登录页。ECS 脚本直读网页返回 403，未以正式账号复测。预览分支旧 Workers 构建失败与 Pages 分开。#83–88 原始分支未合入 main，以此记录覆盖旧条目的未发布状态。#87 网页云同步随本次发布，旧科目分布由集合替代。
+- 微信开发包 StudyFlow-Mini-FOCUS23.zip 使用 touristappid，直连 https://api.linnai.online。正式容器未设置微信 AppID 及 Secret，需通过服务器安全配置注入并在 Compose 映射，检查合法域名，真机测试、微信提审均未完成。一键登录和绑定未验收。不要通过聊天或仓库传密钥。
 
 ### 2026-12-22 · FOCUS-23 双端专注与集合
 

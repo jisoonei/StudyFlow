@@ -1,6 +1,7 @@
 /** StudyFlow dashboard V1: pure, shared analytics; never add task duration to sessions. */
 export const STUDY_TIME_ZONE = "Asia/Shanghai";
 export type EventRow = {
+  collectionId?: number|null;
   id: number;
   subjectId?: number | null;
   taskId?: number | null;
@@ -57,11 +58,23 @@ export function isValidEvent(e: EventRow, now: number) {
     e.duration > 0
   );
 }
+export type WebSummary = {
+  asOf: number;
+  days: {dayStart:number; minutes:number}[];
+  firstDayStart: number | null;
+  studyDays: number;
+  longestStreak: number;
+  totalMinutes: number;
+  streak: number;
+  week: {subjectId:number|null; collectionId?:number|null; linked:boolean; startHour:number; minutes:number; count:number}[];
+};
+
 export function buildDashboardAnalytics(
   sessions: readonly EventRow[],
   tasks: readonly TaskRow[],
   subjects: readonly SubjectRow[],
   now = Date.now(),
+  summary?: WebSummary,
 ) {
   const today = local(now).day,
     currentMonth = today.slice(0, 7),
@@ -74,7 +87,11 @@ export function buildDashboardAnalytics(
   });
   const daily = new Map<string, number>();
   for (const e of events) daily.set(e.day, (daily.get(e.day) ?? 0) + e.minutes);
-  const week = events.filter((e) => e.day >= weekStart && e.day <= today);
+  for (const d of summary?.days ?? []) daily.set(local(d.dayStart).day,d.minutes);
+  const week = summary?.week.map(b => ({
+    collectionId:b.collectionId, linked:b.linked, hour:b.startHour, minutes:b.minutes, count:b.count,
+  })) ?? events.filter(e => e.day >= weekStart && e.day <= today)
+    .map(e => ({...e,linked:e.taskId != null,count:1}));
   const trend = Array.from({ length: 7 }, (_, i) => {
     const date = shift(trendStart, i);
     return { date, minutes: daily.get(date) ?? 0 };
@@ -89,6 +106,11 @@ export function buildDashboardAnalytics(
     longestStreak = Math.max(longestStreak, run);
     previousDay = day;
   }
+  if (summary) {
+    streak = summary.streak;
+    longestStreak = summary.longestStreak;
+  }
+  const studyDays = summary?.studyDays ?? daily.size;
   const subjectMap = new Map(subjects.map((s) => [s.id, s]));
   const groups = new Map<
     string,
@@ -101,21 +123,9 @@ export function buildDashboardAnalytics(
     { name: "深夜", minutes: 0, count: 0 },
   ];
   for (const e of week) {
-    const s = e.subjectId == null ? undefined : subjectMap.get(e.subjectId);
-    const key = s
-      ? `subject:${s.id}`
-      : e.subjectId != null
-        ? "missing-subject"
-        : e.taskId != null
-          ? "task-unclassified"
-          : "free";
-    const name =
-      s?.name ??
-      (key === "missing-subject"
-        ? "已删除或未知科目"
-        : key === "task-unclassified"
-          ? "任务学习（未归科）"
-          : "自由专注");
+    const s = e.collectionId == null ? undefined : subjectMap.get(e.collectionId);
+    const key = e.collectionId==null?"unclassified":"collection:"+e.collectionId;
+    const name = s?.name ?? (e.collectionId==null?"未分类":"已删除集合");
     const group = groups.get(key) ?? {
       key,
       name,
@@ -133,7 +143,7 @@ export function buildDashboardAnalytics(
     const bucket =
       periods[e.hour < 6 ? 3 : e.hour < 12 ? 0 : e.hour < 18 ? 1 : 2];
     bucket.minutes += e.minutes;
-    bucket.count++;
+    bucket.count += e.count;
   }
   const doneToday = tasks.filter(
     (t) =>
@@ -147,10 +157,12 @@ export function buildDashboardAnalytics(
     .filter((t) => t.status === "todo" && t.createdAt <= now)
     .sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
   const taskTotal = doneToday.length + pending.length;
-  const earliest = [...daily.keys()].sort()[0]?.slice(0, 7) ?? currentMonth;
+  const earliest = summary?.firstDayStart != null
+    ? local(summary.firstDayStart).day.slice(0,7)
+    : [...daily.keys()].sort()[0]?.slice(0, 7) ?? currentMonth;
   const months = Array.from({ length: 3 }, (_, i) =>
     monthShift(currentMonth, -i),
-  ).filter((m) => m >= earliest);
+  );
   function calendar(month: string) {
     if (!months.includes(month))
       throw new RangeError("Month outside dashboard range");
@@ -214,8 +226,8 @@ export function buildDashboardAnalytics(
     },
     achievementStats: {
       longestStreak,
-      studyDays: daily.size,
-      minutes: sum(events),
+      studyDays,
+      minutes: summary?.totalMinutes ?? sum(events),
       completedTasks: new Set(tasks.filter((t) =>
         t.status === "done" && t.completedAt != null &&
         Number.isFinite(t.completedAt) && t.completedAt <= now
@@ -231,7 +243,7 @@ export function buildDashboardAnalytics(
       {
         id: "studyDays10",
         name: "学习收藏家",
-        current: Math.min(daily.size, 10),
+        current: Math.min(studyDays, 10),
         target: 10,
       },
     ],

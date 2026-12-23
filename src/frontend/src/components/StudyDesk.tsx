@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { Session } from "../api/types";
 import { useAuth } from "../hooks/useAuth";
-import { useGetSessions, useGetSubjects } from "../hooks/useQueries";
+import { useGetSessions, useGetCollections } from "../hooks/useQueries";
 import { passBook, reduceMotion } from "./studyDeskMotion";
 import "./StudyDesk.css";
 
@@ -48,7 +48,7 @@ function returnPair(pages: Session[]) {
     else {
       const notes = entry.notes?.trim();
       if (
-        entry.subjectId != null ||
+        entry.collectionId != null ||
         !notes ||
         !/^(自由专注|背诵|刷题|真题模拟)：\S/.test(notes)
       )
@@ -137,7 +137,7 @@ type View = "reading" | "claim" | "stamping" | "receipt";
 
 export default function StudyDesk() {
   const events = useGetSessions();
-  const { data: subjects } = useGetSubjects();
+  const { data: subjects } = useGetCollections();
   const { username } = useAuth();
   const [today, setToday] = useState(midnight);
   useEffect(() => {
@@ -196,7 +196,7 @@ export default function StudyDesk() {
   const pair = book?.pair;
   const hasTicket = !!(pair || stamp);
   const title = (e: Session) =>
-    e.title || subjects?.find((s) => s.id === e.subjectId)?.name || "自由专注";
+    e.title || subjects?.find((s) => s.id === e.collectionId)?.name || e.collectionNameSnapshot || "自由专注";
   const task = pair
     ? pair.first.title ||
       pair.first.notes?.split("：").slice(1).join("：") ||

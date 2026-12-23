@@ -1,4 +1,4 @@
-/** 考试倒计时：本地存储（localStorage），不进后端；按登录账号隔离。 */
+/** 倒数日本机缓存，按登录账号隔离，由 organizer 同步。 */
 
 import { accountScopedKey } from "./account";
 
@@ -11,12 +11,12 @@ export interface ExamCountdown {
 // 旧键 studyneko_exam_countdowns 无账号归属，保留原样不读取、不迁移。
 const STORAGE_BASE_KEY = "studyflow:exam-countdowns:v2";
 
-function storageKey(): string | null {
+export function countdownsStorageKey(): string | null {
   return accountScopedKey(STORAGE_BASE_KEY);
 }
 
 export function loadCountdowns(): ExamCountdown[] {
-  const key = storageKey();
+  const key = countdownsStorageKey();
   if (!key) return [];
   try {
     const value:unknown=JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -27,9 +27,10 @@ export function loadCountdowns(): ExamCountdown[] {
 }
 
 export function saveCountdowns(list: ExamCountdown[]) {
-  const key = storageKey();
+  const key = countdownsStorageKey();
   if (!key) return;
   localStorage.setItem(key, JSON.stringify(list));
+  window.dispatchEvent(new Event("studyflow:organizer-change"));
 }
 
 /** 距今天的天数（按当天 0 点起算；过去日期为负）。 */

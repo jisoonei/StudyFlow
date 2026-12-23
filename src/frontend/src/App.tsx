@@ -1,3 +1,4 @@
+import OrganizerSync from "./components/OrganizerSync";
 import type { Prefill } from "./lib/companion/parse";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
@@ -59,6 +60,7 @@ export default function App() {
     if (value.kind==="focus") setReminderLaunch({kind:"focus",mode:"free",minutes:value.minutes,description:""});
   }
   function navigate(page: Page, detail?: CalendarState) {
+    if(page==="plan" && getActiveTimer()==="focus") page="focus";
     setPrefill(null);
     setReminderDraft(null);
     setReminderLaunch(null);
@@ -93,10 +95,10 @@ export default function App() {
     return (
       <div className="min-h-screen flex items-center justify-center sf-a1-canvas">
         <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4">
+          <div className="w-24 h-24 mx-auto mb-4">
             <img
-              src="/assets/generated/study-cat-mascot-transparent.dim_400x400.png"
-              alt="Loading"
+              src={`${import.meta.env.BASE_URL}desk/reach.webp`}
+              alt="小水獭正在准备学习空间"
               className="w-full h-full object-contain animate-float"
             />
           </div>
@@ -140,7 +142,7 @@ export default function App() {
         if(getActiveTimer()){toast.warning("请先结束当前计时，再查看安排。");return false;}
         navigate("plan");setReminderLaunch(l);return true;
       }
-      if(l.kind==="exam"&&!loadCountdowns().some(e=>e.id===l.examId&&daysLeft(e.date)>=0)){toast.error("考试已结束或删除，请编辑提醒。");return false;}
+      if(l.kind==="exam"&&!loadCountdowns().some(e=>e.id===l.examId&&daysLeft(e.date)>=0)){toast.error("倒数日已结束或删除，请编辑提醒。");return false;}
       navigate("focus");setReminderLaunch(l);return true;
     }finally{targetBusy.current=false;}
   }
@@ -173,7 +175,7 @@ export default function App() {
           </div>
         );
       case "plan":
-        return <PlanPage prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
+        return <PlanPage onFree={()=>navigate("focus")} prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
       case "history":
         return (
           <HistoryPage
@@ -193,7 +195,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <OrganizerSync key={username} owner={username ?? ""}>
       <Layout
         onEdit={() => setEditing(true)}
         currentPage={currentPage}
@@ -207,6 +209,6 @@ export default function App() {
       />
       <ReminderWatcher onOpenTarget={openReminderTarget} />
       <Toaster />
-    </>
+    </OrganizerSync>
   );
 }

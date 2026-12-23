@@ -495,7 +495,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       if(intent==="tasks"){
         const rows=(await api.getTasks("todo")).filter(t=>t.status==="todo");
         if(!isCurrent())return;
-        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在学习计划中添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
+        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在专注页添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
       }else{
         const [sessions,tasks]=await Promise.all([api.getSessions(),api.getTasks()]);
         if(!isCurrent())return;
@@ -589,7 +589,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                       </button>}
                       {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">{msg.tasks.caption ?? "当前待办"} · {msg.tasks.total} 项</div>
                         {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.group && t.group+" · "}{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>void selectTask(msg,t)}>开始 <ArrowRight size={14}/></button></div>)}
-                        <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加学习计划"} <ArrowRight size={15}/></button>
+                        <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加待办"} <ArrowRight size={15}/></button>
                       </div>}
                       {msg.action&&<button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate(msg.action!.page)}>{msg.action.label} <ArrowRight size={15}/></button>}
                     </div>}

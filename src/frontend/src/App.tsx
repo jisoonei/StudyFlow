@@ -60,6 +60,7 @@ export default function App() {
     if (value.kind==="focus") setReminderLaunch({kind:"focus",mode:"free",minutes:value.minutes,description:""});
   }
   function navigate(page: Page, detail?: CalendarState) {
+    if(page==="plan" && getActiveTimer()==="focus") page="focus";
     setPrefill(null);
     setReminderDraft(null);
     setReminderLaunch(null);
@@ -174,7 +175,7 @@ export default function App() {
           </div>
         );
       case "plan":
-        return <PlanPage prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
+        return <PlanPage onFree={()=>navigate("focus")} prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
       case "history":
         return (
           <HistoryPage

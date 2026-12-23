@@ -1,5 +1,7 @@
-import { api, reliableWrites } from "../api/client";
-import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type RunningTimer } from "../lib/timerRecovery";
+import { markDone, recordRound } from "../api/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { reliableWrites } from "../api/client";
+import { startExclusive, snapshot, storeTimer, watchTimer, type RunningTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,7 +28,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { claimTimer, elapsedOf, formatClock, releaseTimer, restoreTimerIfIdle } from "../lib/timer";
+import { claimTimer, elapsedOf, formatClock, releaseTimer } from "../lib/timer";
 import { getActiveAccount } from "../lib/account";
 import {
   Check, ChevronLeft, ChevronDown, ChevronRight, Clock3, Ellipsis, Folder, FolderPlus, Inbox, Layers, ListTodo, Pencil, Search,
@@ -45,7 +47,6 @@ import type { Task, TaskCollection } from "../api/types";
 import { useAuth } from "../hooks/useAuth";
 import type { ReminderDraftRequest, ReminderLink } from "../lib/reminders";
 import {
-  useCompleteTask,
   useCreateCollection,
   useCreateTask,
   useDeleteCollection,
@@ -92,14 +93,14 @@ function beginTask(taskId: number) {
     toast.error("「开始专注」正在计时，请先结束它");
     return false;
   }
-  saveTimer({ taskId, accumulatedSec: 0, resumedAt: Date.now() });
+  saveTimer({ taskId, roundId: crypto.randomUUID(), accumulatedSec: 0, resumedAt: Date.now() });
   return true;
 }
 
 const UNGROUPED = "__none";
 const ALL_TASKS = "__all";
 
-export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{title:string;minutes:number}|null;onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
+export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFree:()=>void;prefill:{title:string;minutes:number}|null;onSchedule:(r:ReminderDraftRequest)=>void;reminderTask:Extract<ReminderLink,{kind:"task"}>|null}) {
   const {username}=useAuth();
   const { data: tasks, isFetchedAfterMount, isFetching, isLoading, isError, refetch } = useGetTasks("todo");
   const collectionsQuery = useGetCollections();
@@ -107,7 +108,18 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
-  const completeTask = useCompleteTask();
+  const qc = useQueryClient();
+  const completed = useGetTasks("done");
+  const [timerMode,setTimerMode] = useState<"up"|"down">("down");
+  const [saving,setSaving] = useState(false);
+  async function checkTask(id:number) {
+    const owner = getActiveAccount();
+    if(currentTimer()?.taskId===id) return;
+    try {
+      await markDone(id);
+      await qc.invalidateQueries({queryKey:[owner]});
+    } catch {toast.error("未确认完成，请重试");}
+  }
   const createCollection = useCreateCollection();
   const deleteCollection = useDeleteCollection();
   const renameCollection = useRenameCollection();
@@ -163,7 +175,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
     const t = currentTimer();
     if (!t || t.taskId !== timer?.taskId || t.resumedAt === null) return;
     saveTimer({
-      taskId: t.taskId,
+      ...t,
       accumulatedSec: elapsedOf(t.accumulatedSec, t.resumedAt),
       resumedAt: null,
     });
@@ -184,83 +196,50 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
     const t = currentTimer();
     if (!t || t.taskId !== timer?.taskId) return;
     finishingTimers.add(ownerKey);
-    const seconds = Math.max(1, elapsedOf(t.accumulatedSec, t.resumedAt));
-    const clear = checkpoint(owner, {
-      kind: "task",
-      timer: { ...t, accumulatedSec: seconds, resumedAt: null },
-    });
-    setTimer(null);
-    // 只恢复到发起账号；先重新占用全局互斥，已有新计时时不覆盖、不双计时。
-    const restore = () =>
-      restoreTimerIfIdle(
-        "task",
-        owner,
-        () => timerFor(owner) !== null,
-        () => {
-          saveTimerFor(owner, {
-            taskId: t.taskId,
-            accumulatedSec: seconds,
-            resumedAt: Date.now(),
-          });
-          if (getActiveAccount() === owner) setTimer(timerFor(owner));
-        },
-      );
+    const item=tasks?.find(x=>x.id===t.taskId);
+    if(!item){finishingTimers.delete(ownerKey);return;}
+    const elapsed=elapsedOf(t.accumulatedSec,t.resumedAt);
+    const seconds=item.timerMode==="up" ? elapsed : Math.min(elapsed,item.plannedMinutes*60);
+    if(seconds<60){
+      finishingTimers.delete(ownerKey);
+      saveTimer(null);
+      setTimer(null);
+      toast.info("不足 1 分钟，未计入专注时长");
+      return;
+    }
+    const duration=Math.round(seconds/60);
+    const roundId=t.roundId??crypto.randomUUID();
+    const paused={...t,roundId,accumulatedSec:seconds,resumedAt:null,retryOnly:true};
+    saveTimerFor(owner,paused);
+    setTimer(paused);
+    setSaving(true);
     try {
-      if (getActiveAccount() !== owner) {
-        clear();
-        restore();
-        return;
+      await recordRound(t.taskId,duration,roundId);
+      if(timerFor(owner)?.roundId===roundId) saveTimerFor(owner,null);
+      if(getActiveAccount()===owner) {
+        setTimer(currentTimer());
+        toast.success(`已记录 ${duration} 分钟，待办可继续专注`);
       }
-      const done = await completeTask.mutateAsync({
-        taskId: t.taskId,
-        actualSeconds: seconds,
-      });
-      if (getActiveAccount() === owner) {
-        toast.success(`已记录 ${done.actualMinutes} 分钟，任务完成！`);
-      }
+      await qc.invalidateQueries({queryKey:[owner]});
     } catch {
-      // 请求可能已提交但响应丢失。只在本账号的任务状态和历史记录同时匹配时确认。
-      if (getActiveAccount() === owner) {
-        try {
-          const [all, sessions] = await Promise.all([api.getTasks(), api.getSessions()]);
-          if (all.some(item => item.id === t.taskId && item.status === "done") &&
-              sessions.some(item => item.taskId === t.taskId)) {
-            if (getActiveAccount() === owner) {
-              void refetch();
-              toast.success("已确认任务完成，学习记录已保存");
-            }
-            return;
-          }
-        } catch {
-          // 回查也失败，沿用原有的恢复路径。
-        }
-      }
-      clear();
-      const restored = restore();
-      if (getActiveAccount() === owner) {
-        toast.error(
-          restored
-            ? "记录失败，已保留本次时长，可点「结束」重试"
-            : "记录失败，已开始新的计时，本次时长未保留",
-        );
-      }
+      if(getActiveAccount()===owner) toast.error("保存未确认，已保留计时，请重试");
     } finally {
-      clear();
+      setSaving(false);
       finishingTimers.delete(ownerKey);
     }
   };
 
   const handleAddTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    const minutes = Number(minutesStr);
-    if (!title.trim() || !minutes || minutes <= 0) {
+    const minutes = timerMode==="up" ? 25 : Number(minutesStr);
+    if (!title.trim() || !Number.isSafeInteger(minutes) || minutes <= 0) {
       toast.error("请填写任务名和时长");
       return;
     }
     const input = {
       title: title.trim(),
       description: description.trim() || null,
-      plannedMinutes: Math.round(minutes),
+      timerMode, plannedMinutes: minutes,
       collectionId: collectionId === UNGROUPED ? null : Number(collectionId),
     };
     try {
@@ -299,6 +278,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
 
   const openEditTask = (task: Task) => {
     setEditingTask(task);
+    setTimerMode(task.timerMode??"down");
     setTitle(task.title);
     setDescription(task.description ?? "");
     setMinutesStr(String(task.plannedMinutes));
@@ -394,6 +374,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
   const filterName = filter === ALL_TASKS ? "全部待办" : filter === UNGROUPED ? "未分组" : selected?.name ?? "集合";
   const chooseCollection = (id: string) => { setFilter(id); setPickerOpen(false); };
   const openTask = () => {
+    setTimerMode("down");
     setEditingTask(null);
     setTitle("");
     setDescription("");
@@ -463,14 +444,38 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
     </div>
   );
 
+  const elapsed=timer ? elapsedOf(timer.accumulatedSec,timer.resumedAt):0;
+  const target=runningTask && runningTask.timerMode!=="up" ? runningTask.plannedMinutes*60 : 0;
+  const expired=!!target && elapsed>=target;
+  useEffect(()=>{
+    if(expired && timer?.resumedAt!=null && !saving) void finishTimer();
+  },[expired,timer,saving]);
+  if(timer && runningTask) return <div className="sf-page-container sf-focus-page py-8">
+    <section className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border sf-a1-card shadow-cat px-5 py-8 flex flex-col items-center">
+      <img src="/desk/idle.webp" width="92" alt="小水獭"/>
+      <h1 className="text-xl font-bold my-4 break-all">{runningTask.title}</h1>
+      <div className="mb-6 grid h-48 w-48 sm:h-56 sm:w-56 rounded-full p-2 bg-primary/20"
+        style={target?{background:`conic-gradient(#8B63CC ${Math.min(1,elapsed/target)*360}deg,#E9E7F3 0)`}:undefined}>
+        <div className="flex flex-col items-center justify-center rounded-full bg-white">
+          <span>{saving?"保存中":timer.retryOnly?"待重试":timer.resumedAt===null?"已暂停":target?"剩余时间":"已专注"}</span>
+          <strong className="text-4xl tabular-nums">{formatClock(target?Math.max(0,target-elapsed):elapsed)}</strong>
+        </div>
+      </div>
+      <div className="flex gap-3">
+        {!timer.retryOnly && <Button variant="outline" style={{background:"#f4eafd",color:"#734aae"}} onClick={timer.resumedAt===null?resumeTimer:pauseTimer}>{timer.resumedAt===null?"继续":"暂停"}</Button>}
+        <Button style={{background:"#8058bf",color:"white"}} disabled={saving} onClick={()=>void finishTimer()}>{timer.retryOnly?"重试保存":"结束并记录"}</Button>
+      </div>
+    </section>
+  </div>;
   return (
     <div className="sf-page-container sf-plan-page max-md:p-6 w-full" data-ocid="plan.page">
       <header className="sf-plan-header">
         <div>
           <h1 className="page-title">我的待办</h1>
-          <p className="sf-plan-summary-line">{isLoading ? "正在整理任务…" : `${visibleTasks.length} 项待办 · 预计学习 ${visibleTasks.reduce((n, t) => n + t.plannedMinutes, 0)} 分钟`}</p>
+          <p className="sf-plan-summary-line">{isLoading ? "正在整理任务…" : `${visibleTasks.length} 项待办 · 倒计时共 ${visibleTasks.filter(t=>t.timerMode!=="up").reduce((n, t) => n + t.plannedMinutes, 0)} 分钟`}</p>
         </div>
  
+        <Button className="sf-plan-secondary" onClick={onFree}>自由专注</Button>
       </header>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
@@ -545,7 +550,12 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>计划时长（分钟）</Label>
+                <Label>计时方式</Label>
+                <div className="sf-tabs">
+                  <button type="button" aria-pressed={timerMode==="up"} onClick={()=>setTimerMode("up")}>正向计时</button>
+                  <button type="button" aria-pressed={timerMode==="down"} onClick={()=>setTimerMode("down")}>倒计时</button>
+                </div>
+                {timerMode==="down" && <><Label>倒计时时长（分钟）</Label>
                 <Input
                   type="number"
                   min="1"
@@ -554,7 +564,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   onChange={(e) => setMinutesStr(e.target.value)}
                   className="rounded-xl"
                 />
-              </div>
+              </>} </div>
               <div className="space-y-1.5">
                 <Label>所属集合（可选）</Label>
                 <Select value={collectionId} onValueChange={setCollectionId}>
@@ -585,8 +595,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
                   type="submit"
                   disabled={
                     !title.trim() ||
-                    !minutesStr ||
-                    Number(minutesStr) <= 0 ||
+                    (timerMode==="down" && !(Number(minutesStr)>0)) ||
                     createTask.isPending ||
                     updateTask.isPending
                   }
@@ -655,7 +664,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
             <ul className="sf-plan-task-list" key={filter}>
               <AnimatePresence initial={false}>
                 {visibleTasks.map((task) => (
-                  <TaskCard key={task.id} task={task} collections={collections}
+                  <TaskCard onDone={()=>checkTask(task.id)} key={task.id} task={task} collections={collections}
                     timer={timer && timer.taskId === task.id ? timer : null}
                     reminderTarget={reminderTask?.taskId===task.id}
                     onSchedule={username?()=>onSchedule({title:task.title,link:{kind:"task",taskId:task.id,owner:username}}):undefined}
@@ -667,6 +676,14 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
               </AnimatePresence>
             </ul>
           )}
+          <details className="my-4">
+            <summary className="cursor-pointer font-bold">已完成（{completed.data?.length??0}）</summary>
+            {completed.data?.filter(t=>filter===ALL_TASKS||String(t.collectionId??UNGROUPED)===filter).map(t=>
+              <div key={t.id} className="flex items-center justify-between py-2">
+                <s className="text-muted-foreground break-all">{t.title}</s>
+                <Button variant="ghost" onClick={()=>setPendingDelete({kind:"task",item:t})}>删除</Button>
+              </div>)}
+          </details>
           <Button type="button" variant="outline" className="sf-plan-add-task sf-plan-secondary" data-ocid="plan.open_task_modal_button" onClick={openTask} disabled={collectionsQuery.isLoading || isLoading}>
             <Plus size={20} /> 新建任务
           </Button>
@@ -676,7 +693,7 @@ export default function PlanPage({prefill,onSchedule,reminderTask}:{prefill:{tit
   );
 }
 
-function TaskCard({
+function TaskCard({onDone,
   task,
   collections,
   timer,
@@ -693,6 +710,7 @@ function TaskCard({
   task: Task;
   collections: TaskCollection[];
   timer: RunningTimer | null;
+  onDone: () => void;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -722,7 +740,7 @@ function TaskCard({
     >
       <div className="sf-plan-task-main">
         <div className="sf-plan-task-info min-w-0">
-          <p className="sf-plan-task-title font-bold text-foreground break-words">{task.title}</p>
+          <p className="sf-plan-task-title font-bold text-foreground break-words"><input type="checkbox" className="mr-2 accent-[#8058bf]" aria-label={"完成 "+task.title} checked={false} onChange={onDone}/>{task.title}</p>
           {task.description && (
             <p className="text-sm text-muted-foreground mt-0.5 break-words">
               {task.description}
@@ -730,7 +748,7 @@ function TaskCard({
           )}
         </div>
         <div className="sf-plan-task-meta text-xs text-muted-foreground">
-          <p>计划 <span className="sf-plan-task-minutes">{task.plannedMinutes}</span> 分钟</p>
+          <p>{task.timerMode==="up"?"正向计时":`倒计时 ${task.plannedMinutes} 分钟`}</p>
           {over && <p>已超过计划时长</p>}
         </div>
         <p className="sf-plan-task-collection text-xs text-muted-foreground">{collections.find((c) => c.id === task.collectionId)?.name ?? "未分组"}</p>

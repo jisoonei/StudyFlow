@@ -7,7 +7,7 @@ import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 
 import { api, ApiError } from '../../api/client'
-import SubjectField from '../../components/SubjectField'
+import {focusBusy} from '../../lib/timerRecovery'
 import type { Subject, Task, TaskCollection } from '../../api/types'
 import { AppButton, Card, EmptyState, PageHeader } from '../../components/ui'
 
@@ -18,7 +18,7 @@ interface Draft {
   id?: number
   version?: string
   requestId?: string
-  subjectId?: number|null
+  timerMode?: 'up'|'down'
   title: string
   plannedMinutes: string
   collectionId: number | null
@@ -41,7 +41,7 @@ function AccountPlans({ username }: { username: string }) {
   const {token}=useAuth()
   const [tab, setTab] = useState<Tab>('todo')
   const [filter, setFilter] = useState<Filter>('all')
-  const [subjects,setSubjects]=useState<Subject[]>([])
+
   const [collections, setCollections] = useState<TaskCollection[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(false)
@@ -61,11 +61,11 @@ function AccountPlans({ username }: { username: string }) {
     setLoading(true)
     setError('')
     try {
-      const [collectionList, taskList, catalog] = await Promise.all([
+      const [collectionList, taskList] = await Promise.all([
         api.listCollections(),
-        api.listTasks({ status }), api.listSubjects()
+        api.listTasks({ status })
       ])
-      setSubjects(catalog)
+
       setCollections(collectionList)
       setTasks(taskList)
     } catch (err) {
@@ -109,7 +109,7 @@ function AccountPlans({ username }: { username: string }) {
     if (draft || task.status === 'done') return
     setConfirmId(null)
     setDraft({
-      id: task.id, version: task.version, subjectId:task.subjectId,
+      id: task.id, version: task.version, timerMode:task.timerMode,
       title: task.title,
       plannedMinutes: String(task.plannedMinutes),
       collectionId: task.collectionId ?? null
@@ -129,12 +129,12 @@ function AccountPlans({ username }: { username: string }) {
   const saveDraft = async () => {
     if (!draft || loading || saving.current || conflict) return
     const title = draft.title.trim()
-    const plannedMinutes = Number(draft.plannedMinutes)
+    const plannedMinutes = draft.timerMode==='up'?25:Number(draft.plannedMinutes)
     if (!title || !Number.isInteger(plannedMinutes) || plannedMinutes <= 0) {
       Taro.showToast({ title: '请填写标题和正整数分钟数', icon: 'none' })
       return
     }
-    const input = { title, plannedMinutes, collectionId: draft.collectionId, subjectId: draft.subjectId ?? null }
+    const input = { title, plannedMinutes, collectionId: draft.collectionId, timerMode: draft.timerMode ?? 'down' }
     saving.current = true
     setLoading(true)
     try {
@@ -185,15 +185,13 @@ function AccountPlans({ username }: { username: string }) {
   return (
     <View className="sf-page plan-page">
       <View className="plan-heading">
-      <PageHeader title="学习计划" subtitle="待办、集合与任务" />
+      <PageHeader title="专注" />
 
       <View className="sf-toolbar">
         <View className="sf-chip" onClick={() => Taro.navigateTo({ url: '/pages/collections/index' })}>
           管理集合
         </View>
-        <View className="sf-chip" onClick={() => Taro.navigateTo({ url: '/pages/subjects/index' })}>
-          科目
-        </View>
+        <View className="sf-chip" onClick={()=>openFocus(username)}>{focusBusy(username)?'返回计时':'自由专注'}</View>
       </View>
 
       </View>
@@ -251,9 +249,9 @@ function AccountPlans({ username }: { username: string }) {
         {visibleTasks.map((task) => (
           <View key={task.id} className="sf-list-row">
             <View className="sf-list-row__main" onClick={() => openEdit(task)}>
-              <Text className="sf-list-row__title">{task.title}</Text>
+              <Text className="sf-list-row__title" style={task.status==='done'?{textDecoration:'line-through',opacity:0.55}:{}}>{task.title}</Text>
               <Text className="sf-muted">
-                {collectionName(task.collectionId)}{task.subjectId ? " · "+(subjects.find(s=>s.id===task.subjectId)?.name||"未归科"):""} · 预计 {task.plannedMinutes} 分钟
+                {collectionName(task.collectionId)} · {task.timerMode==='up'?'正向计时':`倒计时 ${task.plannedMinutes} 分钟`}
                 {task.status === 'done' ? ' · 已完成（不可编辑）' : ''}
               </Text>
             </View>
@@ -265,10 +263,15 @@ function AccountPlans({ username }: { username: string }) {
                   删除
                 </Text>
                 <Text className="sf-link begin-task" onClick={() => goFocus(task)}>
-                  去专注
+                  开始
                 </Text>
+                <Text className="sf-link" onClick={async()=>{
+                  if(focusBusy(username)){Taro.showToast({title:'请先结束计时',icon:'none'});return}
+                  try{await api.markDone(task.id);await load(tab)}
+                  catch{Taro.showToast({title:'未确认完成，请重试',icon:'none'})}
+                }}>✓ 完成</Text>
               </View>
-            ) : null}
+            ) : <Text className="sf-link" onClick={()=>setConfirmId(task.id)}>删除</Text>}
 
             {confirmId === task.id ? (
               <View className="sf-confirm">
@@ -306,14 +309,18 @@ function AccountPlans({ username }: { username: string }) {
             disabled={locked}
             onInput={(e) => !locked && setDraft({ ...draft, title: e.detail.value })}
           />
-          <Input
+          <View className="sf-chips">
+            {(['up','down'] as const).map(m=><View key={m} className={'sf-chip'+((draft.timerMode??'down')===m?' sf-chip--active':'')}
+              onClick={()=>!locked&&setDraft({...draft,timerMode:m})}>{m==='up'?'正向计时':'倒计时'}</View>)}
+          </View>
+          {draft.timerMode!=='up'&&<Input
             className="sf-input"
             type="number"
-            placeholder="预计分钟数"
+            placeholder="倒计时分钟数"
             value={draft.plannedMinutes}
             disabled={locked}
             onInput={(e) => !locked && setDraft({ ...draft, plannedMinutes: e.detail.value })}
-          />
+          />}
           <View>集合（选填）</View>
           <View className="sf-chips">
             <View
@@ -333,13 +340,10 @@ function AccountPlans({ username }: { username: string }) {
             ))}
           </View>
 
-          {locked ? <View>科目 · {subjects.find(s=>s.id===draft.subjectId)?.name || '未选或已移除'}</View> : <SubjectField owner={username||''} items={subjects} value={draft.subjectId}
-            onCreated={item=>setSubjects(rows=>[...rows,item])}
-            onChange={subjectId=>setDraft(prev=>prev?{...prev,subjectId}:null)}/> }
           {uncertain && !conflict && <View>保存结果尚未确认。请重试同一笔提交，或关闭后先核对列表。</View>}
           {conflict ? <View>
             <View>未覆盖远端任务。请保留需要的内容，关闭后重新打开核对。</View>
-            {latest && <View>当前记录 · {latest.title} · {latest.plannedMinutes} 分钟 · {collectionName(latest.collectionId)} · {subjects.find(s=>s.id===latest.subjectId)?.name || '未选科目'}</View>}
+            {latest && <View>当前记录 · {latest.title} · {latest.plannedMinutes} 分钟 · {collectionName(latest.collectionId)}</View>}
           </View> : <AppButton loading={loading} onClick={saveDraft}>
             {uncertain ? '重试保存' : '保存'}
           </AppButton>}

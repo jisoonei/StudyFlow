@@ -40,7 +40,7 @@ export default function Prep({rows,subjects,owner,today}:Props){
       if(value!==null&&value>=min&&value<=max)set(value)
     }}><View className="pr-date">{label}⌄</View></Picker>
   }
-  const min=Math.min(first,saved??first)
+  const min=0
   return <>
     <View className="pr-modes">{modes.map(m=><View key={m} className={'pr-mode'+(mode===m?' current':'')}
       onClick={()=>{setMode(m);move(today)}}>{m}</View>)}</View>
@@ -52,9 +52,9 @@ export default function Prep({rows,subjects,owner,today}:Props){
         {datePicker(from,0,to,d=>range([d,to]),iso(from)+' ')}<Text>至</Text>
         {datePicker(to,from,today,d=>range([from,d]),iso(to)+' ')}
       </View>:<View className="pr-row">
-        <Text className="pr-arrow" style={{opacity:from>min?1:0.3}} onClick={()=>from>min&&move(from-1)}>‹</Text>
+        <View className="pr-arrow" style={{opacity:from>min?1:0.3}} onClick={()=>from>min&&move(from-1)}>‹</View>
         {datePicker(anchor,Math.min(min,anchor),today,move,span(from,to)+' ')}
-        <Text className="pr-arrow" style={{opacity:to<today?1:0.3}} onClick={()=>to<today&&move(to+1)}>›</Text>
+        <View className="pr-arrow" style={{opacity:to<today?1:0.3}} onClick={()=>to<today&&move(to+1)}>›</View>
       </View>}
       <View className="pr-main">
         <View className="pr-caption">{mode==='累计'?'累计专注':'区间专注'} · {data.count} 次</View>
@@ -85,7 +85,7 @@ function Report({data,comparison}:{comparison:string|null;data:ReturnType<typeof
   const [expand,toggle]=useState(false)
   const bin=bins[index]
   const max=Math.max(...bins.map(b=>b.minutes))
-  const visible=filter===undefined?selected:selected.filter(r=>(r.subjectId??null)===filter)
+  const visible=filter===undefined?selected:selected.filter(r=>(r.collectionId??null)===filter)
   const group=groups.find(g=>g.id===filter)
   const pct=(n:number)=>(100*n/total).toFixed(1)+'%'
   return <>
@@ -99,7 +99,7 @@ function Report({data,comparison}:{comparison:string|null;data:ReturnType<typeof
       {comparison&&<View className="pr-note">{comparison}<View className="pr-sub">截至昨天 · {md(bins[bins.length-1].to-7)} 至 {md(bins[bins.length-1].to-1)}</View></View>}
     </Card>}
     <Card>
-      <View className="pr-row"><Text className="pr-title">时间分布</Text><Text className="pr-sub">点科目查记录</Text></View>
+      <View className="pr-row"><Text className="pr-title">集合分布</Text><Text className="pr-sub">点集合查记录</Text></View>
       <View className="pr-stack">{groups.map(g=><View key={String(g.id)} style={{width:100*g.minutes/total+'%',backgroundColor:g.color}}/>)}</View>
       {groups.map(g=><View key={String(g.id)} className={'pr-subject'+(g===group?' chosen':'')} onClick={()=>{
         select(g===group?undefined:g.id);more(10);toggle(g!==group)

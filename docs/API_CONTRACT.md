@@ -365,3 +365,12 @@ GET /tasks?includeSubject=true 和 /reliable/tasks 返回 subjectId。旧列表�
 PUT /subjects/{id} 仅更新本人的 name、color。删除科目时解除任务和历史记录关联，
 保留总时长。完成任务时按当前科目写一条学习事件，统计仅使用该事件。
 部署顺序为备份、迁移、服务端、客户端，未升级后端禁止开启 L 联网使用。
+
+## FOCUS-23 集合与专注
+任务读写增加 timerMode（up / down，旧请求默认 down）。POST /api/v1/tasks/{id}/sessions
+复用 SessionCreate，必须传稳定 clientId 和正整数 duration。按账号去重，返回事件 ID，保留待办。
+POST /api/v1/tasks/{id}/mark-done 无请求体，重复调用返回同一完成状态，不产生时长。
+旧 complete 保留。自由专注传 collectionId 或 null。记录返回 collectionId、collectionNameSnapshot。
+sessions/page 可用 collectionId 过滤（0 为未分类）。dashboard/analytics 增加 collections，
+key 为 collection:<id> 或 unclassified。时间按北京时间，区间左闭右开，已删除记录不参与汇总。
+新端全量列表 GET /sessions?focus=1 和 /tasks?focus=1 返回扩展字段，旧版默认字段保持不变。

@@ -5,7 +5,7 @@
 .pr-hero{background:linear-gradient(128deg,#ede6ff,#faf8ff 76%);border:3rpx solid white;border-radius:36rpx;margin-top:21rpx;padding:24rpx 30rpx;box-shadow:0 10rpx 36rpx #604a9c0f}
 .pr-date,.pr-action{font-size:26rpx;color:#6947b2;font-weight:550}
 .pr-date{padding:13rpx 16rpx;border-radius:18rpx;background:#ffffffea;font-size:24rpx}
-.pr-arrow{font-size:43rpx;padding:0 12rpx;color:#6846bc}
+.pr-arrow{min-width:76rpx;text-align:center;line-height:82rpx;font-size:43rpx;color:#6846bc}
 .pr-main{position:relative;margin:12rpx 0 28rpx;padding:14rpx 0}
 .pr-otter{position:absolute;right:-12rpx;bottom:-22rpx;width:168rpx;height:164rpx}
 .pr-caption,.pr-sub,.pr-foot,.pr-grid{font-size:24rpx;line-height:1.6;color:#756886}

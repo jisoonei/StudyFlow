@@ -357,17 +357,73 @@ def _list_response(request, db, model, fields, predicates, stamp, adapter):
         )
     # Validate and encode off the event loop and outside the transaction.
     items = adapter.validate_python([dict(zip(fields, row)) for row in rows])
-    return Response(adapter.dump_json(items, by_alias=True), media_type="application/json")
+    exclude = None
+    if request.query_params.get("focus") != "1":
+        if model is models.StudySession:
+            exclude = {"__all__": {"collection_id", "collection_name_snapshot"}}
+        if model is models.Task and not request.url.path.endswith("/reliable/tasks"):
+            exclude = {"__all__": {"timer_mode"}}
+    return Response(adapter.dump_json(items, by_alias=True, exclude=exclude), media_type="application/json")
 
 
 @router.get("/sessions", response_model=list[schemas.SessionOut])
 async def list_sessions(request: Request, db: Session = Depends(get_db)):
     event = models.StudySession
-    fields = ("id", "subject_id", "task_id", "title", "duration", "notes", "timestamp", "deleted_at")
+    fields = ("id", "collection_id", "collection_name_snapshot", "subject_id", "task_id", "title", "duration", "notes", "timestamp", "deleted_at")
     return await to_thread.run_sync(
         _list_response, request, db, event, fields, [event.deleted_at.is_(None)],
         event.timestamp, _session_list, limiter=_limiter(_history_limit),
     )
+
+
+def collection_snapshot(db, uid, cid):
+    if cid is None:
+        return {}
+    group = db.query(models.Collection).filter_by(id=cid, user_id=uid).first()
+    if group is None:
+        raise HTTPException(400, "collection not found")
+    return dict(collection_id=cid, collection_name_snapshot=group.name)
+
+
+def refresh_minutes(db, task):
+    from sqlalchemy import func
+    db.flush()
+    task.actual_minutes = db.query(func.sum(models.StudySession.duration)).filter_by(
+        user_id=task.user_id, task_id=task.id, deleted_at=None).scalar() or 0
+
+
+def owned_task(db, uid, tid):
+    task = db.query(models.Task).filter_by(id=tid, user_id=uid).with_for_update().first()
+    if task is None:
+        raise HTTPException(404, "task not found")
+    return task
+
+
+@router.post("/tasks/{task_id}/mark-done", response_model=schemas.TaskOut)
+def mark_done(task_id: int, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    task = owned_task(db, current_user.id, task_id)
+    if task.status != "done":
+        task.status, task.completed_at = "done", _now_ms()
+        refresh_minutes(db, task)
+        db.commit()
+    return task
+
+
+@router.post("/tasks/{task_id}/sessions", response_model=int, status_code=201)
+def record_round(task_id: int, payload: schemas.SessionCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
+    if not payload.client_id or len(payload.client_id)>64 or payload.duration < 1:
+        raise HTTPException(422, "invalid round")
+    uid = current_user.id
+    previous = db.query(models.StudySession).filter_by(user_id=uid, client_id=payload.client_id).first()
+    if previous:
+        if previous.task_id != task_id or previous.duration != payload.duration:
+            raise HTTPException(409, "round conflict")
+        return previous.id
+    task = owned_task(db, uid, task_id)
+    if task.status != "todo":
+        raise HTTPException(409, "任务已完成")
+    return create_session(payload.model_copy(update=dict(task_id=task_id, title=task.title,
+                          subject_id=None, collection_id=task.collection_id)), db, current_user)
 
 
 @router.post("/sessions", response_model=int, status_code=201)
@@ -394,6 +450,7 @@ def create_session(payload: schemas.SessionCreate, db: Session = Depends(get_db)
 
     now = _now_ms()
     session = models.StudySession(
+        **collection_snapshot(db, current_user.id, task.collection_id if payload.task_id is not None else payload.collection_id),
         user_id=current_user.id,
         subject_id=payload.subject_id,
         task_id=payload.task_id,
@@ -406,6 +463,8 @@ def create_session(payload: schemas.SessionCreate, db: Session = Depends(get_db)
     )
     db.add(session)
     try:
+        if payload.task_id is not None:
+            refresh_minutes(db, task)
         db.commit()
     except IntegrityError:
         # 并发重复提交时由唯一约束兜底，回滚后返回已存在记录
@@ -432,6 +491,10 @@ def delete_session(session_id: int, db: Session = Depends(get_db), current_user:
         raise HTTPException(status_code=404, detail="session not found")
     if session.deleted_at is None:
         session.deleted_at = _now_ms()
+        if session.task_id is not None:
+            task = db.get(models.Task, session.task_id)
+            if task and task.user_id == current_user.id:
+                refresh_minutes(db, task)
         db.commit()
 
 
@@ -451,7 +514,7 @@ def update_session_duration(
     if session.task_id is not None:
         task = db.get(models.Task, session.task_id)
         if task is not None and task.user_id == current_user.id:
-            task.actual_minutes = payload.duration
+            refresh_minutes(db, task)
     db.commit()
     db.refresh(session)
     return session
@@ -503,7 +566,7 @@ def delete_collection(collection_id: int, db: Session = Depends(get_db), current
     if collection is None or collection.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="collection not found")
     # 集合删除后，其中的任务自动变为「未分组」
-    db.query(models.Task).filter(models.Task.collection_id == collection_id).update(
+    db.query(models.Task).filter(models.Task.user_id == current_user.id, models.Task.collection_id == collection_id).update(
         {models.Task.collection_id: None, models.Task.version: secrets.token_hex(16)}
     )
     db.delete(collection)
@@ -521,7 +584,7 @@ async def list_tasks(
     db: Session = Depends(get_db),
 ):
     task = models.Task
-    fields = ("id", "title", "description", "planned_minutes", "actual_minutes",
+    fields = ("id", "timer_mode", "title", "description", "planned_minutes", "actual_minutes",
               "status", "collection_id", "created_at", "completed_at")
     versioned = request.url.path.endswith("/reliable/tasks")
     if includeSubject or versioned:
@@ -558,6 +621,7 @@ def create_task(payload: schemas.TaskCreate, db: Session = Depends(get_db), curr
         user_id=current_user.id,
         title=payload.title,
         description=payload.description,
+        timer_mode=payload.timer_mode,
         planned_minutes=payload.planned_minutes,
         collection_id=payload.collection_id,
         created_at=_now_ms(),
@@ -630,12 +694,13 @@ def complete_task(task_id: int, payload: schemas.TaskComplete, db: Session = Dep
     now = _now_ms()
     actual_minutes = max(1, round(payload.actual_seconds / 60))
     task.status = "done"
-    task.actual_minutes = actual_minutes
+    task.actual_minutes = (task.actual_minutes or 0) + actual_minutes
     task.completed_at = now
     # 与任务同一次 commit 写入事件；client_id 用任务号，重复完成由唯一约束兜底
     db.add(
         models.StudySession(
             user_id=current_user.id,
+            **collection_snapshot(db, current_user.id, task.collection_id),
             task_id=task.id,
             subject_id=task.subject_id,
             title=task.title,

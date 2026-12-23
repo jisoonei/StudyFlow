@@ -18,7 +18,7 @@ export function focusRange(rows: EventRow[], from: string, to: string) {
     active.add(day);
     count++;
     total += row.duration;
-    const id = row.subjectId ?? null;
+    const id = row.collectionId ?? null;
     groups.set(id, (groups.get(id) ?? 0) + row.duration);
   }
   return { days, active: active.size, count, total, average: total / days,

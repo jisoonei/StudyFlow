@@ -9,7 +9,7 @@ export default function SubjectField({items,value,onChange,onCreated,owner,ready
   items:Subject[]; value?:number|null; onChange:(id:number|null)=>void;
   onCreated:(item:Subject)=>void; owner:string; ready?:boolean
 }) {
-  const key = 'sf_subject_help:v1:'+encodeURIComponent(owner)
+  const key = 'sf_collection_help:v1:'+encodeURIComponent(owner)
   const [help,show] = useState<'manual'|'create'|null>(null)
   function startAdding(){
     if (!ready || busy) return
@@ -40,28 +40,27 @@ export default function SubjectField({items,value,onChange,onCreated,owner,ready
     setBusy(true)
     try {
       const color='#A78BDC'
-      const id=await api.createSubject(label,color)
+      const id=await api.createCollection(label)
       onCreated({id,name:label,color})
       choose(id);open(false);setName('')
-    } catch { Taro.showToast({title:'科目未能保存，请重试',icon:'none'}) }
+    } catch { Taro.showToast({title:'集合未能保存，请重试',icon:'none'}) }
     finally {setBusy(false)}
   }
   return <View style={{marginTop:'24rpx'}}>
-    <View className="sf-row"><Text>科目（选填）</Text>
-      <Text className="sf-link" onClick={()=>show('manual')}>科目说明</Text></View>
-    {help&&<HelpSheet title="科目说明" close={closeHelp} action={help==='create'?'继续新建':'知道了'}>
-      <View>集合用来整理待办，比如「期末复习」。</View>
-      <View>科目用来统计时间。给「练听力」选上英语，专注 20 分钟并保存，本周英语就多记 20 分钟。</View>
-      <View className="sf-muted">不选科目也能专注，时长照常计入总数。</View>
+    <View className="sf-row"><Text>集合（选填）</Text>
+      <Text className="sf-link" onClick={()=>show('manual')}>集合说明</Text></View>
+    {help&&<HelpSheet title="集合说明" close={closeHelp} action={help==='create'?'继续新建':'知道了'}>
+      <View>集合可以整理待办、统计专注时长，例如运动、工作或阅读。</View>
+      <View className="sf-muted">不选集合也能专注，时长照常计入总数。</View>
     </HelpSheet>}
     <View className="sf-chips">
-      <View className={'sf-chip'+(value==null?' sf-chip--active':'')} onClick={()=>choose(null)}>不选科目</View>
+      <View className={'sf-chip'+(value==null?' sf-chip--active':'')} onClick={()=>choose(null)}>不选集合</View>
       {items.map(s=><View key={s.id} className={'sf-chip'+(value===s.id?' sf-chip--active':'')}
         onClick={()=>choose(s.id)}>{s.name}</View>)}
-      <View className="sf-chip" onClick={startAdding}>{!ready?'科目加载中':adding?'取消新建':'＋ 新建科目'}</View>
+      <View className="sf-chip" onClick={startAdding}>{!ready?'集合加载中':adding?'取消新建':'＋ 新建集合'}</View>
     </View>
     {adding&&<View className="sf-row">
-      <Input className="sf-input" maxlength={12} placeholder="科目名称" value={name} onInput={e=>setName(e.detail.value)}/>
+      <Input className="sf-input" maxlength={12} placeholder="集合名称" value={name} onInput={e=>setName(e.detail.value)}/>
       <Text className="sf-link" style={{flexShrink:0}} onClick={add}>{busy?'保存中':'保存并选择'}</Text>
     </View>}
   </View>

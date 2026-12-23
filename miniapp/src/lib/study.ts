@@ -45,7 +45,7 @@ export function summarize(events: Session[], now: number) {
       total += e.duration
       if (day >= monday) week += e.duration
       if (day >= today - 6) {
-        const key = e.subjectId ?? null
+        const key = e.collectionId ?? null
         bySubject.set(key, (bySubject.get(key) || 0) + e.duration)
       }
       return [{ ...e, at }]

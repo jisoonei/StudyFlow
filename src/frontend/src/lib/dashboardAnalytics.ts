@@ -1,6 +1,7 @@
 /** StudyFlow dashboard V1: pure, shared analytics; never add task duration to sessions. */
 export const STUDY_TIME_ZONE = "Asia/Shanghai";
 export type EventRow = {
+  collectionId?: number|null;
   id: number;
   subjectId?: number | null;
   taskId?: number | null;
@@ -65,7 +66,7 @@ export type WebSummary = {
   longestStreak: number;
   totalMinutes: number;
   streak: number;
-  week: {subjectId:number|null; linked:boolean; startHour:number; minutes:number; count:number}[];
+  week: {subjectId:number|null; collectionId?:number|null; linked:boolean; startHour:number; minutes:number; count:number}[];
 };
 
 export function buildDashboardAnalytics(
@@ -88,7 +89,7 @@ export function buildDashboardAnalytics(
   for (const e of events) daily.set(e.day, (daily.get(e.day) ?? 0) + e.minutes);
   for (const d of summary?.days ?? []) daily.set(local(d.dayStart).day,d.minutes);
   const week = summary?.week.map(b => ({
-    subjectId:b.subjectId, linked:b.linked, hour:b.startHour, minutes:b.minutes, count:b.count,
+    collectionId:b.collectionId, linked:b.linked, hour:b.startHour, minutes:b.minutes, count:b.count,
   })) ?? events.filter(e => e.day >= weekStart && e.day <= today)
     .map(e => ({...e,linked:e.taskId != null,count:1}));
   const trend = Array.from({ length: 7 }, (_, i) => {
@@ -122,21 +123,9 @@ export function buildDashboardAnalytics(
     { name: "深夜", minutes: 0, count: 0 },
   ];
   for (const e of week) {
-    const s = e.subjectId == null ? undefined : subjectMap.get(e.subjectId);
-    const key = s
-      ? `subject:${s.id}`
-      : e.subjectId != null
-        ? "missing-subject"
-        : e.linked
-          ? "task-unclassified"
-          : "free";
-    const name =
-      s?.name ??
-      (key === "missing-subject"
-        ? "已删除或未知科目"
-        : key === "task-unclassified"
-          ? "任务学习（未归科）"
-          : "自由专注");
+    const s = e.collectionId == null ? undefined : subjectMap.get(e.collectionId);
+    const key = e.collectionId==null?"unclassified":"collection:"+e.collectionId;
+    const name = s?.name ?? (e.collectionId==null?"未分类":"已删除集合");
     const group = groups.get(key) ?? {
       key,
       name,
@@ -173,7 +162,7 @@ export function buildDashboardAnalytics(
     : [...daily.keys()].sort()[0]?.slice(0, 7) ?? currentMonth;
   const months = Array.from({ length: 3 }, (_, i) =>
     monthShift(currentMonth, -i),
-  ).filter((m) => m >= earliest);
+  );
   function calendar(month: string) {
     if (!months.includes(month))
       throw new RangeError("Month outside dashboard range");

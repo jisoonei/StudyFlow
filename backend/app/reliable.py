@@ -12,6 +12,8 @@ from .models import WriteReceipt
 def reserve(db, uid, kind, payload, task_id=None):
     key = (uid, kind, payload.client_request_id.hex)
     values = payload.model_dump(mode="json", exclude={"client_request_id"})
+    if "timer_mode" not in payload.model_fields_set:
+        values.pop("timer_mode", None)
     digest = hashlib.sha256(json.dumps([task_id, values], sort_keys=True).encode()).hexdigest()
     row = WriteReceipt(user_id=uid, kind=kind, request_id=key[2], digest=digest)
     db.add(row)

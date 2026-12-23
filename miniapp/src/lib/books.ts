@@ -21,7 +21,7 @@ function returnPair(pages: Session[]) {
     else {
       const notes = entry.notes?.trim();
       if (
-        entry.subjectId != null ||
+        entry.collectionId != null ||
         !notes ||
         !/^(自由专注|背诵|刷题|真题模拟)：\S/.test(notes)
       )

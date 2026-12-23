@@ -119,11 +119,11 @@ export async function resolve(
       };
     }
     case "subjects": {
-      const rows = await api.getSubjects();
+      const rows = await api.listCollections();
       return {
         text: rows.length
-          ? "你的科目有 " + rows.map((x) => x.name).join("、") + "。"
-          : "目前还没有科目。",
+          ? "你的集合有 " + rows.map((x) => x.name).join("、") + "。"
+          : "目前还没有集合。",
       };
     }
     case "recap":

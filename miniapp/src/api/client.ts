@@ -152,6 +152,9 @@ export const api = {
     request<Goal>('/goal', { method: 'PUT', data: { dailyMinutes }, expectedToken }),
 
   // ---- 科目：仅查询/创建/删除（不提供编辑接口） ----
+  collectionCatalog: async () => (await request<TaskCollection[]>('/collections')).map((c,i)=>({
+    ...c,color:['#8B63CC','#CDB8F5','#F58FA6','#FFE08A','#A78BDC'][i%5]
+  })),
   listSubjects: () => request<Subject[]>('/subjects'),
   createSubject: (name: string, color: string) =>
     request<number>('/subjects', { method: 'POST', data: { name, color } }),
@@ -181,6 +184,9 @@ export const api = {
   updateTask: (id: number, patch: TaskPatch & { expectedVersion: string }, expectedToken: string) =>
     request<Task>(`/v1/reliable/tasks/${id}`, { method: 'PUT', data: patch, expectedToken }),
   deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
+  markDone: (id:number) => request<Task>(`/v1/tasks/${id}/mark-done`,{method:'POST',data:{}}),
+  recordRound: (id:number,duration:number,clientId:string) =>
+    request<number>(`/v1/tasks/${id}/sessions`,{method:'POST',data:{duration,clientId}}),
   completeTask: (id: number, actualSeconds: number) =>
     request<Task>(`/tasks/${id}/complete`, { method: 'POST', data: { actualSeconds } }),
 
@@ -188,7 +194,7 @@ export const api = {
   addSession: (subjectId: number | null, duration: number, notes: string | null, clientId: string) =>
     request<number>('/sessions', {
       method: 'POST',
-      data: { subjectId, duration, notes, clientId }
+      data: { collectionId: subjectId, duration, notes, clientId }
     }),
-  getSessions: () => request<Session[]>('/sessions')
+  getSessions: () => request<Session[]>('/sessions?focus=1')
 }

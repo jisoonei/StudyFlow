@@ -39,9 +39,9 @@ export function report(rows:Rows, subjects:Subject[], from:number, to:number) {
     total+=row.duration
     daily.set(day,(daily.get(day)||0)+row.duration)
     hours[new Date(row.at+28800000).getUTCHours()]+=row.duration
-    const id=row.subjectId??null
+    const id=row.collectionId??null
     const subject=id===null?null:lookup.get(id)
-    const group=groups.get(id)??{id,name:subject?.name??(id===null?'未归科':'已移除科目 #'+id),
+    const group=groups.get(id)??{id,name:subject?.name??(id===null?'未分类':row.collectionNameSnapshot||'已删除集合'),
       minutes:0,color:subject&&/^#[a-f0-9]{6}$/i.test(subject.color)?subject.color:'#A29AB7'}
     group.minutes+=row.duration
     groups.set(id,group)

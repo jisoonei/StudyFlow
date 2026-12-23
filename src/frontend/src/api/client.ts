@@ -55,7 +55,7 @@ export const webSummaryEnabled = !USE_MOCK && import.meta.env.VITE_DASHBOARD_SUM
 
 export async function getWebSummary(signal: AbortSignal): Promise<WebSummary | null> {
   try {
-    const s = await request<WebSummary>("/v1/dashboard/summary/web", {signal, cache:"no-store"});
+    const s = await request<WebSummary>("/v1/dashboard/summary/web?focus=1", {signal, cache:"no-store"});
     const natural = (n:number) => Number.isSafeInteger(n) && n >= 0;
     if (![s.asOf,s.studyDays,s.longestStreak,s.totalMinutes,s.streak].every(natural) ||
         !(s.firstDayStart === null || Number.isSafeInteger(s.firstDayStart)) ||
@@ -88,6 +88,10 @@ async function submitOnceMore<T>(path: string, payload: object): Promise<T> {
   }
 }
 
+export const markDone = (id:number) => submitOnceMore<Task>(`/v1/tasks/${id}/mark-done`, {});
+export const recordRound = (id:number, duration:number, clientId:string) =>
+  submitOnceMore<number>(`/v1/tasks/${id}/sessions`, {duration,clientId});
+
 const httpApi: Api = {
   // 认证
   login: (username, password) =>
@@ -104,7 +108,7 @@ const httpApi: Api = {
 
   // 学习计划
   getTasks: (status?: TaskStatus) =>
-    request<Task[]>(`${taskPath}${status ? `?status=${status}` : ""}`),
+    request<Task[]>(`${taskPath}?focus=1${status ? `&status=${status}` : ""}`),
   createTask: (input: TaskInput) =>
     submitOnceMore<number>(taskPath, reliableWrites ? { ...input, clientRequestId: input.clientRequestId ?? crypto.randomUUID() } : input),
   updateTask: (taskId, patch: TaskPatch) =>
@@ -136,9 +140,9 @@ const httpApi: Api = {
   addSession: (subjectId, duration, notes, clientId) =>
     request<number>("/sessions", {
       method: "POST",
-      body: JSON.stringify({ subjectId, duration, notes, clientId }),
+      body: JSON.stringify({ collectionId:subjectId, duration, notes, clientId }),
     }),
-  getSessions: () => request<Session[]>("/sessions"),
+  getSessions: () => request<Session[]>("/sessions?focus=1"),
   deleteSession: (sessionId) =>
     request<void>(`/sessions/${sessionId}`, { method: "DELETE" }),
   updateSessionDuration: (sessionId, minutes) =>

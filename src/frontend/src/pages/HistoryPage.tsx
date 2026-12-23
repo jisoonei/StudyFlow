@@ -33,7 +33,7 @@ import type { Session } from "../api/types";
 import {
   useDeleteSession,
   useGetSessions,
-  useGetSubjects,
+  useGetCollections,
   useUpdateSessionDuration,
 } from "../hooks/useQueries";
 
@@ -76,7 +76,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const preferenceKey = `studyflow:summary-preferences:${username ?? "anonymous"}`;
   // 历史只读单一事件表
   const { data: sessions, isLoading } = useGetSessions();
-  const { data: subjects } = useGetSubjects();
+  const { data: subjects } = useGetCollections();
   const deleteSession = useDeleteSession();
   const updateDuration = useUpdateSessionDuration();
 
@@ -92,22 +92,15 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const [editing, setEditing] = useState<HistoryRecord | null>(null);
   const [minutesInput, setMinutesInput] = useState("");
 
-  const subjectName = (id?: number | null): string => {
-    if (id == null) return "专注";
-    return subjects?.find((s) => s.id === id)?.name ?? "未知";
-  };
-
   const records = useMemo<HistoryRecord[]>(() => {
     const list = validRecords(sessions ?? [], Date.now()).map((s: Session) => ({
       id: s.id,
       time: s.timestamp,
-      title: s.title || subjectName(s.subjectId),
+      title: s.title || "自由专注",
       description: s.notes,
       minutes: s.duration,
       fromTask: s.taskId != null,
-      group: s.taskId != null ? `计划 · ${s.title || "未命名任务"}`
-        : s.subjectId != null ? subjectName(s.subjectId)
-        : /^(自由专注|背诵|刷题|真题模拟)(?:：|$)/.exec(s.notes ?? "")?.[1] || "其他专注",
+      group: subjects?.find(c=>c.id===s.collectionId)?.name ?? s.collectionNameSnapshot ?? "未分类",
     }));
     return list.sort((a, b) => b.time - a.time);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -176,7 +169,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         <h1 className="sr-only">学习记录与分析</h1>
         <div className="sf-tabs sf-history-tabs" aria-label="历史与分析">
           <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>历史记录</button>
-          <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>学习分析</button>
+          <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>专注统计</button>
         </div>
       </div>
 
@@ -212,7 +205,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         </div>
       )}
 
-      {filtered.length > 0 && <CategorySummary key={preferenceKey} storageKey={preferenceKey} records={records} filtered={filtered} />}
+
       {isLoading ? (
         <div className="space-y-3" data-ocid="history.loading_state">
           {[1, 2, 3, 4].map((i) => (
@@ -236,9 +229,9 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         </motion.div>
       ) : (
         <div className="sf-history-records" data-ocid="history.list">
-          <div className="sf-history-section-heading"><h2>学习明细</h2><span>{filtered.length} 条</span></div>
+          <div className="sf-history-section-heading"><h2>专注明细</h2><span>{filtered.length} 条</span></div>
           {datedRecords.slice(0, dayLimit).map(([date, rows], dayIndex) => {
-            const opened = dayOverrides[date] ?? dayIndex === 0;
+            const opened = dayOverrides[date] ?? dayIndex < 3;
             return (
             <section className="sf-history-day" key={date}>
               <h3>
@@ -259,7 +252,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                       data-source={rec.fromTask ? "task" : "focus"}
                       data-ocid={`history.item.${idx + 1}`}>
                       <div className="sf-history-record-body">
-                        <strong>{rec.title}</strong>
+                        <strong>{rec.title}</strong><span className="text-xs text-muted-foreground"> · {rec.group}</span>
                         {rec.description && <p>{rec.description}</p>}
                         <span className="sf-history-source">{rec.fromTask ? "计划计时" : "专注"}</span>
                       </div>
@@ -355,83 +348,5 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
       </AlertDialog>
       </>}
     </div>
-  );
-}
-
-
-function CategorySummary({ storageKey, records, filtered }: {
-  storageKey: string;
-  records: HistoryRecord[];
-  filtered: HistoryRecord[];
-}) {
-  const [choices, setChoices] = useState<Map<string, boolean>>(() => {
-    try {
-      return new Map(JSON.parse(localStorage.getItem(storageKey) || "[]"));
-    } catch {
-      return new Map();
-    }
-  });
-  const [manage, setManage] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const counts = new Map<string, number>();
-  for (const record of records) counts.set(record.group, (counts.get(record.group) ?? 0) + 1);
-  const totals = new Map<string, { minutes: number; count: number }>();
-  for (const record of filtered) {
-    const total = totals.get(record.group) ?? { minutes: 0, count: 0 };
-    total.minutes += record.minutes;
-    total.count++;
-    totals.set(record.group, total);
-  }
-
-  const included = (name: string) => choices.get(name) ?? (counts.get(name) ?? 0) >= 2;
-  const visible = [...totals].filter(([name]) => included(name)).sort((a,b) => b[1].minutes - a[1].minutes);
-
-  function toggle(name: string) {
-    const next = new Map(choices);
-    next.set(name, !included(name));
-    setChoices(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify([...next]));
-    } catch {
-      toast.error("当前浏览器无法保存分类偏好，本次选择仍然有效");
-    }
-  }
-
-  const maxMinutes = Math.max(1, ...visible.map(([, total]) => total.minutes));
-  return (
-    <section className="sf-history-category">
-      <div className="sf-history-section-heading">
-        <div><h2>分类累计时长</h2><p>按累计时长排序</p></div>
-        <Button size="sm" variant="outline" className="sf-history-secondary" onClick={() => setManage(true)}>管理分类</Button>
-      </div>
-      <ul className="sf-history-category-list">
-        {(expanded ? visible : visible.slice(0, 5)).map(([name, total]) => (
-          <li key={name} className="sf-history-category-row">
-            <div><span title={name}>{name}</span><small>{total.count} 次</small></div>
-            <div className="sf-history-bar" aria-hidden="true"><i style={{ width: `${total.minutes / maxMinutes * 100}%` }} /></div>
-            <strong>{total.minutes}<small> 分钟</small></strong>
-          </li>
-        ))}
-      </ul>
-      {visible.length === 0 && <p className="sf-history-note">默认显示累计至少两次的分类，可在管理分类中调整。</p>}
-      {visible.length > 5 && <Button variant="ghost" size="sm" className="sf-history-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        {expanded ? "收起" : `查看全部 ${visible.length} 类`}
-      </Button>}
-      <Dialog open={manage} onOpenChange={setManage}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>管理累计分类</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">勾选想在汇总里查看的分类。学习明细和总时长都会保留。</p>
-          <div className="max-h-[50dvh] overflow-y-auto divide-y divide-border">
-            {[...counts.keys()].sort((a,b) => a.localeCompare(b, "zh-CN")).map(name => (
-              <label key={name} className="flex items-center gap-3 py-2">
-                <input type="checkbox" checked={included(name)} onChange={() => toggle(name)} />
-                <span className="break-all">{name}</span>
-              </label>
-            ))}
-          </div>
-          <Button onClick={() => setManage(false)}>完成</Button>
-        </DialogContent>
-      </Dialog>
-    </section>
   );
 }

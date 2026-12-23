@@ -73,7 +73,7 @@ async function review(
     week || distribution
       ? undefined
       : api.listTasks().then((rows) => ({ rows, readAt: options.clock() })),
-    distribution ? api.listSubjects() : undefined,
+    distribution ? api.listCollections() : undefined,
   ]);
   const report = summarize(sessions, at)
   const events = report.rows
@@ -86,14 +86,14 @@ async function review(
     const buckets = new Map<number | null, number>();
     for (const e of events) {
       if (studyDay(e.at) < start) continue;
-      const id = e.subjectId ?? null;
+      const id = e.collectionId ?? null;
       buckets.set(id, (buckets.get(id) ?? 0) + e.duration);
     }
     const lines = [...buckets]
       .sort((a, b) => b[1] - a[1])
       .map(
         ([id, n]) =>
-          (id === null ? "未绑定" : (names.get(id) ?? "科目已不可用")) +
+          (id === null ? "未分类" : (names.get(id) ?? "集合已不可用")) +
           " " +
           n +
           " 分钟",
@@ -378,7 +378,7 @@ async function coach(
     });
   }
   const distribution =
-    /^(?:请|帮我)?(?:看看|查一下|查看)?(?:今天|今日|近七天|近7天|最近七天|最近7天)?的?(?:各科时长|科目分布|学习分布)$/.test(
+    /^(?:请|帮我)?(?:看看|查一下|查看)?(?:今天|今日|近七天|近7天|最近七天|最近7天)?的?(?:各科时长|集合分布|学习分布)$/.test(
       q,
     );
   const compare =

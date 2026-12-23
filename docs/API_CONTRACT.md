@@ -375,3 +375,7 @@ sessions/page 可用 collectionId 过滤（0 为未分类）。dashboard/analyti
 key 为 collection:<id> 或 unclassified。时间按北京时间，区间左闭右开，已删除记录不参与汇总。
 新端全量列表 GET /sessions?focus=1 和 /tasks?focus=1 返回扩展字段，旧版默认字段保持不变。
 分页 sessions/page、tasks/page 及 tasks/lookup 也需 focus=1 读取扩展字段。
+
+### ITEM-23 归档与事项统计
+POST `/api/v1/tasks/{task_id}/restore?completedAt=<毫秒>` 使用原任务的 completedAt（旧空值传 0），仅限本人。返回 TaskOut，原 ID 恢复为 todo，清空完成时间，不写事件。已恢复时重复请求无副作用。归档时间已变化返回 409，非本人或不存在返回 404。
+分布按事件 taskId 聚合，无关联时采用标题、旧 subjectId 或自由专注。collectionId 只用于整理。时段按记录结束时间和有效分钟数拆分，不重复计时。

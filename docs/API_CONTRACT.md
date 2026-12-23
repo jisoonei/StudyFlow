@@ -374,3 +374,4 @@ POST /api/v1/tasks/{id}/mark-done 无请求体，重复调用返回同一完成�
 sessions/page 可用 collectionId 过滤（0 为未分类）。dashboard/analytics 增加 collections，
 key 为 collection:<id> 或 unclassified。时间按北京时间，区间左闭右开，已删除记录不参与汇总。
 新端全量列表 GET /sessions?focus=1 和 /tasks?focus=1 返回扩展字段，旧版默认字段保持不变。
+分页 sessions/page、tasks/page 及 tasks/lookup 也需 focus=1 读取扩展字段。

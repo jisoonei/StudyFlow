@@ -160,6 +160,21 @@ def main():
         for suffix in ("", "/web"):
             status, result = call("GET", "/dashboard/summary" + suffix, token_a)
             expect(f"historical total {expected} {suffix}", status == 200 and result["totalMinutes"] == expected)
+    _, cid = call("POST", "/collections", token_a, {"name": "Focus"})
+    code, tid = call("POST", "/tasks", token_a, {"title":"run", "timerMode":"up",
+                         "plannedMinutes":25, "collectionId":cid})
+    expect("new task", code==201)
+    for key in ("first","first","next"):
+        code, result = call("POST", f"/tasks/{tid}/sessions", token_a, {"clientId":key,"duration":12})
+        expect("round", code==201, str(result))
+    for _ in range(2):
+        code, result = call("POST", f"/tasks/{tid}/mark-done", token_a, {})
+        expect("manual completion", code==200 and result["actualMinutes"]==24, str(result))
+    _, events = call("GET", "/sessions/page?focus=1", token_a)
+    expect("collection history", len(events["items"])==2 and all(
+        row["collectionNameSnapshot"]=="Focus" for row in events["items"]))
+    _, summary = call("GET", "/dashboard/summary/web?focus=1", token_a)
+    expect("collection summary", summary["totalMinutes"]==24 and summary["week"][0]["collectionId"]==cid, str(summary))
     print("MYSQL_API_SMOKE_OK")
 
 

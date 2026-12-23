@@ -1131,3 +1131,9 @@
 }
 
 .sf-modules > .study-desk{min-width:0;margin:0;align-self:start}
+
+@media(max-width:420px) {
+  .sf-calendar .sf-days .sf-day-cell[data-column="6"] { --sf-hint-x: -75%; }
+  .sf-calendar .sf-days .sf-day-cell[data-column="2"] { --sf-hint-x: -25%; }
+  .sf-calendar .sf-days .sf-day-cell[data-hint]::after { max-width: min(170px, 55vw); white-space: normal; }
+}

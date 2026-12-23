@@ -1,3 +1,4 @@
+import StudyDesk from "../components/StudyDesk";
 import { MobileMore, type Page } from "../components/Layout";
 import {
   CalendarDays,
@@ -20,12 +21,12 @@ import {
   Periods,
   Milestones,
 } from "../components/DashboardCharts";
-import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
+import { buildDashboardAnalytics, local } from "../lib/dashboardAnalytics";
 import Footprints, { type CalendarState } from "../components/Footprints";
 import {
   useGetCallerUserProfile,
-  useGetSessions,
-  useGetSubjects,
+  useDashboardRecords,
+  useGetCollections,
   useGetTasks,
 } from "../hooks/useQueries";
 import { getActiveTimer } from "../lib/timer";
@@ -56,8 +57,8 @@ export default function DashboardPage({
   onMonth,
   onDetail,
 }: Props) {
-  const sessions = useGetSessions();
-  const subjects = useGetSubjects();
+  const records = useDashboardRecords(local(Date.now()).day);
+  const subjects = useGetCollections();
   const plans = useGetTasks();
   const { data: profile } = useGetCallerUserProfile();
   const [expanded, setExpanded] = useState(false);
@@ -78,18 +79,19 @@ export default function DashboardPage({
   const data = useMemo(
     () =>
       buildDashboardAnalytics(
-        sessions.data ?? [],
+        records.sessions ?? [],
         plans.data ?? [],
-        subjects.data ?? [],
-        Date.now(),
+        (subjects.data ?? []).map(c=>({...c,color:"#A78BDC"})),
+        records.summary?.asOf ?? Date.now(),
+        records.summary,
       ),
-    [sessions.data, plans.data, subjects.data, tick],
+    [records.sessions, records.summary, plans.data, subjects.data, tick],
   );
   const timer = getActiveTimer();
   const next=nextReminder(loadReminders(),Date.now());
   const nextDate=next?new Date(next.at):null;
   const nextTime=nextDate?`${dateKeyLocal(nextDate)===dateKeyLocal(new Date())?"今天":nextDate.toLocaleDateString("zh-CN",{month:"numeric",day:"numeric"})} ${nextDate.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})}`:"";
-  const queries = [sessions, subjects, plans];
+  const queries = [records.query, subjects, plans];
   const tasks = new Map(plans.data?.map((t) => [t.id, t]));
   const list = [...data.plan.pendingIds, ...data.plan.doneIds].flatMap(
     (id) => tasks.get(id) ?? [],
@@ -111,7 +113,7 @@ export default function DashboardPage({
             <span>{profile?.avatar ?? "🦦"}</span><i><Pencil size={12} /></i>
           </button>
           <div className="sf-dashboard-greeting">
-            <p>学习面板　·　{date}</p>
+            <p>{date}</p>
             <h1 title={profile?.name}>{profile?.name || "同学"}，你好！</h1>
             {profile?.signature?.trim() && <p className="sf-dashboard-signature" title={profile.signature}>{profile.signature}</p>}
           </div>
@@ -198,7 +200,7 @@ export default function DashboardPage({
               data-ocid="dashboard.plan.card"
             >
               <div className="sf-heading">
-                <h2>计划进度</h2>
+                <h2>待办进度</h2>
                 <button type="button" onClick={onStartPlan}>
                   {pending.length} 项待办
                   <ChevronRight size={16} />
@@ -217,7 +219,7 @@ export default function DashboardPage({
               )}
               {!list.length ? (
                 <button type="button" onClick={onStartPlan}>
-                  暂无待办，去添加计划
+                  暂无待办，去添加待办
                 </button>
               ) : (
                 <ul className={expanded ? "expanded" : ""}>
@@ -232,7 +234,7 @@ export default function DashboardPage({
                       <small>
                         {t.status === "done"
                           ? "今日完成"
-                          : `${t.plannedMinutes} 分钟`}
+                          : t.timerMode==="up"?"正向计时":`${t.plannedMinutes} 分钟`}
                       </small>
                       {t.status === "todo" ? (
                         <button
@@ -263,15 +265,15 @@ export default function DashboardPage({
                 </button>
               )}
             </section>
+            <StudyDesk />
             <Trend data={data} />
-            <Subjects data={data} />
             <Footprints
               dashboard={data}
               value={calendar}
               onChange={onMonth}
               onSelect={onDetail}
             />
-            <Periods data={data} />
+
             <Milestones data={data} />
           </div>
         </>
@@ -303,10 +305,10 @@ export default function DashboardPage({
           data-ocid="dashboard.primary_button"
         >
           <img className="md:hidden" src="/shortcuts/planner.webp" alt="" />
-          <span className="md:hidden">学习计划</span>
+          <span className="md:hidden">我的待办</span>
           <span className="sf-action-icon hidden md:grid"><ListChecks size={23} strokeWidth={1.75} /></span>
           <span className="sf-action-copy hidden md:flex">
-            <span className="sf-action-title">学习计划</span>
+            <span className="sf-action-title">我的待办</span>
             <span className="sf-action-subtitle">安排下一项学习任务</span>
           </span>
           <ChevronRight className="sf-action-arrow hidden md:block" size={19} strokeWidth={1.75} />

@@ -1,3 +1,7 @@
+import { interpret, report } from "../lib/companion/conversation";
+import { guide, validStudy, readRequest, type Guide, type Study } from "../lib/companion/studyGuide";
+import { loadReminders, nextReminder } from "../lib/reminders";
+import { loadCountdowns, daysLeft } from "../lib/countdowns";
 import { isReplacement } from "../lib/companion/coach";
 import { snapshot } from "../lib/timerRecovery";
 import { createEnabled, explicit, hasPending, submit } from "../lib/companion/create";
@@ -135,6 +139,7 @@ const keywordMap: Record<string, string> = {
 const localEnabled = import.meta.env.VITE_COMPANION_LOCAL === "true";
 const insightsEnabled = localEnabled && import.meta.env.VITE_COMPANION_INSIGHTS === "true";
 interface Message {
+  guide?:Guide;
   retry?:Receipt["retry"];
   id:number;
   type:"user"|"ai";
@@ -160,7 +165,7 @@ function getResponse(input:string):string {
   const topic=topics.find(t=>lower.includes(t))??Object.entries(keywordMap).find(([word])=>lower.includes(word))?.[1];
   if(topic)return pick(tips[topic]);
   if(/^(你好|您好|嗨|哈喽|hi|hello)[！!。 ]*$/i.test(input))return "你好！今天想从哪件学习小事开始？";
-  return "我目前只支持预设学习互动。可以问我今天学了多久、有哪些待办，或输入一个学习关键词。";
+  return "我还没听懂这次的目标。是想拆解一个学习内容、从待办里选一项，还是看看今天的进度？";
 }
 type Intent="recap"|"tasks"|"focus"|"local";
 function getIntent(input:string):Intent {
@@ -174,6 +179,7 @@ function CompanionAvatar({className}:{className:string}){
 }
 type Props={onPrefill:(draft:Prefill)=>void;onNavigate:(page:Page)=>void;onStartTask:(id:number)=>void};
 export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
+  const studying = useRef<Study | undefined>(undefined);
   const context = useRef<Context | undefined>(undefined);
   // Failed reads can only resume a replacement, never a click or a start command.
   const retryPlan = useRef<Context | undefined>(undefined);
@@ -207,6 +213,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     if (locked.current) return;
     request.current++;
     followLatest.current=true;
+    studying.current=undefined;
     context.current=undefined;
     retryPlan.current=undefined;
     latest.current=0;
@@ -306,6 +313,8 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     locked.current = true;
     setBusy(true);
     try {
+      const priorStudy=validStudy(studying.current,owner,+now);
+      studying.current=undefined;
       const continuing=checkIn.current>Date.now();
       checkIn.current=0;
       if (/^(?:我)?(?:今天|现在|有点|真的|好)?(?:不想学了?|学不进去|好累啊?|没动力|不知道学什么)[啊呀了。！!]*$/.test(question)) {
@@ -316,6 +325,35 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
         return append({text:"那就先歇一会儿。回来以后只做一小步，比如翻到上次停下的那页。想试试的话，告诉我你有几分钟。"});
       if (continuing && /^(?:我|就是)?(?:不知道从哪(?:里)?开始|不知道怎么开始|不知道先学什么|后者)[。！!]*$/.test(question))
         return append({text:"我们先挑一件小事。你现在有多少时间？可以说“我有 15 分钟，帮我安排一项”，我会从待办里挑。"});
+      const intent=interpret(question,owner,+now,priorStudy);
+      if(intent?.kind==="time"){
+        const records=await api.getSessions();
+        if(!valid())return;
+        return append({text:report(records,intent.windows,+now),action:{page:"history",label:"查看学习记录"}});
+      }
+      if(intent?.kind==="budget") question="我有"+intent.minutes+"分钟帮我安排一项";
+      const plain=question.trim().replace(/[。！？!?]+$/,"");
+      if (intent?.kind==="agenda" || /^(?:我|我的|看看|查询|查一下|下次|下一个|最近|还有|有哪些|的){0,4}(?:学习提醒|提醒)(?:是什么|有哪些|是几点|在几点|还有多久)?$/.test(plain)) {
+        const next=nextReminder(loadReminders(),+now);
+        return append({text:next?(next.r.pendingAt!=null?"待确认":"下一条")+"提醒 · "+next.r.title+" · "+new Date(next.at).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"本机没有待处理的学习提醒。",action:{page:"reminders",label:"查看学习提醒"}});
+      }
+      if (/^(?:看看|我的|最近的|下次|下个|最近|还有|有哪些){0,4}(?:考试倒计时|考试倒数|倒数日|考试还有几天|距离考试还有多久)$/.test(plain)) {
+        const next=loadCountdowns().map(e=>({...e,days:daysLeft(e.date)})).filter(e=>e.days>=0).sort((a,b)=>a.days-b.days)[0];
+        return append({text:next?next.name+(next.days?"还有 "+next.days+" 天。":"就在今天。"):"本机还没有即将到来的倒数日。",action:{page:"reminders",label:"查看倒数日"}});
+      }
+      const advised=intent?.kind==="answer"?intent.answer:guide(question,owner,+now,priorStudy);
+      if (advised) {
+        studying.current=advised.state;
+        const id=++msgId;
+        latest.current=id;
+        setMessages(prev=>[...prev,{type:"ai",id,text:advised.text,guide:advised}]);
+        return;
+      }
+      if (priorStudy?.minutes && /^(?:帮我|给我)?(?:加入计划|加到计划|设为待办|添加到待办|添加待办)$/.test(plain))
+        question="新建待办"+priorStudy.title+" "+priorStudy.minutes+"分钟";
+      else if (priorStudy?.minutes && /^(?:现在|直接)?(?:去专注|开始|开始吧|开始专注|开始计时)$/.test(plain))
+        return getActiveTimer()?append({text:"已有计时，请先回到原计时页面。",action:{page:getActiveTimer()==="task"?"plan":"focus",label:"回到计时"}}):onPrefill({kind:"focus",minutes:priorStudy.minutes});
+      else question=readRequest(question);
       if (previous?.draft && /^(怎么学|怎么安排|具体怎么做|怎么背|帮我拆一下|怎么分配时间)[？?。]?$/.test(question)) {
         const draft=previous.draft;
         const n=draft.minutes;
@@ -361,7 +399,14 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
         }
         if(recovery)return append({text:"暂时无法核对，请先查看待办。"});
       }
-      if (!reply) return append({text:getResponse(question)});
+      if (!reply) {
+        const text=getResponse(question);
+        if (!text.startsWith("我还没听懂")) return append({text});
+        const id=++msgId;
+        latest.current=id;
+        setMessages(prev=>[...prev,{type:"ai",id,text,guide:{text,prompts:["怎么学英语","有哪些待办","今日复盘"]}}]);
+        return;
+      }
       const action = actionsEnabled && command(question, now, reply);
       if (action) {
         if (action.kind==="reminder") append({text:reminderPreview(action)});
@@ -450,7 +495,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       if(intent==="tasks"){
         const rows=(await api.getTasks("todo")).filter(t=>t.status==="todo");
         if(!isCurrent())return;
-        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在学习计划中添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
+        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在专注页添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
       }else{
         const [sessions,tasks]=await Promise.all([api.getSessions(),api.getTasks()]);
         if(!isCurrent())return;
@@ -500,7 +545,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
             {pull&&<div role="status" className="sf-pull-note">松开查看更早消息</div>}
             {welcome ? <div className="sf-companion-welcome">
               <div className="sf-companion-art-stage">
-                <span className="sf-companion-greeting">{hint || "试试说「建个背单词任务」"}</span>
+                <span className="sf-companion-greeting">{hint || "试试说「我想学英语半小时」"}</span>
                 <img src={welcomePortrait} alt="StudyFlow 小水獭学伴" width={640} height={640}/>
               </div>
               <h2>今天，想学点什么？</h2>
@@ -527,6 +572,13 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                       <div className="sf-companion-recap-metrics"><div><strong>{msg.recap.minutes}</strong><span>学习分钟</span></div><div><strong>{msg.recap.done}</strong><span>完成任务</span></div><div><strong>{msg.recap.pending}</strong><span>待办任务</span></div></div>
                       <p>{msg.recap.note ?? (msg.recap.minutes===0?"今天暂时没有有效学习记录。":"每一次记录，都是今天的积累。")}</p><button type="button" onClick={()=>onNavigate("history")}>查看学习记录 <ArrowRight size={15}/></button>
                     </div>:<div className="sf-companion-bubble"><p>{msg.text}</p>
+                      {msg.guide && msg.id===latest.current && !busy && <div className="sf-guide-options">
+                        {[...(msg.guide.prompts??[]),...(msg.guide.state?.minutes?["去专注","设为待办"]:[])].map(label=>
+                          <button type="button" key={label} onClick={()=>{
+                            if(msg.guide?.state&&!validStudy(studying.current,getActiveAccount()??"",Date.now()))return append({text:"这轮建议已过期，请再告诉我这次想学什么。"});
+                            ask(label);
+                          }}>{label}</button>)}
+                      </div>}
                       {msg.retry&&<button type="button" className="sf-companion-inline-link"
                         onClick={()=>{if(validCard(msg.id))void askLocal("重试上次创建",msg.retry);}}>
                         核对并重试同一任务 <ArrowRight size={15}/>
@@ -537,7 +589,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                       </button>}
                       {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">{msg.tasks.caption ?? "当前待办"} · {msg.tasks.total} 项</div>
                         {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.group && t.group+" · "}{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>void selectTask(msg,t)}>开始 <ArrowRight size={14}/></button></div>)}
-                        <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加学习计划"} <ArrowRight size={15}/></button>
+                        <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加待办"} <ArrowRight size={15}/></button>
                       </div>}
                       {msg.action&&<button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate(msg.action!.page)}>{msg.action.label} <ArrowRight size={15}/></button>}
                     </div>}

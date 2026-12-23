@@ -17,7 +17,7 @@ export default function Footprints({
   onChange: (value: CalendarState) => void;
   onSelect: (value: CalendarState) => void;
 }) {
-  const { data, isError, isLoading } = useGetSessions();
+  const { data, isError, isLoading } = useGetSessions(!dashboard);
   const today = dateKey(Date.now());
   const month =
     dashboard && !dashboard.months.includes(value.month)
@@ -57,7 +57,7 @@ export default function Footprints({
           </button>
         </div>
       </div>
-      {isLoading || isError ? (
+      {!dashboard && (isLoading || isError) ? (
         <p>{isError ? "足迹暂时无法读取" : "正在整理足迹…"}</p>
       ) : (
         <>

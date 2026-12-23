@@ -1,5 +1,5 @@
 ﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/client";
+import { api, getWebSummary, webSummaryEnabled } from "../api/client";
 import { getActiveAccount } from "../lib/account";
 import type {
   Goal,
@@ -110,10 +110,27 @@ export function useDeleteCollection() {
 }
 
 // ---- 学习记录 ----
-export function useGetSessions() {
+export function useDashboardRecords(day: string) {
+  const projection = useQuery({
+    queryKey: [scopeKey(), "sessions", "dashboard", day],
+    queryFn: ({signal}) => getWebSummary(signal),
+    enabled: webSummaryEnabled,
+    retry: false,
+  });
+  const legacy = !webSummaryEnabled || projection.data === null;
+  const sessions = useGetSessions(legacy);
+  return {
+    query: legacy ? sessions : projection,
+    sessions: legacy ? sessions.data : undefined,
+    summary: legacy ? undefined : projection.data ?? undefined,
+  };
+}
+
+export function useGetSessions(enabled = true) {
   return useQuery<Session[]>({
     queryKey: [scopeKey(), "sessions"],
     queryFn: () => api.getSessions(),
+    enabled,
   });
 }
 

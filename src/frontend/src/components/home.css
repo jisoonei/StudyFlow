@@ -330,7 +330,7 @@
     z-index: 30;
     border-top: 1px solid #e7deed;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     box-shadow: 0 -4px 22px #50356209;
     padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
   }
@@ -1128,4 +1128,12 @@
 @media (max-width: 359px) {
   .sf-shell { --sf-page-inline: 10px; }
   .sf-shell .sf-focus-setup { padding: 12px; }
+}
+
+.sf-modules > .study-desk{min-width:0;margin:0;align-self:start}
+
+@media(max-width:420px) {
+  .sf-calendar .sf-days .sf-day-cell[data-column="6"] { --sf-hint-x: -75%; }
+  .sf-calendar .sf-days .sf-day-cell[data-column="2"] { --sf-hint-x: -25%; }
+  .sf-calendar .sf-days .sf-day-cell[data-hint]::after { max-width: min(170px, 55vw); white-space: normal; }
 }

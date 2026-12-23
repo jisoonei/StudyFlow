@@ -12,13 +12,64 @@ export interface Subject {
 
 // 学习事件 = 唯一的学习时长来源（专注记录 + 已完成任务），统计与历史都只读它
 export interface Session {
+  collectionId?: number | null;
+  collectionNameSnapshot?: string | null;
   id: number;
   subjectId?: number | null; // null = 专注记录（不绑科目）
   taskId?: number | null; // 由任务完成产生时记录来源任务
   title?: string | null; // 标题快照：任务删除后历史仍可读
   duration: number; // 分钟
-  notes?: string;
-  timestamp: number; // 毫秒
+  notes?: string | null;
+  timestamp: number; // 旧版 HTTP 与 Mock 的毫秒时间戳
+  occurredAt?: number;
+  deletedAt?: number | null;
+}
+
+// v1 HTTP 契约；B1 实现端点后再接入运行时。
+export interface SessionInput {
+  subjectId?: number | null;
+  taskId?: number | null;
+  title?: string | null;
+  duration: number;
+  notes?: string | null;
+  clientId: string;
+  occurredAt?: number;
+}
+
+// v1 返回 occurredAt；过渡期间界面和本地历史继续使用 Session.timestamp。
+export type SessionResponse = Pick<Session, "id" | "duration"> & {
+  subjectId: number | null;
+  taskId: number | null;
+  title: string | null;
+  notes: string | null;
+  occurredAt: number;
+  deletedAt: number | null;
+};
+
+export interface SessionQuery {
+  limit?: number;
+  offset?: number;
+  dateFrom?: number;
+  dateTo?: number;
+}
+
+export interface Reminder {
+  id: number;
+  title: string;
+  time: string;
+  days: number[];
+  message: string | null;
+  enabled: boolean;
+}
+
+export interface Countdown {
+  id: number;
+  name: string;
+  date: number;
+}
+
+export interface SummaryPreferences {
+  categories: string[];
 }
 
 export interface Goal {
@@ -53,6 +104,8 @@ export interface TaskCollection {
 export type TaskStatus = "todo" | "done";
 
 export interface Task {
+  timerMode?: "up" | "down";
+  version?: string;
   id: number;
   title: string;
   description?: string | null;
@@ -60,22 +113,29 @@ export interface Task {
   actualMinutes?: number | null;
   status: TaskStatus;
   collectionId?: number | null;
+  subjectId?: number | null;
   createdAt: number;
   completedAt?: number | null;
 }
 
 export interface TaskInput {
+  timerMode?: "up" | "down";
+  clientRequestId?: string;
   title: string;
   description?: string | null;
   plannedMinutes: number;
   collectionId?: number | null;
+  subjectId?: number | null;
 }
 
 export interface TaskPatch {
+  timerMode?: "up" | "down";
+  expectedVersion?: string;
   title?: string;
   description?: string | null;
   plannedMinutes?: number;
   collectionId?: number | null;
+  subjectId?: number | null;
 }
 
 export interface Api {
@@ -121,4 +181,14 @@ export interface Api {
   login(username: string, password: string): Promise<AuthResult>;
   register(username: string, password: string): Promise<AuthResult>;
   me(): Promise<{ username: string }>;
+}
+
+// Homepage fields consumed by the miniapp (GET /api/v1/dashboard/summary).
+export interface HomeSummary {
+  todayMinutes: number;
+  weekMinutes: number;
+  streak: number;
+  doneToday: number;
+  profile: UserProfile | null;
+  goal: Goal | null;
 }

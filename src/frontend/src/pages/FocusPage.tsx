@@ -1,3 +1,4 @@
+import { SyncStatus } from "../components/OrganizerSync";
 import { startExclusive, checkpoint, snapshot, storeTimer, watchTimer, type FocusTimer } from "../lib/timerRecovery";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,7 +45,7 @@ import {
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useAddSession } from "../hooks/useQueries";
+import { useGetCollections, useCreateCollection, useAddSession } from "../hooks/useQueries";
 import "./focus.css";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "date-fns/locale";
@@ -137,6 +138,23 @@ interface AskRecord {
 
 export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:ReminderDraftRequest)=>void;reminderLaunch:Exclude<ReminderLink,{kind:"task"}>|null}) {
   const addSession = useAddSession();
+  const {data: subjects, isError: subjectError} = useGetCollections();
+  const addSubject = useCreateCollection();
+  const [subject, pick] = useState("");
+  const [draftSubject, editSubject] = useState<string | null>(null);
+  async function createSubject() {
+    const name = draftSubject?.trim();
+    if (!name || addSubject.isPending) return;
+    const owner = getActiveAccount();
+    try {
+      const existing = subjects?.find(s => s.name === name);
+      const id = existing?.id ?? await addSubject.mutateAsync(name);
+      if (owner === getActiveAccount()) {
+        pick(String(id));
+        editSubject(null);
+      }
+    } catch { toast.error("集合创建失败，请重试"); }
+  }
 
   const [mode, setMode] = useState<FocusMode>("free");
   const [description, setDescription] = useState("");
@@ -155,7 +173,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   const [, forceTick] = useState(0);
   const [askRecord, setAskRecord] = useState<AskRecord | null>(null);
 
-  // 考试倒计时
+  // 倒数日
   const [countdowns, setCountdowns] = useState<ExamCountdown[]>(loadCountdowns);
   const [cdOpen, setCdOpen] = useState(false);
   const [cdName, setCdName] = useState("");
@@ -166,9 +184,18 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   useEffect(()=>{if(!reminderLaunch||currentFocus()||askRecord)return;if(reminderLaunch.kind==="focus"){setMode(reminderLaunch.mode);setTargetMin(reminderLaunch.minutes);if(reminderLaunch.minutes!==null)setLastDuration(reminderLaunch.minutes);setDescription(reminderLaunch.description);}else setAllExams(true);},[reminderLaunch]);
   useEffect(()=>{if(reminderLaunch?.kind==="exam"&&allExams){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-exam-"+reminderLaunch.examId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderLaunch,allExams]);
 
+  useEffect(()=>{
+    const refresh=()=>setCountdowns(loadCountdowns());
+    window.addEventListener("studyflow:organizer-change",refresh);
+    window.addEventListener("storage",refresh);
+    return ()=>{window.removeEventListener("studyflow:organizer-change",refresh);window.removeEventListener("storage",refresh);};
+  },[]);
   const persistCountdowns = (list: ExamCountdown[]) => {
-    setCountdowns(list);
-    saveCountdowns(list);
+    try {
+      saveCountdowns(list);
+      setCountdowns(list);
+      return true;
+    } catch { toast.error("未能保存倒数日，请检查浏览器存储权限"); return false; }
   };
 
   const sortedCountdowns = useMemo(
@@ -207,6 +234,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
       mode,
       clientId: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
       description: description.trim(),
+      collectionId: subjects?.find(s=>String(s.id)===subject)?.id ?? null,
       targetSec: targetMin ? targetMin * 60 : null,
       accumulatedSec: 0,
       resumedAt: Date.now(),
@@ -243,11 +271,13 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   ) => {
     const ownerKey = owner ?? "";
     if (savingFocus.has(ownerKey)) return;
-    if (focusFor(owner)?.clientId !== clientId) return;
+    const current = focusFor(owner);
+    if (!current || current.clientId !== clientId) return;
+    const collectionId = current.collectionId ?? null;
     savingFocus.add(ownerKey);
     const clear = checkpoint(owner, {
       kind: "focus",
-      timer: { mode: recMode, description: recDescription, targetSec: null,
+      timer: { collectionId, mode: recMode, description: recDescription, targetSec: null,
         accumulatedSec: seconds, resumedAt: null, clientId },
     });
     const cfg = MODE_CONFIG[recMode];
@@ -262,6 +292,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         () => focusFor(owner) !== null,
         () => {
           saveFocusFor(owner, {
+            collectionId,
             mode: recMode,
             description: recDescription,
             targetSec: null,
@@ -279,7 +310,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         return;
       }
       await addSession.mutateAsync({
-        subjectId: null,
+        subjectId:collectionId,
         duration: minutes,
         notes,
         clientId,
@@ -341,14 +372,14 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   const handleAddCountdown = (e: React.FormEvent) => {
     e.preventDefault();
     if (!cdName.trim() || !cdDate) {
-      toast.error("请填写考试名称和日期");
+      toast.error("请填写事件名称和日期");
       return;
     }
-    persistCountdowns([
-      ...countdowns,
-      { id: Date.now().toString(), name: cdName.trim(), date: cdDate },
-    ]);
-    toast.success("已添加考试倒计时");
+    if (!persistCountdowns([
+      ...loadCountdowns(),
+      { id: globalThis.crypto?.randomUUID?.() ?? Date.now().toString(), name: cdName.trim(), date: cdDate },
+    ])) return;
+    toast.success("已添加倒数日");
     setCdName("");
     setCdDate("");
     setCalendarOpen(false);
@@ -356,7 +387,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
   };
 
   const removeCountdown = (id: string) => {
-    persistCountdowns(countdowns.filter((c) => c.id !== id));
+    persistCountdowns(loadCountdowns().filter((c) => c.id !== id));
   };
 
   const runningElapsed = timer
@@ -372,10 +403,10 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
     <div className="sf-page-container sf-focus-page w-full max-md:p-6 flex flex-1 flex-col" data-ocid="focus.page">
       <h1 className="sr-only">开始专注</h1>
 
-      {/* 考试倒计时 */}
+      {/* 倒数日 */}
       {!timer && <section className="sf-focus-exams">
         <div className="sf-focus-exam-header">
-          <h2><CalendarDays size={19} /> 考试倒计时</h2>
+          <h2><CalendarDays size={19} /> 倒数日</h2><SyncStatus/>
           <Dialog open={cdOpen} onOpenChange={(open) => { setCdOpen(open); if (!open) setCalendarOpen(false); }}>
             <DialogTrigger asChild>
               <Button
@@ -383,30 +414,30 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
                 className="sf-focus-secondary sf-focus-add-exam"
                 data-ocid="focus.add_countdown_button"
               >
-                <Plus size={18} /> 添加考试
+                <Plus size={18} /> 添加倒数日
               </Button>
             </DialogTrigger>
             <DialogContent className="sf-compact-dialog sf-exam-dialog rounded-3xl" style={examViewport} onOpenAutoFocus={(e) => { if (window.matchMedia("(max-width: 767px)").matches) e.preventDefault(); }}>
               <DialogHeader>
                 <DialogTitle className="font-extrabold">
-                  添加考试倒计时
+                  添加倒数日
                 </DialogTitle>
               </DialogHeader>
               <form onSubmit={handleAddCountdown} className="sf-profile-form">
                 <div className="sf-profile-fields">
                 <div className="space-y-1.5">
-                  <Label>考试名称</Label>
+                  <Label>事件名称</Label>
                   <Input
-                    placeholder="例如：考研 / 期末考试"
+                    placeholder="例如：项目交付、旅行、考试"
                     value={cdName}
                     onChange={(e) => setCdName(e.target.value)}
                     className="rounded-xl"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>考试日期</Label>
+                  <Label>目标日期</Label>
                   <button type="button" className="sf-exam-date-trigger" aria-expanded={calendarOpen} onClick={() => setCalendarOpen((v) => !v)}>
-                    <CalendarDays size={18} /> {cdDate || "选择考试日期"}
+                    <CalendarDays size={18} /> {cdDate || "选择目标日期"}
                   </button>
                   {calendarOpen && <DayPicker
                     className="sf-exam-calendar"
@@ -450,15 +481,15 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
                   <div className="sf-focus-exam-days">
                     {d > 0 ? <><b>{d}</b><span>天</span></> : <strong>{d === 0 ? "今天" : "已结束"}</strong>}
                   </div>
-                  <button type="button" onClick={() => removeCountdown(cd.id)} aria-label={`删除倒计时 ${cd.name}`} className="sf-focus-exam-remove"><X size={17} /></button>
+                  <button type="button" onClick={() => removeCountdown(cd.id)} aria-label={`删除倒数日 ${cd.name}`} className="sf-focus-exam-remove"><X size={17} /></button>
                   {d>=0&&<button type="button" className="sf-reminder-origin-action sf-reminder-exam-action" onClick={()=>onSchedule({title:cd.name,link:{kind:"exam",examId:cd.id}})}><Bell size={15}/>设置提醒</button>}
                 </div>
               );
             })}
           </div>
         )}
-        {sortedCountdowns.length > 3 && <button type="button" className="sf-focus-exam-more" aria-expanded={allExams} onClick={() => setAllExams((v) => !v)}>{allExams ? "收起考试" : `查看全部 ${sortedCountdowns.length} 场考试`}</button>}
-        {sortedCountdowns.length === 0 && <p className="sf-focus-exam-empty">添加考试日期，随时查看备考进度。</p>}
+        {sortedCountdowns.length > 3 && <button type="button" className="sf-focus-exam-more" aria-expanded={allExams} onClick={() => setAllExams((v) => !v)}>{allExams ? "收起倒数日" : `查看全部 ${sortedCountdowns.length} 个倒数日`}</button>}
+        {sortedCountdowns.length === 0 && <p className="sf-focus-exam-empty">添加重要日期，查看剩余天数。</p>}
       </section>}
 
       {timer ? (
@@ -551,22 +582,27 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
             </Dialog>
           </section>
           <section className="sf-focus-options">
-            <h2>选择学习模式</h2>
-            <div className="sf-focus-mode-grid" data-ocid="focus.mode">
-              {(Object.keys(MODE_CONFIG) as FocusMode[]).map((m) => {
-                const cfg = MODE_CONFIG[m];
-                return <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} data-ocid={`focus.${m}.tab`} className="sf-focus-mode">
-                  <div className="sf-focus-mode-icon">{cfg.icon}</div>
-                  <strong>{cfg.label}</strong>
-                  <span>{cfg.hint}</span>
-                </button>;
-              })}
+            <div className="sf-subject-pick">
+              {draftSubject === null ? <>
+                <label htmlFor="focus-subject">集合（选填）</label>
+                <select id="focus-subject" value={subjects?.some(s=>String(s.id)===subject) ? subject : ""} onChange={e=>pick(e.target.value)}>
+                  <option value="">不选集合</option>
+                  {subjects?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <button type="button" onClick={()=>editSubject("")}>＋ 新建集合</button>
+              </> : <>
+                <Input aria-label="集合名称" placeholder="集合名称" maxLength={20} disabled={addSubject.isPending}
+                  value={draftSubject} onChange={e=>editSubject(e.target.value)}/>
+                <button type="button" disabled={!draftSubject.trim() || addSubject.isPending} onClick={createSubject}>保存</button>
+                <button type="button" disabled={addSubject.isPending} onClick={()=>editSubject(null)}>取消</button>
+              </>}
+              {subjectError && <span>集合读取失败，仍可不选集合开始。</span>}
             </div>
             <div className="sf-focus-description">
               <Label htmlFor="focus-description">专注描述（选填）</Label>
               <Input id="focus-description" placeholder="这次想完成什么？" value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl" data-ocid="focus.description.input" />
             </div>
-            <Button onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
+            <Button disabled={draftSubject !== null} onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
             <button type="button" className="sf-reminder-origin-action" onClick={()=>onSchedule({title:description.trim()||MODE_CONFIG[mode].label,link:{kind:"focus",mode,minutes:targetMin,description}})}><Bell size={16}/>预约这次专注</button>
           </section>
         </div>

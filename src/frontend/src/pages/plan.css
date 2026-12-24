@@ -148,3 +148,19 @@
 .sf-task-menu .sf-task-remove[role][data-highlighted] { background:#fff1f4; }
 .sf-task-menu [role="menuitem"]:focus { outline:none; background:#f5f0ff; }
 .sf-task-menu [role="menuitem"]:focus-visible { box-shadow:inset 0 0 0 2px #a78bdc; }
+.sf-items-head,.sf-archived{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sf-items-head{margin-bottom:18px;font-size:14px;color:#756782}
+.sf-item-groups{display:flex;gap:8px;min-width:0;overflow-x:auto;flex:1}
+.sf-item-groups button,.sf-manage{white-space:nowrap;padding:8px 14px;color:#756782;font-size:14px}
+.sf-item-groups button{border:1px solid #ebe4f2;border-radius:24px}
+.sf-item-groups button[aria-pressed=true]{background:#e9ddf9;color:#69409f}
+.sf-archived{padding:18px 6px;border-bottom:1px solid #ebe4f2}
+.sf-archived>div,.sf-archived>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sf-archived small{display:block;color:#756782;margin-top:5px}
+.sf-archives:empty::after{display:block;text-align:center;padding:20px;content:"暂无归档";color:#756782}
+.sf-plan-page .sf-plan-task-actions .sf-plan-start{background:#ece2fa;color:#69409f;border-radius:22px;min-width:76px}
+.sf-plan-page .sf-new-item{background:#865bc5;color:white;border-radius:22px}
+@media(max-width:767px){.sf-archived>span,.sf-plan-task-main .sf-plan-task-collection{display:none}.sf-manage{padding:8px 0}.sf-plan-page .sf-plan-header{flex-wrap:wrap;gap:8px}.sf-items-head{font-size:12px}}
+@media(min-width:768px){
+.sf-plan-page .sf-plan-task-main{grid-template-areas:"info collection meta actions";grid-template-columns:minmax(0,1fr) 21% 23% auto}
+}

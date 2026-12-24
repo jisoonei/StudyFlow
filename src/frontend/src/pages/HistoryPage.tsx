@@ -165,11 +165,11 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
 
   return (
     <div className="sf-page-container sf-history-page max-md:p-4 w-full max-md:max-w-5xl max-md:mx-auto" data-ocid="history.page">
-      <div className="mb-6">
-        <h1 className="sr-only">学习记录与分析</h1>
+      <div className="mb-5 flex items-center justify-between flex-wrap gap-2">
+        <h1 className="page-title">历史记录</h1>
         <div className="sf-tabs sf-history-tabs" aria-label="历史与分析">
-          <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>历史记录</button>
           <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>专注统计</button>
+          <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>专注明细</button>
         </div>
       </div>
 
@@ -222,9 +222,6 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
           <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
           <p className="text-muted-foreground font-semibold">
             {records.length === 0 ? "暂无学习记录" : "这个时间段还没有记录"}
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">
-            完成一个学习任务或一次专注后，就会在这里看到它
           </p>
         </motion.div>
       ) : (

@@ -1,4 +1,7 @@
-import { markDone, recordRound } from "../api/client";
+import { totals, shortTime } from "../lib/focusItems";
+import { validRecords } from "../lib/focusRange";
+import { useGetSessions } from "../hooks/useQueries";
+import { restoreTask, markDone, recordRound } from "../api/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { reliableWrites } from "../api/client";
 import { startExclusive, snapshot, storeTimer, watchTimer, type RunningTimer } from "../lib/timerRecovery";
@@ -110,6 +113,18 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
   const deleteTask = useDeleteTask();
   const qc = useQueryClient();
   const completed = useGetTasks("done");
+  const [archive,showArchive]=useState(false);
+  const sessions=useGetSessions();
+  const now=Date.now();
+  const summary=totals(validRecords(sessions.data??[],now),Math.floor((now+28800000)/86400000));
+  async function restore(task:Task){
+    const owner=getActiveAccount();
+    try{
+      await restoreTask(task);
+      if(owner===getActiveAccount())showArchive(false);
+    }catch{toast.error("恢复失败，请刷新重试")}
+    finally{await qc.invalidateQueries({queryKey:[owner]})}
+  }
   const [timerMode,setTimerMode] = useState<"up"|"down">("down");
   const [saving,setSaving] = useState(false);
   async function checkTask(id:number) {
@@ -137,7 +152,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
   useEffect(() => watchTimer(() => setTimer(currentTimer())), []);
   const [, forceTick] = useState(0);
 
-  // 新建/编辑任务表单
+  // 新建/编辑待办表单
   const submission = useRef<{fingerprint:string; id:string} | null>(null);
   const [taskOpen, setTaskOpen] = useState(!!prefill);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -146,7 +161,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
   const [minutesStr, setMinutesStr] = useState(String(prefill?.minutes ?? 45));
   const [collectionId, setCollectionId] = useState<string>(UNGROUPED);
 
-  // 新建集合表单
+  // 新建分组表单
   const [collectionOpen, setCollectionOpen] = useState(false);
   const editorViewport = useCompactDialogViewport(taskOpen || collectionOpen, 20);
   const [collectionName, setCollectionName] = useState("");
@@ -265,7 +280,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
       setMinutesStr("45");
       setCollectionId(UNGROUPED);
       setEditingTask(null);
-      setTaskOpen(false);
+      setTaskOpen(false);showArchive(false);
     } catch (error) {
       if (error instanceof Error && "status" in error && error.status === 409) {
         void refetch();
@@ -301,19 +316,19 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
     try {
       if (editingCollection) {
         await renameCollection.mutateAsync({ collectionId: editingCollection.id, name: collectionName.trim() });
-        toast.success("集合已重命名");
+        toast.success("分组已重命名");
       } else {
         const id = await createCollection.mutateAsync(collectionName.trim());
         setFilter(String(id));
         setCollectionSearch("");
         setCollectionsExpanded(true);
-        toast.success(`已创建集合「${collectionName.trim()}」`);
+        toast.success(`已创建分组「${collectionName.trim()}」`);
       }
       setEditingCollection(null);
       setCollectionName("");
       setCollectionOpen(false);
     } catch {
-      toast.error("创建集合失败");
+      toast.error("创建分组失败");
     }
   };
 
@@ -321,9 +336,9 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
     try {
       await deleteCollection.mutateAsync(c.id);
       if (filter === String(c.id)) setFilter(ALL_TASKS);
-      toast.success(`集合已删除，其中的任务已移至未分组`);
+      toast.success(`分组已删除，其中的任务已移至未分组`);
     } catch {
-      toast.error("删除集合失败");
+      toast.error("删除分组失败");
     }
   };
 
@@ -365,13 +380,13 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
     }
     return map;
   }, [tasks]);
-  useEffect(()=>{if(reminderTask)setFilter(ALL_TASKS);},[reminderTask]);
+  useEffect(()=>{if(reminderTask){setFilter(ALL_TASKS);showArchive(false)};},[reminderTask]);
   useEffect(()=>{if(reminderTask&&tasks?.some(t=>t.id===reminderTask.taskId)&&filter===ALL_TASKS){const id=requestAnimationFrame(()=>document.getElementById("sf-reminder-task-"+reminderTask.taskId)?.scrollIntoView({block:"nearest"}));return ()=>cancelAnimationFrame(id);}},[reminderTask,tasks,filter]);
   const selected = collections.find((c) => String(c.id) === filter);
   const visibleTasks = (tasks ?? []).filter((t) => filter === ALL_TASKS || String(t.collectionId ?? UNGROUPED) === filter);
   const runningTask = (tasks ?? []).find((t) => t.id === timer?.taskId);
   const hiddenRunningTask = runningTask && !visibleTasks.some((t) => t.id === runningTask.id);
-  const filterName = filter === ALL_TASKS ? "全部待办" : filter === UNGROUPED ? "未分组" : selected?.name ?? "集合";
+  const filterName = filter === ALL_TASKS ? "全部待办" : filter === UNGROUPED ? "未分组" : selected?.name ?? "分组";
   const chooseCollection = (id: string) => { setFilter(id); setPickerOpen(false); };
   const openTask = () => {
     setTimerMode("down");
@@ -404,19 +419,19 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
       <button type="button" className="sf-plan-collection-heading" aria-expanded={collectionsExpanded}
         onClick={() => setCollectionsExpanded((v) => !v)}>
         {collectionsExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        <span>集合 · {collections.length}</span>
+        <span>分组 · {collections.length}</span>
       </button>
       {collectionsExpanded && (
         <>
           {(collections.length > 5 || collectionSearch) && <div className="sf-plan-search">
             <Search size={16} aria-hidden="true" />
-            <Input aria-label="搜索集合" placeholder="搜索集合" value={collectionSearch} onChange={(e) => setCollectionSearch(e.target.value)} />
+            <Input aria-label="搜索分组" placeholder="搜索分组" value={collectionSearch} onChange={(e) => setCollectionSearch(e.target.value)} />
           </div>}
           <div className="sf-plan-collection-list">
-            {collectionsQuery.isLoading ? <p className="sf-plan-muted">正在加载集合…</p> :
-              collectionsQuery.isError ? <button type="button" onClick={() => void collectionsQuery.refetch()} className="sf-plan-muted">集合读取失败，点击重试</button> :
-              !collections.length ? <p className="sf-plan-muted">还没有集合，创建一个来整理任务。</p> :
-              !filteredCollections.length ? <p className="sf-plan-muted">没有匹配的集合</p> :
+            {collectionsQuery.isLoading ? <p className="sf-plan-muted">正在加载分组…</p> :
+              collectionsQuery.isError ? <button type="button" onClick={() => void collectionsQuery.refetch()} className="sf-plan-muted">分组读取失败，点击重试</button> :
+              !collections.length ? <p className="sf-plan-muted">暂无分组</p> :
+              !filteredCollections.length ? <p className="sf-plan-muted">没有匹配的分组</p> :
               filteredCollections.map((c) => (
                 <div key={c.id} className="sf-plan-collection-item" data-selected={filter === String(c.id)}>
                   <button type="button" className="sf-plan-collection-row" aria-pressed={filter === String(c.id)} onClick={() => chooseCollection(String(c.id))}>
@@ -424,12 +439,12 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
                   </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" className="sf-plan-more" aria-label={`管理集合 ${c.name}`}><Ellipsis size={18} /></button>
+                      <button type="button" className="sf-plan-more" aria-label={`管理分组 ${c.name}`}><Ellipsis size={18} /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="rounded-xl">
                       <DropdownMenuItem onSelect={() => openCollection(c)}><Pencil size={16} /> 重命名</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => { setPickerOpen(false); setPendingDelete({ kind: "collection", item: c }); }} className="text-destructive">
-                        <Trash2 size={16} /> 删除集合
+                        <Trash2 size={16} /> 删除分组
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -439,7 +454,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
         </>
       )}
       <Button type="button" variant="outline" className="sf-plan-new-collection sf-plan-secondary" data-ocid="plan.open_collection_modal_button" onClick={() => openCollection()}>
-        <FolderPlus size={18} /> 新建集合
+        <FolderPlus size={18} /> 新建分组
       </Button>
     </div>
   );
@@ -452,7 +467,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
   },[expired,timer,saving]);
   if(timer && runningTask) return <div className="sf-page-container sf-focus-page py-8">
     <section className="my-auto mx-auto w-full max-w-md rounded-3xl border border-border sf-a1-card shadow-cat px-5 py-8 flex flex-col items-center">
-      <img src="/desk/idle.webp" width="92" alt="小水獭"/>
+
       <h1 className="text-xl font-bold my-4 break-all">{runningTask.title}</h1>
       <div className="mb-6 grid h-48 w-48 sm:h-56 sm:w-56 rounded-full p-2 bg-primary/20"
         style={target?{background:`conic-gradient(#8B63CC ${Math.min(1,elapsed/target)*360}deg,#E9E7F3 0)`}:undefined}>
@@ -470,17 +485,16 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
   return (
     <div className="sf-page-container sf-plan-page max-md:p-6 w-full" data-ocid="plan.page">
       <header className="sf-plan-header">
-        <div>
-          <h1 className="page-title">我的待办</h1>
-          <p className="sf-plan-summary-line">{isLoading ? "正在整理任务…" : `${visibleTasks.length} 项待办 · 倒计时共 ${visibleTasks.filter(t=>t.timerMode!=="up").reduce((n, t) => n + t.plannedMinutes, 0)} 分钟`}</p>
+        <h1 className="page-title">专注</h1>
+        <div className="flex items-center gap-2">
+          <Button className="sf-plan-secondary" onClick={onFree}>自由专注</Button>
+          <Button className="sf-new-item" data-ocid="plan.open_task_modal_button" onClick={openTask} disabled={collectionsQuery.isLoading || isLoading}>＋ 新建待办</Button>
         </div>
- 
-        <Button className="sf-plan-secondary" onClick={onFree}>自由专注</Button>
       </header>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
         <DialogContent className="sf-compact-dialog sf-collection-dialog rounded-3xl" style={pickerViewport}>
-          <DialogHeader><DialogTitle>我的集合</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>管理分组</DialogTitle></DialogHeader>
           {collectionPanel}
         </DialogContent>
       </Dialog>
@@ -488,12 +502,12 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
           <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
             onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
-              <DialogTitle className="font-extrabold">{editingCollection ? "重命名集合" : "新建集合"}</DialogTitle>
+              <DialogTitle className="font-extrabold">{editingCollection ? "重命名分组" : "新建分组"}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleAddCollection} className="sf-profile-form">
               <div className="sf-profile-fields">
               <div className="space-y-1.5">
-                <Label>集合名称</Label>
+                <Label>分组名称</Label>
                 <Input
                   placeholder="例如：期末冲刺"
                   value={collectionName}
@@ -526,7 +540,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
           <DialogContent className="sf-compact-dialog sf-plan-editor" style={editorViewport}
             onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}>
             <DialogHeader>
-              <DialogTitle className="font-extrabold">{editingTask ? "编辑任务" : "新建任务"}</DialogTitle>
+              <DialogTitle className="font-extrabold">{editingTask ? "编辑待办" : "新建待办"}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleAddTask} className="sf-profile-form">
               <div className="sf-profile-fields">
@@ -566,7 +580,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
                 />
               </>} </div>
               <div className="space-y-1.5">
-                <Label>所属集合（可选）</Label>
+                <Label>所属分组（可选）</Label>
                 <Select value={collectionId} onValueChange={setCollectionId}>
                   <SelectTrigger className="rounded-xl">
                     <SelectValue />
@@ -611,7 +625,7 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
       <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>删除{pendingDelete?.kind === "collection" ? "集合" : "任务"}？</AlertDialogTitle>
+            <AlertDialogTitle>删除{pendingDelete?.kind === "collection" ? "分组" : "任务"}？</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete?.kind === "collection" ? `「${pendingDelete.item.name}」中的任务将移至未分组，不会删除任务。` :
                 pendingDelete ? `确定删除「${pendingDelete.item.title}」？` : ""}
@@ -629,22 +643,31 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
 
       <div className="sf-plan-workspace">
         <section className="sf-plan-task-panel" aria-label="待办任务">
-          <div className="sf-plan-toolbar">
-            <div className="sf-plan-filters" aria-label="任务范围">
-              <button type="button" aria-pressed={filter === ALL_TASKS} onClick={() => chooseCollection(ALL_TASKS)}>
-                <Layers size={17} /> 全部待办
-              </button>
-              <button type="button" aria-pressed={filter === UNGROUPED} onClick={() => chooseCollection(UNGROUPED)}>
-                <Inbox size={17} /> 未分组
-              </button>
-              {selected && <button type="button" aria-pressed="true" className="sf-plan-selected-filter" onClick={() => setPickerOpen(true)}>
-                <Folder size={17} /><span title={filterName}>{filterName}</span><ChevronDown size={14} />
-              </button>}
+          <div className="sf-items-head">
+            <div className="sf-tabs">
+              <button aria-pressed={!archive} onClick={()=>showArchive(false)}>待办</button>
+              <button aria-pressed={archive} onClick={()=>showArchive(true)}>已归档</button>
             </div>
-            <Button variant="outline" type="button" className="sf-plan-picker-button sf-plan-secondary" onClick={() => setPickerOpen(true)} aria-label="选择与管理集合">
-              <Folder size={18} /> 我的集合 <ChevronDown size={14} />
-            </Button>
+            {sessions.data&&<span>今日专注 {shortTime(summary.minutes)} · {summary.count} 次</span>}
           </div>
+          <div className="sf-plan-toolbar">
+            <div className="sf-item-groups">
+              {[{id:ALL_TASKS,name:"全部"},...collections,{id:UNGROUPED,name:"未分组"}].map(g=>
+                <button key={g.id} aria-pressed={filter===String(g.id)} onClick={()=>chooseCollection(String(g.id))}>{g.name}</button>)}
+            </div>
+            <button className="sf-manage" onClick={()=>setPickerOpen(true)}>管理分组</button>
+          </div>
+          {archive ? (completed.isLoading?<Skeleton className="h-20"/>:completed.isError?<button onClick={()=>void completed.refetch()}>重新加载</button>:
+            <div className="sf-archives">{(completed.data??[]).filter(t=>filter===ALL_TASKS||String(t.collectionId??UNGROUPED)===filter)
+              .sort((a,b)=>(b.completedAt??0)-(a.completedAt??0)).map(t=>{
+                const log=summary.byTask.get(t.id);
+                return <div className="sf-archived" key={t.id}>
+                  <div><strong>{t.title}</strong><small>{t.completedAt?new Date(t.completedAt).toLocaleDateString("zh-CN",{timeZone:"Asia/Shanghai"}):""}
+                    {sessions.data&&" · "+(log?.count??0)+" 次 · "+shortTime(log?.minutes??0)}</small></div>
+                  <span>{collections.find(c=>c.id===t.collectionId)?.name??"未分组"}</span>
+                  <Button className="sf-plan-secondary" onClick={()=>void restore(t)}>恢复</Button>
+                  <button className="sf-plan-more" aria-label={"删除 "+t.title} onClick={()=>setPendingDelete({kind:"task",item:t})}><Trash2 size={16}/></button>
+                </div>})}</div>) : <>
           {hiddenRunningTask && <button type="button" className="sf-plan-running-link" onClick={() => chooseCollection(String(runningTask.collectionId ?? UNGROUPED))}>
             <Clock3 size={16} /> 正在计时：{runningTask.title} · 返回任务 <ChevronRight size={16} />
           </button>}
@@ -655,16 +678,12 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
           ) : isError ? (
             <div className="sf-plan-empty" role="alert"><p>任务暂时无法读取</p><Button variant="outline" onClick={() => void refetch()}>重新加载</Button></div>
           ) : visibleTasks.length === 0 ? (
-            <div className="sf-plan-empty" data-ocid="plan.empty_state">
-              <div className="sf-plan-empty-icon"><ListTodo size={30} /></div>
-              <p>{filter === ALL_TASKS ? "还没有待办任务" : "这个集合还没有待办任务"}</p>
-              <span>添加一项任务，就可以开始计时。</span>
-            </div>
+            <button type="button" className="sf-plan-add-task sf-plan-secondary" onClick={openTask}>＋ 新建待办</button>
           ) : (
             <ul className="sf-plan-task-list" key={filter}>
               <AnimatePresence initial={false}>
                 {visibleTasks.map((task) => (
-                  <TaskCard onDone={()=>checkTask(task.id)} key={task.id} task={task} collections={collections}
+                  <TaskCard today={sessions.data?summary.byTask.get(task.id)?.today??0:undefined} onDone={()=>checkTask(task.id)} key={task.id} task={task} collections={collections}
                     timer={timer && timer.taskId === task.id ? timer : null}
                     reminderTarget={reminderTask?.taskId===task.id}
                     onSchedule={username?()=>onSchedule({title:task.title,link:{kind:"task",taskId:task.id,owner:username}}):undefined}
@@ -676,24 +695,14 @@ export default function PlanPage({onFree,prefill,onSchedule,reminderTask}:{onFre
               </AnimatePresence>
             </ul>
           )}
-          <details className="my-4">
-            <summary className="cursor-pointer font-bold">已完成（{completed.data?.length??0}）</summary>
-            {completed.data?.filter(t=>filter===ALL_TASKS||String(t.collectionId??UNGROUPED)===filter).map(t=>
-              <div key={t.id} className="flex items-center justify-between py-2">
-                <s className="text-muted-foreground break-all">{t.title}</s>
-                <Button variant="ghost" onClick={()=>setPendingDelete({kind:"task",item:t})}>删除</Button>
-              </div>)}
-          </details>
-          <Button type="button" variant="outline" className="sf-plan-add-task sf-plan-secondary" data-ocid="plan.open_task_modal_button" onClick={openTask} disabled={collectionsQuery.isLoading || isLoading}>
-            <Plus size={20} /> 新建任务
-          </Button>
+          </>}
         </section>
       </div>
     </div>
   );
 }
 
-function TaskCard({onDone,
+function TaskCard({onDone,today,
   task,
   collections,
   timer,
@@ -711,6 +720,7 @@ function TaskCard({onDone,
   collections: TaskCollection[];
   timer: RunningTimer | null;
   onDone: () => void;
+  today?:number;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -740,7 +750,8 @@ function TaskCard({onDone,
     >
       <div className="sf-plan-task-main">
         <div className="sf-plan-task-info min-w-0">
-          <p className="sf-plan-task-title font-bold text-foreground break-words"><input type="checkbox" className="mr-2 accent-[#8058bf]" aria-label={"完成 "+task.title} checked={false} onChange={onDone}/>{task.title}</p>
+          <p className="sf-plan-task-title font-bold text-foreground break-words">{task.title}</p>
+          <small className="text-muted-foreground">{collections.find(c=>c.id===task.collectionId)?.name??"未分组"}</small>
           {task.description && (
             <p className="text-sm text-muted-foreground mt-0.5 break-words">
               {task.description}
@@ -751,11 +762,11 @@ function TaskCard({onDone,
           <p>{task.timerMode==="up"?"正向计时":`倒计时 ${task.plannedMinutes} 分钟`}</p>
           {over && <p>已超过计划时长</p>}
         </div>
-        <p className="sf-plan-task-collection text-xs text-muted-foreground">{collections.find((c) => c.id === task.collectionId)?.name ?? "未分组"}</p>
+        <p className="sf-plan-task-collection text-xs text-muted-foreground">{today!==undefined?"今日 "+shortTime(today):""}</p>
         <div className="sf-plan-task-actions">
           {!timer && (
             <Button size="sm" className="sf-plan-start rounded-xl bg-primary text-primary-foreground font-bold" onClick={onStart}>
-              <Play className="w-4 h-4 mr-1" /> 开始
+              开始
             </Button>
           )}
           <DropdownMenu onOpenChange={(open) => { if (!open) setMoving(false); }}>
@@ -763,7 +774,7 @@ function TaskCard({onDone,
               <button type="button" className="sf-plan-more" aria-label={`管理任务 ${task.title}`}><Ellipsis size={18} /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={6} collisionPadding={12} className="sf-task-menu"
-              aria-label={moving ? "选择集合" : "任务操作"}
+              aria-label={moving ? "选择分组" : "任务操作"}
               onKeyDown={(e) => {
                 if (moving && (e.key === "ArrowLeft" || e.key === "Escape")) {
                   e.preventDefault();
@@ -775,7 +786,7 @@ function TaskCard({onDone,
                   e.preventDefault();
                   switchMenu(false);
                 }}>
-                  <ChevronLeft /> 移动到集合
+                  <ChevronLeft /> 移动到分组
                 </DropdownMenuItem>
                 {[{ id: null, name: "未分组" }, ...collections].map((c) => {
                   const current = (task.collectionId ?? null) === c.id;
@@ -790,13 +801,14 @@ function TaskCard({onDone,
                   );
                 })}
               </> : <>
-                <DropdownMenuItem onSelect={onEdit}><Pencil /> 编辑任务</DropdownMenuItem>
+                <DropdownMenuItem disabled={!!timer} onSelect={onDone}>完成并归档</DropdownMenuItem>
+                <DropdownMenuItem onSelect={onEdit}><Pencil /> 编辑待办</DropdownMenuItem>
                 {onSchedule && <DropdownMenuItem onSelect={onSchedule}><Clock3 /> 设置学习提醒</DropdownMenuItem>}
                 <DropdownMenuItem ref={moveRef} onSelect={(e) => {
                   e.preventDefault();
                   switchMenu(true);
                 }}>
-                  <Folder /> 移动到集合 <ChevronRight />
+                  <Folder /> 移动到分组 <ChevronRight />
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={!!timer} className="sf-task-remove" onSelect={onDelete}>
                   <Trash2 /> 删除任务

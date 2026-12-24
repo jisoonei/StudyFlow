@@ -1,3 +1,4 @@
+import { itemNames, itemNote } from "../lib/focusItems";
 import { validRecords } from "../lib/focusRange";
 import { dateKey } from "../lib/calendar";
 import Analysis from "../components/Analysis";
@@ -34,6 +35,8 @@ import {
   useDeleteSession,
   useGetSessions,
   useGetCollections,
+  useGetSubjects,
+  useGetTasks,
   useUpdateSessionDuration,
 } from "../hooks/useQueries";
 
@@ -76,7 +79,9 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const preferenceKey = `studyflow:summary-preferences:${username ?? "anonymous"}`;
   // 历史只读单一事件表
   const { data: sessions, isLoading } = useGetSessions();
-  const { data: subjects } = useGetCollections();
+  const { data: collections } = useGetCollections();
+  const { data: subjects } = useGetSubjects();
+  const { data: tasks } = useGetTasks();
   const deleteSession = useDeleteSession();
   const updateDuration = useUpdateSessionDuration();
 
@@ -93,18 +98,23 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const [minutesInput, setMinutesInput] = useState("");
 
   const records = useMemo<HistoryRecord[]>(() => {
-    const list = validRecords(sessions ?? [], Date.now()).map((s: Session) => ({
-      id: s.id,
-      time: s.timestamp,
-      title: s.title || "自由专注",
-      description: s.notes,
-      minutes: s.duration,
-      fromTask: s.taskId != null,
-      group: subjects?.find(c=>c.id===s.collectionId)?.name ?? s.collectionNameSnapshot ?? "未分类",
-    }));
+    const resolve = itemNames(subjects,tasks);
+    const groups = new Map(collections?.map(c=>[c.id,c.name]));
+    const list = validRecords(sessions ?? [], Date.now()).map((s: Session) => {
+      const title=resolve(s);
+      return {
+        id: s.id,
+        time: s.timestamp,
+        title,
+        description: itemNote(s,title),
+        minutes: s.duration,
+        fromTask: s.taskId != null,
+        group: groups.get(s.collectionId ?? -1) ?? s.collectionNameSnapshot ?? "未分组",
+      };
+    });
     return list.sort((a, b) => b.time - a.time);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessions, subjects]);
+  }, [sessions, subjects, tasks, collections]);
 
   const filtered = useMemo(() => {
     if (range === "all") return records;
@@ -190,12 +200,12 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         </div>
       </div>
       {!isLoading && (
-        <div className="sf-history-overview" aria-label="学习概览">
+        <div className="sf-history-overview" aria-label="专注概览">
           {[
-            { label: "学习时长", value: rangeMinutes, unit: "分钟", Icon: Clock },
-            { label: "学习记录", value: filtered.length, unit: "次", Icon: FileText },
+            { label: "专注时长", value: rangeMinutes, unit: "分钟", Icon: Clock },
+            { label: "专注记录", value: filtered.length, unit: "次", Icon: FileText },
             { label: "平均每次", value: averageMinutes, unit: "分钟", Icon: ChartNoAxesColumnIncreasing },
-            { label: "计划计时", value: taskRecords, unit: "次", Icon: ListChecks },
+            { label: "待办专注", value: taskRecords, unit: "次", Icon: ListChecks },
           ].map(({ label, value, unit, Icon }) => (
             <div className="sf-history-stat" key={label}>
               <span><Icon size={17} /> {label}</span>
@@ -221,7 +231,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         >
           <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
           <p className="text-muted-foreground font-semibold">
-            {records.length === 0 ? "暂无学习记录" : "这个时间段还没有记录"}
+            {records.length === 0 ? "暂无专注记录" : "这个时间段还没有记录"}
           </p>
         </motion.div>
       ) : (
@@ -251,7 +261,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                       <div className="sf-history-record-body">
                         <strong>{rec.title}</strong><span className="text-xs text-muted-foreground"> · {rec.group}</span>
                         {rec.description && <p>{rec.description}</p>}
-                        <span className="sf-history-source">{rec.fromTask ? "计划计时" : "专注"}</span>
+                        <span className="sf-history-source">{rec.fromTask ? "待办专注" : "专注"}</span>
                       </div>
                       <div className="sf-history-record-meta">
                         <div className="sf-history-record-duration"><Clock size={15} aria-hidden="true" /><b>{rec.minutes}</b><span>分钟</span></div>
@@ -284,7 +294,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
       >
         <DialogContent className="rounded-3xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-extrabold">修正学习时长</DialogTitle>
+            <DialogTitle className="font-extrabold">修正专注时长</DialogTitle>
           </DialogHeader>
           <div className="space-y-1.5 mt-2">
             <p className="text-sm text-muted-foreground">
@@ -329,7 +339,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
             <AlertDialogTitle>删除这条记录？</AlertDialogTitle>
             <AlertDialogDescription>
               删除后无法恢复，{pendingDelete?.minutes ?? 0}
-              分钟学习时长也会相应剔除；关联的学习任务本身不受影响。
+              分钟专注时长也会相应剔除；关联的学习任务本身不受影响。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -56,23 +56,32 @@ assert.equal(
 	a.periods.reduce((n, d) => n + d.minutes, 0),
 	120,
 );
-assert.equal(a.subjects.find((x) => x.key === "task-unclassified").minutes, 60);
-assert.equal(a.subjects.find((x) => x.key === "missing-subject").minutes, 20);
-assert.equal(a.subjects.find((x) => x.key === "free").minutes, 10);
+// The summary no longer supplies a pie chart. Check legacy IDs do not
+// accidentally join an unrelated collection with the same numeric ID.
+// Per-item aggregation and drill-down are exercised in focusRange.test.cjs.
+assert.deepEqual(a.subjects.map(x => [x.key,x.minutes]), [["unclassified",120]]);
+const tagged = buildDashboardAnalytics(rows.map(e=>({...e,collectionId:e.id===2?3:e.id===7?5:null})),
+  tasks,[{id:3,name:"408",color:"#A78BDC"}],now);
+assert.deepEqual(tagged.subjects.map(x=>[x.key,x.minutes]),[
+  ["collection:3",60],["unclassified",40],["collection:5",20]
+]);
+assert.equal(tagged.weekMinutes,a.weekMinutes);
+assert.equal(tagged.calendar("2026-12").totalMinutes,a.calendar("2026-12").totalMinutes);
 assert.equal(a.plan.progress, 0.5);
 assert.equal(a.plan.total, 2);
-assert.deepEqual(a.months, ["2026-12", "2026-11"]);
+assert.deepEqual(a.months, ["2026-12", "2026-11", "2026-10"]);
 assert.equal(a.calendar("2026-12").offset, 1);
 assert.equal(a.calendar("2026-12").activeDays, 2);
 assert.equal(a.calendar("2026-12").cells[7].future, true);
 assert.equal(a.calendar("2026-12").cells[7].level, null);
 assert.equal(a.calendar("2026-11").totalMinutes, 25);
-assert.throws(() => a.calendar("2026-10"), RangeError);
+assert.equal(a.calendar("2026-10").totalMinutes,0);
+assert.throws(() => a.calendar("2026-09"), RangeError);
 const empty = buildDashboardAnalytics([], [], [], now);
 assert.equal(empty.plan.progress, null);
 assert.equal(empty.calendar("2026-12").activeDayAverage, null);
 assert.equal(empty.streak, 0);
-assert.deepEqual(empty.months, ["2026-12"]);
+assert.deepEqual(empty.months, ["2026-12", "2026-11", "2026-10"]);
 const feb = buildDashboardAnalytics(
 	[e(10, "2024-12-30T08:00:00Z", 10)],
 	[],

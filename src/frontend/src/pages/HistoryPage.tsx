@@ -34,7 +34,7 @@ import type { Session } from "../api/types";
 import {
   useDeleteSession,
   useGetSessions,
-  useGetCollections,
+
   useGetSubjects,
   useGetTasks,
   useUpdateSessionDuration,
@@ -79,7 +79,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const preferenceKey = `studyflow:summary-preferences:${username ?? "anonymous"}`;
   // 历史只读单一事件表
   const { data: sessions, isLoading } = useGetSessions();
-  const { data: collections } = useGetCollections();
+
   const { data: subjects } = useGetSubjects();
   const { data: tasks } = useGetTasks();
   const deleteSession = useDeleteSession();
@@ -99,7 +99,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
 
   const records = useMemo<HistoryRecord[]>(() => {
     const resolve = itemNames(subjects,tasks);
-    const groups = new Map(collections?.map(c=>[c.id,c.name]));
+
     const list = validRecords(sessions ?? [], Date.now()).map((s: Session) => {
       const title=resolve(s);
       return {
@@ -109,12 +109,12 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         description: itemNote(s,title),
         minutes: s.duration,
         fromTask: s.taskId != null,
-        group: groups.get(s.collectionId ?? -1) ?? s.collectionNameSnapshot ?? "未分组",
+        group: s.title && s.title!==title ? s.title : "",
       };
     });
     return list.sort((a, b) => b.time - a.time);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessions, subjects, tasks, collections]);
+  }, [sessions, subjects, tasks]);
 
   const filtered = useMemo(() => {
     if (range === "all") return records;
@@ -259,7 +259,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
                       data-source={rec.fromTask ? "task" : "focus"}
                       data-ocid={`history.item.${idx + 1}`}>
                       <div className="sf-history-record-body">
-                        <strong>{rec.title}</strong><span className="text-xs text-muted-foreground"> · {rec.group}</span>
+                        <strong>{rec.title}</strong>{rec.group&&<span className="text-xs text-muted-foreground"> · {rec.group}</span>}
                         {rec.description && <p>{rec.description}</p>}
                         <span className="sf-history-source">{rec.fromTask ? "待办专注" : "专注"}</span>
                       </div>

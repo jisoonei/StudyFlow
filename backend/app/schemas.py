@@ -10,6 +10,7 @@ from pydantic.alias_generators import to_camel
 
 
 class SubjectOut(BaseModel):
+    archived: bool = False
     model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
 
     id: int
@@ -380,6 +381,7 @@ class ReliableReminderOut(ReminderOut):
 
 
 class SubjectEdit(BaseModel):
+    archived: bool | None = None
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_min_length=1)
     name: str
     color: str

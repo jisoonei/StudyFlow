@@ -309,6 +309,8 @@ def edit_subject(subject_id: int, payload: schemas.SubjectEdit, db: Session = De
     subject = owned_subject(db, current_user.id, subject_id)
     if len(payload.name) > 20 or len(payload.color) > 20:
         raise HTTPException(422, "名称或颜色过长")
+    if payload.archived is not None:
+        subject.archived = payload.archived
     subject.name, subject.color = payload.name, payload.color
     db.commit()
     db.refresh(subject)
@@ -435,7 +437,7 @@ def record_round(task_id: int, payload: schemas.SessionCreate, db: Session = Dep
     if task.status != "todo":
         raise HTTPException(409, "任务已完成")
     return create_session(payload.model_copy(update=dict(task_id=task_id, title=task.title,
-                          subject_id=None, collection_id=task.collection_id)), db, current_user)
+                          subject_id=task.subject_id, collection_id=task.collection_id)), db, current_user)
 
 
 @router.post("/sessions", response_model=int, status_code=201)

@@ -59,12 +59,10 @@ assert.equal(
 // The summary no longer supplies a pie chart. Check legacy IDs do not
 // accidentally join an unrelated collection with the same numeric ID.
 // Per-item aggregation and drill-down are exercised in focusRange.test.cjs.
-assert.deepEqual(a.subjects.map(x => [x.key,x.minutes]), [["unclassified",120]]);
+assert.deepEqual(a.subjects.map(x => [x.key,x.minutes]), [["unclassified",70],["subject:1",30],["subject:-1",20]]);
 const tagged = buildDashboardAnalytics(rows.map(e=>({...e,collectionId:e.id===2?3:e.id===7?5:null})),
-  tasks,[{id:3,name:"408",color:"#A78BDC"}],now);
-assert.deepEqual(tagged.subjects.map(x=>[x.key,x.minutes]),[
-  ["collection:3",60],["unclassified",40],["collection:5",20]
-]);
+  tasks,[{id:1,name:"数学",color:"#A78BDC"}],now);
+assert.deepEqual(tagged.subjects.map(x=>[x.key,x.minutes]),a.subjects.map(x=>[x.key,x.minutes]));
 assert.equal(tagged.weekMinutes,a.weekMinutes);
 assert.equal(tagged.calendar("2026-12").totalMinutes,a.calendar("2026-12").totalMinutes);
 assert.equal(a.plan.progress, 0.5);

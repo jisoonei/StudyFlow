@@ -18,7 +18,7 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, body)
   }
-  const pages = ['index','plans','focus','profile','login','collections','assistant','history','hub']
+  const pages = ['index','plans','focus','profile','login','subjects','assistant','history','hub']
     .map(n => 'pages/' + n + '/index')
   for (const p of pages) for (const ext of ['js', 'json', 'wxml']) put(p + '.' + ext, '{}')
   const app = { pages, tabBar: { list: [0,1,7,6,3].map(i => pages[i]).map(pagePath => ({ pagePath })) } }

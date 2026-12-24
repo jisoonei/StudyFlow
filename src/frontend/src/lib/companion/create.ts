@@ -191,7 +191,7 @@ export async function submit(
                 id: row.id,
                 title: row.title,
                 plannedMinutes: row.plannedMinutes,
-                collectionId: row.collectionId,
+                subjectId: row.subjectId,
               },
             ],
             total: 1,
@@ -202,7 +202,7 @@ export async function submit(
           !draft ||
           row.title !== draft.title ||
           row.plannedMinutes !== draft.minutes ||
-          row.collectionId != null ||
+          row.subjectId != null ||
           row.description ||
           getActiveTimer()
         )

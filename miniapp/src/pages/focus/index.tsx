@@ -30,7 +30,7 @@ import {
 import SubjectField from '../../components/SubjectField'
 import type {Subject} from '../../api/types'
 interface FocusTask {
-  collectionId?:number|null
+  subjectId?:number|null
   id: number
   title: string
 }
@@ -42,7 +42,7 @@ interface AskRecord {
   minutes: number
   seconds: number
   clientId: string
-  collectionId?:number|null
+  subjectId?:number|null
   taskId: number | null
 }
 
@@ -116,12 +116,12 @@ function AccountFocus({ username }: { username: string }) {
   useDidShow(() => {
     setVisible(true)
     setCatalogReady(false)
-    void api.collectionCatalog().then(items=>{
+    void api.listSubjects().then(items=>{
       if(owner!==ownerRef.current)return
       setCatalogReady(true)
       setSubjects(items)
       select(old=>items.some(s=>s.id===old)?old:null)
-    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'分组暂时无法读取',icon:'none'})}})
+    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'事项暂时无法读取',icon:'none'})}})
     const study=takeStudy('focus',owner,guideToken)
     if(study?.minutes){
       if(focusBusy(owner)||readTask()||askRecord||description.trim()){
@@ -187,7 +187,7 @@ function AccountFocus({ username }: { username: string }) {
     }
     setReceipt('')
     saveFocus({
-      collectionId:task?task.collectionId??null:selected,
+      subjectId:task?task.subjectId??null:selected,
       mode,
       clientId: makeClientId(),
       description: description.trim(),
@@ -235,7 +235,7 @@ function AccountFocus({ username }: { username: string }) {
         targetSec: null,
         accumulatedSec: rec.seconds,
         resumedAt: null,
-        collectionId:rec.collectionId, clientId: rec.clientId
+        subjectId:rec.subjectId, clientId: rec.clientId
       }
     })
     const restore = (): boolean =>
@@ -250,7 +250,7 @@ function AccountFocus({ username }: { username: string }) {
             targetSec: null,
             accumulatedSec: rec.seconds,
             resumedAt: null,
-            collectionId:rec.collectionId, clientId: rec.clientId
+            subjectId:rec.subjectId, clientId: rec.clientId
           })
           if (ownerRef.current === owner) setTimer(currentFocus())
         }
@@ -280,7 +280,7 @@ function AccountFocus({ username }: { username: string }) {
         return
       }
       const notes = rec.description.trim() ? `${modeLabel(rec.mode)}：${rec.description.trim()}` : modeLabel(rec.mode)
-      await api.addSession(rec.collectionId??null, rec.minutes, notes, rec.clientId)
+      await api.addSession(rec.subjectId??null, rec.minutes, notes, rec.clientId)
       succeed(`已记录 ${rec.minutes} 分钟专注`)
     } catch (err) {
       clear()
@@ -343,7 +343,7 @@ function AccountFocus({ username }: { username: string }) {
         minutes,
         seconds,
         clientId,
-        collectionId:f.collectionId, taskId: linked ? linked.id : null
+        subjectId:f.subjectId, taskId: linked ? linked.id : null
       })
       return
     }
@@ -354,7 +354,7 @@ function AccountFocus({ username }: { username: string }) {
       minutes,
       seconds,
       clientId,
-      collectionId:f.collectionId, taskId: linked ? linked.id : null
+      subjectId:f.subjectId, taskId: linked ? linked.id : null
     })
   }
 
@@ -397,7 +397,7 @@ function AccountFocus({ username }: { username: string }) {
         {task ? (
           <View className="sf-focus-linked">
             <View className="sf-row">
-              <Text className="sf-muted">待办 · {subjects.find(s=>s.id===task.collectionId)?.name||'未选分组'}</Text>
+              <Text className="sf-muted">待办 · {subjects.find(s=>s.id===task.subjectId)?.name||'未选事项'}</Text>
               {!timer&&!saving&&<Text className="sf-link" onClick={clearTaskLink}>
                 取消关联
               </Text>}
@@ -405,7 +405,7 @@ function AccountFocus({ username }: { username: string }) {
             <Text className="sf-focus-linked__title">{task.title}</Text>
           </View>
         ) : (
-          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.collectionId)?.name||'自由专注'}</Text>:
+          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.subjectId)?.name||'自由专注'}</Text>:
           <SubjectField key={owner} ready={catalogReady} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
         )}
       </Card>
@@ -528,7 +528,7 @@ function AccountFocus({ username }: { username: string }) {
               className="sf-input"
               value={description}
               onInput={(e) => setDescription(e.detail.value)}
-              placeholder="事项名称（选填）"
+              placeholder="专注内容（选填）"
               maxlength={60}
             />
             <AppButton loading={saving} onClick={startFocus}>

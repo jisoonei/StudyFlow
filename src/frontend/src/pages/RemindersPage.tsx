@@ -12,7 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Bell, BellRing, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useGetTasks, useGetCollections } from "../hooks/useQueries";
+import { useGetTasks, useGetSubjects } from "../hooks/useQueries";
 import { useAuth } from "../hooks/useAuth";
 import { daysLeft, loadCountdowns } from "../lib/countdowns";
 import { toast } from "sonner";
@@ -33,7 +33,7 @@ function displayTime(at:number){return new Date(at).toLocaleTimeString("zh-CN",{
 export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefill:Extract<Prefill,{kind:"reminder"}>|null;initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
   const {username}=useAuth();
   const tasks=useGetTasks("todo");
-  const collections=useGetCollections();
+  const collections=useGetSubjects();
   const exams=loadCountdowns().filter(e=>daysLeft(e.date)>=0);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const busy=useRef(false);
@@ -82,7 +82,7 @@ export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefi
     if(tasks.isError)return "暂时无法读取任务";
     if(!tasks.data)return "正在读取任务";
     const t=tasks.data.find(x=>x.id===link.taskId);
-    return t?[r.title===t.title?null:t.title,t.plannedMinutes+" 分钟",t.collectionId==null?"未分组":collections.data?.find(c=>c.id===t.collectionId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
+    return t?[r.title===t.title?null:t.title,t.plannedMinutes+" 分钟",t.subjectId==null?null:collections.data?.find(c=>c.id===t.subjectId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
   };
   const targetAvailable=(r:Reminder)=>{
     const l=r.link;

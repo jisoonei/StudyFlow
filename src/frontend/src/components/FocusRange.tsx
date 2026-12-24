@@ -144,7 +144,7 @@ export default function FocusRange({ rows, subjects, owner, initialDay }: {
           </div>
         </div>
         {picked&&<div className="fr-logs">{picked.records.map(x=>
-          <div key={x.id}><span>{new Date(x.timestamp).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})}</span><b>{duration(x.duration)}</b></div>)}</div>}
+          <div key={x.id}><span>{x.title && x.title!==picked.name ? x.title+" · " : ""}{new Date(x.timestamp).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})}</span><b>{duration(x.duration)}</b></div>)}</div>}
       </>}
     </>}
   </section>

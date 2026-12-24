@@ -4,6 +4,7 @@
 // - 单用户应用，去掉 owner
 
 export interface Subject {
+  archived?: boolean;
   id: number;
   name: string;
   color: string;
@@ -164,6 +165,7 @@ export interface Api {
 
   // 旧接口（过渡期保留：科目 / 目标）
   addSubject(name: string, color: string, dailyGoal: number | null): Promise<number>;
+  updateSubject(item: Subject): Promise<Subject>;
   getSubjects(): Promise<Subject[]>;
   deleteSubject(subjectId: number): Promise<void>;
   setGoal(dailyMinutes: number): Promise<void>;

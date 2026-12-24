@@ -5,7 +5,7 @@ export default defineAppConfig({
     'pages/focus/index',
     'pages/profile/index',
     'pages/login/index',
-    'pages/collections/index',
+    'pages/subjects/index',
     'pages/assistant/index',
     'pages/history/index',
     'pages/hub/index'

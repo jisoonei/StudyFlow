@@ -8,6 +8,7 @@ export interface ClockState {
 export interface FocusTimer extends ClockState {
   mode: "free" | "recite" | "problems" | "mock";
   description: string;
+  subjectId?: number | null;
   collectionId?: number | null;
   targetSec: number | null;
   clientId: string;
@@ -62,6 +63,7 @@ export function snapshot(owner: string | null): Snapshot | null {
     if (value.kind === "task") return positive(value.timer.taskId) ? value : null;
     if (value.kind !== "focus") return null;
     const f = value.timer;
+    if (f.subjectId != null && !positive(f.subjectId)) return null;
     if (f.collectionId != null && !positive(f.collectionId)) return null;
     if (typeof f.description !== "string" || typeof f.clientId !== "string" || !f.clientId ||
         !["free", "recite", "problems", "mock"].includes(f.mode) ||

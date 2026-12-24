@@ -23,7 +23,7 @@ import Footprints, { type CalendarState } from "../components/Footprints";
 import {
   useGetCallerUserProfile,
   useDashboardRecords,
-  useGetCollections,
+  useGetSubjects,
   useGetTasks,
 } from "../hooks/useQueries";
 import { getActiveTimer } from "../lib/timer";
@@ -55,7 +55,7 @@ export default function DashboardPage({
   onDetail,
 }: Props) {
   const records = useDashboardRecords(local(Date.now()).day);
-  const subjects = useGetCollections();
+  const subjects = useGetSubjects();
   const plans = useGetTasks();
   const { data: profile } = useGetCallerUserProfile();
   const [expanded, setExpanded] = useState(false);
@@ -78,7 +78,7 @@ export default function DashboardPage({
       buildDashboardAnalytics(
         records.sessions ?? [],
         plans.data ?? [],
-        (subjects.data ?? []).map(c=>({...c,color:"#A78BDC"})),
+        subjects.data ?? [],
         records.summary?.asOf ?? Date.now(),
         records.summary,
       ),

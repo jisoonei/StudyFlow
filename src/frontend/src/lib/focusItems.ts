@@ -9,7 +9,7 @@ export const palette = [
 ] as const;
 
 type Event = { taskId?:number|null; subjectId?:number|null; title?:string|null; notes?:string|null; duration:number; timestamp:number };
-type Named = {id:number;name:string};
+type Named = {id:number;name:string;color?:string;archived?:boolean};
 type Slice<T> = {
   id:string; name:string; minutes:number; count:number; color:string; ink:string;
   start:number; end:number; records:T[];
@@ -18,6 +18,7 @@ type Slice<T> = {
 // Use the same resolved label for totals, drill-down and color across task IDs.
 function itemName(row:Event, titles:Map<number,string>, legacy:Map<number,string>){
   const title=row.title?.trim();
+  if(row.subjectId!=null && legacy.get(row.subjectId)?.trim()) return legacy.get(row.subjectId)!.trim();
   if(row.taskId!=null) return titles.get(row.taskId)?.trim() || title || "任务专注";
   if(row.subjectId!=null) return legacy.get(row.subjectId)?.trim() || title || "历史专注";
   return title || row.notes?.trim().match(/^(?:自由专注|背诵|刷题|真题模拟)：(.+)$/s)?.[1]?.trim() || "自由专注";
@@ -35,7 +36,7 @@ export function itemNote(row:Event, title:string){
   return text===title ? null : note;
 }
 
-function itemColor(name:string){
+export function itemColor(name:string){
   let hash=2166136261;
   for(let i=0;i<name.length;i++) hash=Math.imul(hash^name.charCodeAt(i),16777619);
   return palette[((hash^(hash>>>8))>>>0)%palette.length];
@@ -43,12 +44,13 @@ function itemColor(name:string){
 
 export function distribution<T extends Event>(rows:T[], subjects:Named[]=[],tasks:{id:number;title:string}[]=[]){
   const resolve=itemNames(subjects,tasks);
+  const colors=new Map(subjects.map(s=>[s.name.trim().replace(/\s+/g," "),s.color]));
   const map=new Map<string,Slice<T>>();
   for(const row of rows){
     const name=resolve(row);
     let item=map.get(name);
     if(!item){
-      const [color,ink]=itemColor(name);
+      const [color,ink]=palette.find(p=>p[0]===colors.get(name)) ?? itemColor(name);
       item={id:name,name,minutes:0,count:0,color,ink,start:0,end:0,records:[]};
       map.set(name,item);
     }

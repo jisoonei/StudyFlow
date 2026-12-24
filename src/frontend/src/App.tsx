@@ -69,11 +69,11 @@ export default function App() {
       "",
     );
     history.pushState(
-      { page, calendar: detail ?? calendar, analysis: !!detail },
+      { page, calendar: detail ?? calendar, analysis: page === "history" },
       "",
     );
     setCurrentPage(page);
-    setAnalysis(!!detail);
+    setAnalysis(page === "history");
     if (detail) setCalendar(detail);
     window.scrollTo(0, 0);
   }

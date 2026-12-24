@@ -185,3 +185,6 @@ export const taskRequests={
   }),
   todo:()=>request<Task[]>("/tasks?status=todo",options()),
 };
+
+export const restoreTask = (task:Task) =>
+  submitOnceMore<Task>(`/v1/tasks/${task.id}/restore?completedAt=${task.completedAt??0}`, {});

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ITEM-25 | GPT Work 进行中 | feature/focus-23@d3e4802 main@1af32eb | 双端事项、待办、统计、归档 API，保留旧分组 | 隔离验证，未授权生产 |
+| ITEM-25 | GPT Work 已开发，隔离验收，未发布 | [#97 bf15575](https://github.com/jisoonei/StudyFlow/pull/97) 基于 feature/focus-23@d3e4802 | 事项关联、归档恢复、饼图明细。旧分组保留。后端84、SQLite六条、微信39、双端类型与构建、网页1360/390/320和小程序H5 320接隔离API通过 | 待授权 MySQL b22500000001、ECS切换及客户端发布，微信需正式AppID、域名校验及真机 |
 | FOCUS-24 | GPT Work 网页已部署，小程序待正式配置和真机 | [#94 76d7a6f](https://github.com/jisoonei/StudyFlow/pull/94)、[#95 1af32eb](https://github.com/jisoonei/StudyFlow/pull/95)、[#96 d3e4802](https://github.com/jisoonei/StudyFlow/pull/96) | 首页去重、事项名、书桌、统计起点同步与微信发布检查 | 微信游客包 FOCUS24 已生成，提醒和倒数日仍为小程序本机数据 |
 | ITEM-24 | GPT Work 网页已上线，小程序待正式上传 | [#92 a08362b](https://github.com/jisoonei/StudyFlow/pull/92)、[#93 90c75cc](https://github.com/jisoonei/StudyFlow/pull/93) | 双端统计按同名合并、色号按名称固定、原始明细保留 | 无 API 或数据变更 |
 | ITEM-23 | GPT Work 网页和 ECS 已发布，小程序待正式上传 | [#90 a89261f](https://github.com/jisoonei/StudyFlow/pull/90) · [#91 main@0e1d34d](https://github.com/jisoonei/StudyFlow/pull/91) | 事项统计、固定色组、归档恢复、日期切换 | 微信开发包已验证，缺正式 AppID 和上传授权 |

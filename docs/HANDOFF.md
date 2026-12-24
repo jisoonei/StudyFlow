@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| FOCUS-24 | GPT Work 进行中 | main@90c75cc、feature/focus-23@a08362b | 首页趋势去重、事项明细、专注文案、小程序统计起点同步 | 核对旧数据与并发写入，不改 API |
 | ITEM-24 | GPT Work 网页已上线，小程序待正式上传 | [#92 a08362b](https://github.com/jisoonei/StudyFlow/pull/92)、[#93 90c75cc](https://github.com/jisoonei/StudyFlow/pull/93) | 双端统计按同名合并、色号按名称固定、原始明细保留 | 无 API 或数据变更 |
 | ITEM-23 | GPT Work 网页和 ECS 已发布，小程序待正式上传 | [#90 a89261f](https://github.com/jisoonei/StudyFlow/pull/90) · [#91 main@0e1d34d](https://github.com/jisoonei/StudyFlow/pull/91) | 事项统计、固定色组、归档恢复、日期切换 | 微信开发包已验证，缺正式 AppID 和上传授权 |
 | FOCUS-23 | GPT Work 网页、香港 ECS 生产已切换 | [#89 main@be75024](https://github.com/jisoonei/StudyFlow/pull/89) · [#88 后端及小程序 f642b14](https://github.com/jisoonei/StudyFlow/pull/88) | 集合、计时、书桌、历史、日期、迁移 | 微信游客包已生成，待正式配置及真机，详见最新记录 |
@@ -157,6 +158,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-24 · FOCUS-24 两端专注收尾
+
+- 按用户继续推进要求，已查明重复趋势图、旧分组引导、明细与统计名称不一致和统计起点本机缓存。保持现有配色和布局。
 
 ### 2026-12-24 · ITEM-24 同名事项合并
 

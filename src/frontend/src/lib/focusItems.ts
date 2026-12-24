@@ -10,29 +10,39 @@ export const palette = [
 
 type Event = { taskId?:number|null; subjectId?:number|null; title?:string|null; notes?:string|null; duration:number; timestamp:number };
 type Named = {id:number;name:string};
-export type Slice = {id:string;name:string;minutes:number;count:number;color:string;ink:string;start:number;end:number};
-export function identity(row:Event){
-  if(row.taskId!=null) return "task:"+row.taskId;
-  if(row.subjectId!=null) return "subject:"+row.subjectId;
-  const name=row.title?.trim() || row.notes?.trim().match(/^(?:自由专注|背诵|刷题|真题模拟)：(.+)$/s)?.[1]?.trim();
-  return "event:"+(name || "自由专注");
+type Slice<T> = {
+  id:string; name:string; minutes:number; count:number; color:string; ink:string;
+  start:number; end:number; records:T[];
+};
+
+// Use the same resolved label for totals, drill-down and color across task IDs.
+function itemName(row:Event, titles:Map<number,string>, legacy:Map<number,string>){
+  const title=row.title?.trim();
+  if(row.taskId!=null) return titles.get(row.taskId)?.trim() || title || "任务专注";
+  if(row.subjectId!=null) return legacy.get(row.subjectId)?.trim() || title || "历史专注";
+  return title || row.notes?.trim().match(/^(?:自由专注|背诵|刷题|真题模拟)：(.+)$/s)?.[1]?.trim() || "自由专注";
 }
-export function distribution(rows: Event[], subjects:Named[]=[],tasks:{id:number;title:string}[]=[]){
+
+function itemColor(name:string){
+  let hash=2166136261;
+  for(let i=0;i<name.length;i++) hash=Math.imul(hash^name.charCodeAt(i),16777619);
+  return palette[((hash^(hash>>>8))>>>0)%palette.length];
+}
+
+export function distribution<T extends Event>(rows:T[], subjects:Named[]=[],tasks:{id:number;title:string}[]=[]){
   const titles=new Map(tasks.map(t=>[t.id,t.title]));
   const legacy=new Map(subjects.map(s=>[s.id,s.name]));
-  const map=new Map<string,Slice>();
+  const map=new Map<string,Slice<T>>();
   for(const row of rows){
-    const id=identity(row);
-    let item=map.get(id);
+    const name=itemName(row,titles,legacy).replace(/\s+/g," ");
+    let item=map.get(name);
     if(!item){
-      const index=row.taskId!=null?row.taskId-1:Array.from(id).reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0);
-      const [color,ink]=palette[Math.abs(index)%palette.length];
-      const name=row.taskId!=null?titles.get(row.taskId)||row.title||"任务专注":
-        row.subjectId!=null?legacy.get(row.subjectId)||row.title||"历史专注":id.slice(6);
-      item={id,name,minutes:0,count:0,color,ink,start:0,end:0};
-      map.set(id,item);
+      const [color,ink]=itemColor(name);
+      item={id:name,name,minutes:0,count:0,color,ink,start:0,end:0,records:[]};
+      map.set(name,item);
     }
     item.minutes+=row.duration;
+    item.records.push(row);
     item.count++;
   }
   const slices=Array.from(map.values()).sort((a,b)=>b.minutes-a.minutes);

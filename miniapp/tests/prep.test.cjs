@@ -55,3 +55,20 @@ test('item colors never depend on group, period or rank',()=>{
   assert.equal(day[0].color,week[1].color)
   assert.notEqual(day[0].color,day[1].color)
 })
+test('same display name across tasks, groups and legacy records shares a slice and drill-down',()=>{
+  const tasks=[{id:1,title:'计网来听课'},{id:2,title:' 计网来听课 '}]
+  const data=[45,37,25,3,1].map((duration,i)=>({
+    ...row(i+1,duration,i===0?1:0),taskId:i+1,collectionId:i+5,
+    title:['旧标题','计网来听课','计网来听课','背单词','计算机网络'][i]
+  }))
+  const {rows}=study.summarize(data,now)
+  const r=report(rows,subjects,today-6,today,tasks)
+  assert.deepEqual([r.count,r.total,r.groups.length],[5,111,3])
+  const first=r.groups[0]
+  assert.deepEqual([first.name,first.minutes,first.count],['计网来听课',107,3])
+  assert.deepEqual(first.records.map(e=>e.duration).sort((a,b)=>b-a),[45,37,25])
+  const one=report(rows,subjects,today,today,tasks).groups[0]
+  assert.deepEqual([one.minutes,one.count,one.color],[62,2,first.color])
+  const legacy=study.summarize([row(9,3),{...row(10,5),taskId:12,title:'计网'}],now)
+  assert.equal(report(legacy.rows,subjects,today,today).groups.length,1)
+})

@@ -1,5 +1,5 @@
 import {shortTime,totals} from '../lib/focusItems'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {useFocusStart} from '../lib/useFocusStart'
 import { View, Text, Picker } from '@tarojs/components'
 import { Card } from './ui'
@@ -9,19 +9,21 @@ import type { Subject } from '../api/types'
 
 import './prep.scss'
 
-type Props={tasks:{id:number;title:string}[];rows:ReturnType<typeof summarize>['rows'];subjects:Subject[];owner:string;today:number}
+export type Period={mode:Mode;anchor:number;chosen?:number[];from:number;to:number}
+type Props={period?:Period;onPeriod:(p:Period)=>void;tasks:{id:number;title:string}[];rows:ReturnType<typeof summarize>['rows'];subjects:Subject[];owner:string;today:number}
 const modes:Mode[]=['累计','日','周','月','自定义']
 const md=(d:number)=>iso(d).slice(5).replace('-','/')
 const span=(a:number,b:number)=>a===b?iso(a):iso(a)+' 至 '+iso(b)
-export default function Prep({tasks,rows,subjects,owner,today}:Props){
+export default function Prep({tasks,rows,subjects,owner,today,period,onPeriod}:Props){
   const first=studyDay(rows[rows.length-1].at)
   const {saved,remember}=useFocusStart(owner,today)
-  const [mode,setMode]=useState<Mode>('月')
-  const [anchor,move]=useState(today)
-  const [chosen,range]=useState<number[]>()
+  const [mode,setMode]=useState<Mode>(period?.mode??'月')
+  const [anchor,move]=useState(period?.anchor??today)
+  const [chosen,range]=useState<number[]|undefined>(period?.chosen)
   const custom=chosen??[saved??first,today]
   const all=totals(rows,today)
   const {from,to}=bounds(mode,anchor,mode==='自定义'?custom[0]:saved??first,custom[1],today)
+  useEffect(()=>onPeriod({mode,anchor,chosen,from,to}),[mode,anchor,chosen,from,to,onPeriod])
   const data=useMemo(()=>report(rows,subjects,from,to,tasks),[rows,subjects,from,to,tasks])
   function datePicker(d:number,min:number,max:number,set:(d:number)=>void,label:string){
     return <Picker mode="date" start={iso(min)} end={iso(max)} value={iso(d)} onChange={e=>{

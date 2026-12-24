@@ -1,5 +1,6 @@
 import { itemNames } from '../../lib/focusItems'
-import Prep from '../../components/Prep'
+import {iso} from "../../lib/prep"
+import Prep, {type Period} from '../../components/Prep'
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'
 import { AppButton, Card, EmptyState, PageHeader } from '../../components/ui'
@@ -24,6 +25,8 @@ export default function HistoryPage() {
 function History() {
   const { data, failed, refresh } = useVisibleData(loadHistory)
   const { username } = useAuth()
+  const [period,setPeriod]=useState<Period>()
+  const [all,setAll]=useState(false)
   const [recent,setRecent]=useState(false)
   const [limit, setLimit] = useState(3)
   if (!data)
@@ -47,19 +50,22 @@ function History() {
         </AppButton>
       </View>
     )
-  const dates=Array.from(new Set(data.rows.map(r=>studyDay(r.at))))
+  const selected=period&&!all?data.rows.filter(r=>studyDay(r.at)>=period.from&&studyDay(r.at)<=period.to):data.rows
+  const dates=Array.from(new Set(selected.map(r=>studyDay(r.at))))
   const shown=new Set(dates.slice(0,limit))
-  const visible=data.rows.filter(r=>shown.has(studyDay(r.at)))
+  const visible=selected.filter(r=>shown.has(studyDay(r.at)))
   return (
     <View className="sf-page sf-study">
       <View className="pr-row">
         <PageHeader title={recent?'专注明细':'专注统计'} />
-        <Text className="pr-action" onClick={()=>setRecent(!recent)}>{recent?'专注统计 ›':'专注明细 ›'}</Text>
+        <Text className="pr-action" onClick={()=>{setLimit(3);setAll(false);setRecent(!recent)}}>{recent?'专注统计 ›':'专注明细 ›'}</Text>
       </View>
-      {!recent?<Prep tasks={data.tasks} rows={data.rows} subjects={data.catalog} today={data.asOf} owner={username} />:<Card>
+      {!recent?<Prep period={period} onPeriod={setPeriod} tasks={data.tasks} rows={data.rows} subjects={data.catalog} today={data.asOf} owner={username} />:<Card>
         <View className="sf-row">
-          <Text>专注记录</Text>
-          <Text className="sf-muted">累计 {data.total} 分钟</Text>
+          <Text>{!period||all?'全部':iso(period.from)+(period.from===period.to?'':' 至 '+iso(period.to))}</Text>
+          <Text className="pr-action" onClick={()=>{setLimit(3);setAll(!all)}}>{all?'所选区间':'全部'}</Text>
+        </View>
+        <View className="sf-muted">{selected.length} 条 · {selected.reduce((n,r)=>n+r.duration,0)} 分钟
         </View>
         {visible.map((r) => (
           <View key={r.id} className="study-line">

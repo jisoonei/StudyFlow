@@ -193,6 +193,14 @@ export function useGetSubjects() {
   });
 }
 
+export function useUpdateSubject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (item:Subject) => api.updateSubject(item),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "subjects"] }),
+  });
+}
+
 export function useAddSubject() {
   const qc = useQueryClient();
   return useMutation({

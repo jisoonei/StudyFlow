@@ -264,6 +264,7 @@ export const mockApi: Api = {
       plannedMinutes: input.plannedMinutes,
       actualMinutes: null,
       status: "todo",
+      subjectId: input.subjectId ?? null,
       collectionId: input.collectionId ?? null,
       createdAt: Date.now(),
       completedAt: null,
@@ -279,6 +280,7 @@ export const mockApi: Api = {
     if (patch.title !== undefined) t.title = patch.title;
     if (patch.description !== undefined) t.description = patch.description;
     if (patch.plannedMinutes !== undefined) t.plannedMinutes = patch.plannedMinutes;
+    if (patch.subjectId !== undefined) t.subjectId = patch.subjectId;
     if (patch.collectionId !== undefined) t.collectionId = patch.collectionId;
     persist();
     return { ...t };
@@ -300,7 +302,7 @@ export const mockApi: Api = {
     // 任务完成写入同一条事件表，历史与统计只读事件
     db().sessions.push({
       id: nextSessionId(),
-      taskId: t.id,
+      taskId: t.id, subjectId:t.subjectId,
       title: t.title,
       duration: t.actualMinutes,
       notes: t.description ?? undefined,
@@ -390,6 +392,13 @@ export const mockApi: Api = {
     return id;
   },
 
+  async updateSubject(item) {
+    const old = db().subjects.find(s=>s.id===item.id);
+    if (!old) throw new Error("事项不存在");
+    Object.assign(old,item);
+    persist();
+    return {...old};
+  },
   async getSubjects() {
     return [...db().subjects];
   },

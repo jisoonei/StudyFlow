@@ -352,7 +352,7 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
   )
     return { kind: "recap" };
   if (/专注技巧|专注方法|专注力/.test(q)) return { kind: "fallback" };
-  if (/科目/.test(q)) return { kind: "subjects" };
+  if (/科目|事项/.test(q) && !/分布/.test(q)) return { kind: "subjects" };
   if (/安排|推荐|选个短|选一个|接下来学什么/.test(q))
     return { kind: "plan", minutes, light: /轻松|累|短的|短一点/.test(q) };
   const order = q.match(
@@ -386,6 +386,6 @@ export function parse(raw: string, now: Date, draft?: TaskDraft): Intent {
       : ask("请选择要开始的待办，或说“独立专注 25 分钟”。");
   }
   if (/待办|任务|今天.*计划/.test(q))
-    return { kind: "tasks", ungrouped: q.includes("未分组") };
+    return { kind: "tasks", ungrouped: /未关联|未分组/.test(q) };
   return { kind: "fallback" };
 }

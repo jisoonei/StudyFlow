@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const load = require('./load-typescript.cjs')
-const {suggest} = load('../src/lib/coach.ts',{'./study':load('../src/lib/study.ts')})
+const {suggest} = load('../src/lib/coach.ts',{'./focusItems':load('../src/lib/focusItems.ts'),'./study':load('../src/lib/study.ts')})
 const at = Date.parse('2026-12-14T00:10:00+08:00')
 const task = (id,title,plannedMinutes)=>({id,title,plannedMinutes,status:'todo'})
 const math = task(1,'数学',40), english = task(2,'单词',15)

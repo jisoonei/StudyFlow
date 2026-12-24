@@ -55,7 +55,7 @@ export const webSummaryEnabled = !USE_MOCK && import.meta.env.VITE_DASHBOARD_SUM
 
 export async function getWebSummary(signal: AbortSignal): Promise<WebSummary | null> {
   try {
-    const s = await request<WebSummary>("/v1/dashboard/summary/web?focus=1", {signal, cache:"no-store"});
+    const s = await request<WebSummary>("/v1/dashboard/summary/web", {signal, cache:"no-store"});
     const natural = (n:number) => Number.isSafeInteger(n) && n >= 0;
     if (![s.asOf,s.studyDays,s.longestStreak,s.totalMinutes,s.streak].every(natural) ||
         !(s.firstDayStart === null || Number.isSafeInteger(s.firstDayStart)) ||
@@ -108,7 +108,7 @@ const httpApi: Api = {
 
   // 学习计划
   getTasks: (status?: TaskStatus) =>
-    request<Task[]>(`${taskPath}?focus=1${status ? `&status=${status}` : ""}`),
+    request<Task[]>(`${taskPath}?focus=1&includeSubject=true${status ? `&status=${status}` : ""}`),
   createTask: (input: TaskInput) =>
     submitOnceMore<number>(taskPath, reliableWrites ? { ...input, clientRequestId: input.clientRequestId ?? crypto.randomUUID() } : input),
   updateTask: (taskId, patch: TaskPatch) =>
@@ -140,7 +140,7 @@ const httpApi: Api = {
   addSession: (subjectId, duration, notes, clientId) =>
     request<number>("/sessions", {
       method: "POST",
-      body: JSON.stringify({ collectionId:subjectId, duration, notes, clientId }),
+      body: JSON.stringify({ subjectId, duration, notes, clientId }),
     }),
   getSessions: () => request<Session[]>("/sessions?focus=1"),
   deleteSession: (sessionId) =>
@@ -157,6 +157,9 @@ const httpApi: Api = {
       method: "POST",
       body: JSON.stringify({ name, color, dailyGoal }),
     }),
+  updateSubject: ({id,name,color,archived}) => request<Subject>(`/subjects/${id}`, {
+    method:"PUT", body:JSON.stringify({name,color,archived}),
+  }),
   getSubjects: () => request<Subject[]>("/subjects"),
   deleteSubject: (subjectId) =>
     request<void>(`/subjects/${subjectId}`, { method: "DELETE" }),
@@ -183,7 +186,7 @@ export const taskRequests={
   create:(id:string,title:string,plannedMinutes:number)=>request<TaskReceipt>(path,{
     ...options(),method:"POST",body:JSON.stringify({clientRequestId:id,title,plannedMinutes})
   }),
-  todo:()=>request<Task[]>("/tasks?status=todo",options()),
+  todo:()=>request<Task[]>("/tasks?includeSubject=true&status=todo",options()),
 };
 
 export const restoreTask = (task:Task) =>

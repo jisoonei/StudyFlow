@@ -122,7 +122,7 @@ const context = (r) => ({
   assert.deepEqual(calls, ["timer", "sessions"]);
   assert.match(
     (await ask("近七天科目分布")).text,
-    /数学 40.*科目已不可用 20.*未绑定 15/,
+    /数学 40.*历史专注 20.*自由专注 15/,
   );
   events[1].duration = 35;
   assert.equal((await ask("今天学了多久")).recap.minutes, 50);

@@ -91,7 +91,7 @@ function Report({data:{groups,total}}:Data){
     </View>:<View className="pr-label">暂无记录</View>}
     {open&&picked&&<View>
       <View className="pr-label">{picked.name} {rows.length} 次</View>
-      {rows.slice(0,limit).map(r=><View className="pr-row pr-sub" key={r.id}><Text>{studyTime(r.at)}</Text><Text>{shortTime(r.duration)}</Text></View>)}
+      {rows.slice(0,limit).map(r=><View className="pr-row pr-sub" key={r.id}><Text>{r.title&&r.title!==picked?.name?r.title+" · ":""}{studyTime(r.at)}</Text><Text>{shortTime(r.duration)}</Text></View>)}
       {rows.length>limit&&<View className="pr-action pr-more" onClick={()=>setLimit(limit+20)}>更多记录</View>}
     </View>}
   </>

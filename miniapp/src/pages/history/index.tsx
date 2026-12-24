@@ -9,11 +9,11 @@ import { studyDay, studyTime, summarize } from '../../lib/study'
 import { useVisibleData } from '../../lib/useVisibleData'
 
 async function loadHistory() {
-  const [events, subjects, tasks, collections] = await Promise.all([api.getSessions(), api.listSubjects(),api.listTasks(),api.listCollections()])
-  const names = new Map(collections.map((s) => [s.id, s.name]))
+  const [events, subjects, tasks] = await Promise.all([api.getSessions(), api.listSubjects(),api.listTasks()])
+
   const now = Date.now()
   const stats = summarize(events, now)
-  return { resolve:itemNames(subjects,tasks),tasks,catalog:subjects, asOf:studyDay(now), ...stats, names }
+  return { resolve:itemNames(subjects,tasks),tasks,catalog:subjects, asOf:studyDay(now), ...stats }
 }
 
 export default function HistoryPage() {
@@ -70,7 +70,7 @@ function History() {
               <Text>{r.duration} 分钟</Text>
             </View>
             <View className="sf-muted">
-              {studyTime(r.at)} · {data.names.get(r.collectionId??-1)||r.collectionNameSnapshot||'未分组'}
+              {studyTime(r.at)}{r.title&&r.title!==data.resolve(r)?' · '+r.title:''}
             </View>
           </View>
         ))}

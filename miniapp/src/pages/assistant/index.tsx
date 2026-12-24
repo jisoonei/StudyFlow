@@ -102,7 +102,7 @@ function Chat(){
         reply={text:(stats.today?'今天已保存 '+stats.today+' 分钟。':'今天还没有已保存的记录。')+'近七天共 '+stats.seven+' 分钟，进行中的计时不计入。',link:'history'}
        }else if(/有哪些待办|我的待办有哪些|查看待办|待办清单/.test(q)){
         const tasks=await api.listTasks({status:'todo'})
-        reply={text:tasks.length?'当前有 '+tasks.length+' 项待办。':'现在没有待办。',choices:tasks.slice(0,5).map(t=>({id:t.id,title:t.title,plannedMinutes:t.plannedMinutes,collectionId:t.collectionId})),link:'plans'}
+        reply={text:tasks.length?'当前有 '+tasks.length+' 项待办。':'现在没有待办。',choices:tasks.slice(0,5).map(t=>({id:t.id,title:t.title,plannedMinutes:t.plannedMinutes,subjectId:t.subjectId})),link:'plans'}
       }else if(/挑一|推荐|安排|我有\s*\d+\s*分钟|待办/.test(q)){
         const minutes=q.match(/(\d+)\s*分钟/)
         const cap=minutes?Number(minutes[1]):null

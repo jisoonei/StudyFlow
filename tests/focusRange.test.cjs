@@ -38,3 +38,7 @@ const mixed=slices([study(1,8),{...event,title:"计网"},{...event,subjectId:nul
 assert.equal(mixed.length,1);
 assert.equal(mixed[0].records.length,3);
 console.log("PASS focus range");
+const linked = focusRange([{...study(1,45),title:"听课"},{...study(2,30,9),title:"做题"}],
+  "2024-12-30","2025-01-01",[{id:2,name:"计算机网络",color:"#94DFCC",archived:true}],tasks).groups;
+assert.deepEqual(linked.map(g=>[g.name,g.minutes,g.count,g.color]),[["计算机网络",75,2,"#94DFCC"]]);
+assert.deepEqual(linked[0].records.map(x=>x.title),["听课","做题"]);

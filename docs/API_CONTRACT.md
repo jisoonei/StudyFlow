@@ -379,3 +379,6 @@ key 为 collection:<id> 或 unclassified。时间按北京时间，区间左闭�
 ### ITEM-23 归档与事项统计
 POST `/api/v1/tasks/{task_id}/restore?completedAt=<毫秒>` 使用原任务的 completedAt（旧空值传 0），仅限本人。返回 TaskOut，原 ID 恢复为 todo，清空完成时间，不写事件。已恢复时重复请求无副作用。归档时间已变化返回 409，非本人或不存在返回 404。
 分布按事件 taskId 聚合，无关联时采用标题、旧 subjectId 或自由专注。collectionId 只用于整理。时段按记录结束时间和有效分钟数拆分，不重复计时。
+
+### ITEM-25 事项
+事项复用 subjects，GET 包含 archived 布尔值及历史事项，PUT /subjects/{id} 可带 archived，省略保留。归档保留已有绑定和历史，选择器隐藏，管理页可恢复。任务用 subjectId（可空），每轮保存从任务读取当时归属。改绑仅作用于以后记录。统计优先使用事件关联事项的现名与固定色，其次事件标题、旧任务名或自由专注备注，同名合并。collectionId 兼容旧客户端，不转为事项。新客户端须在迁移和 API 更新后发布。

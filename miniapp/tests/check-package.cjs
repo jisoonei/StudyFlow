@@ -14,7 +14,7 @@ const expected = [
   'focus',
   'profile',
   'login',
-  'collections',
+  'subjects',
   'assistant',
   'history',
   'hub'

@@ -162,7 +162,7 @@ export const api = {
   listSubjects: () => request<Subject[]>('/subjects'),
   createSubject: (name: string, color: string) =>
     request<number>('/subjects', { method: 'POST', data: { name, color } }),
-  updateSubject: (id:number, name:string, color:string) => request<Subject>(`/subjects/${id}`, {method:'PUT',data:{name,color}}),
+  updateSubject: (id:number, name:string, color:string, archived?:boolean) => request<Subject>(`/subjects/${id}`, {method:'PUT',data:{name,color,archived}}),
   deleteSubject: (id: number) => request<void>(`/subjects/${id}`, { method: 'DELETE' }),
 
   // ---- 集合 ----
@@ -199,7 +199,7 @@ export const api = {
   addSession: (subjectId: number | null, duration: number, notes: string | null, clientId: string) =>
     request<number>('/sessions', {
       method: 'POST',
-      data: { collectionId: subjectId, duration, notes, clientId }
+      data: { subjectId, duration, notes, clientId }
     }),
   getSessions: () => request<Session[]>('/sessions?focus=1')
 }

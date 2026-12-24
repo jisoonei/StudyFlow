@@ -45,7 +45,7 @@ test('comparison excludes the unfinished day and respects chosen start',()=>{
   assert.equal(change(rows,subjects,today-13,today),null)
 })
 test('item colors never depend on group, period or rank',()=>{
-  const data=[{...row(1,40),taskId:1,title:'计网',collectionId:2},{...row(2,8),taskId:2,title:'系统',collectionId:2},{...row(3,50,1),taskId:2,title:'系统',collectionId:3}]
+  const data=[{...row(1,40),subjectId:null,taskId:1,title:'计网',collectionId:2},{...row(2,8),subjectId:null,taskId:2,title:'系统',collectionId:2},{...row(3,50,1),subjectId:null,taskId:2,title:'系统',collectionId:3}]
   const {rows}=study.summarize(data,now)
   const day=report(rows,subjects,today,today).groups
   const week=report(rows,subjects,today-6,today).groups
@@ -58,7 +58,7 @@ test('item colors never depend on group, period or rank',()=>{
 test('same display name across tasks, groups and legacy records shares a slice and drill-down',()=>{
   const tasks=[{id:1,title:'计网来听课'},{id:2,title:' 计网来听课 '}]
   const data=[45,37,25,3,1].map((duration,i)=>({
-    ...row(i+1,duration,i===0?1:0),taskId:i+1,collectionId:i+5,
+    ...row(i+1,duration,i===0?1:0),subjectId:null,taskId:i+1,collectionId:i+5,
     title:['旧标题','计网来听课','计网来听课','背单词','计算机网络'][i]
   }))
   const {rows}=study.summarize(data,now)
@@ -107,4 +107,11 @@ test('start merge handles reset, conflict, stale sessions and lost responses',as
   assert.equal(writes,0)
   assert.deepEqual(await syncStart({value:null,base:remote},api),{value:null,base:null})
   assert.equal(writes,1)
+})
+test('two different tasks share their archived item color and details',()=>{
+  const data=[{...row(1,45),taskId:1,title:'跑步',collectionId:2},{...row(2,30),taskId:2,title:'瑜伽',collectionId:3}]
+  const {rows}=study.summarize(data,now)
+  const groups=report(rows,[{id:1,name:'运动',archived:true,color:'#94DFCC'}],today,today).groups
+  assert.deepEqual(groups.map(g=>[g.name,g.minutes,g.count,g.color]),[['运动',75,2,'#94DFCC']])
+  assert.deepEqual(groups[0].records.map(r=>r.title).sort(),['瑜伽','跑步'])
 })

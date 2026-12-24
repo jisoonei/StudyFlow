@@ -1,6 +1,7 @@
 /** StudyFlow dashboard V1: pure, shared analytics; never add task duration to sessions. */
 export const STUDY_TIME_ZONE = "Asia/Shanghai";
 export type EventRow = {
+  title?: string|null;
   collectionId?: number|null;
   id: number;
   subjectId?: number | null;
@@ -89,7 +90,7 @@ export function buildDashboardAnalytics(
   for (const e of events) daily.set(e.day, (daily.get(e.day) ?? 0) + e.minutes);
   for (const d of summary?.days ?? []) daily.set(local(d.dayStart).day,d.minutes);
   const week = summary?.week.map(b => ({
-    collectionId:b.collectionId, linked:b.linked, hour:b.startHour, minutes:b.minutes, count:b.count,
+    subjectId:b.subjectId, linked:b.linked, hour:b.startHour, minutes:b.minutes, count:b.count,
   })) ?? events.filter(e => e.day >= weekStart && e.day <= today)
     .map(e => ({...e,linked:e.taskId != null,count:1}));
   const trend = Array.from({ length: 7 }, (_, i) => {
@@ -123,9 +124,9 @@ export function buildDashboardAnalytics(
     { name: "深夜", minutes: 0, count: 0 },
   ];
   for (const e of week) {
-    const s = e.collectionId == null ? undefined : subjectMap.get(e.collectionId);
-    const key = e.collectionId==null?"unclassified":"collection:"+e.collectionId;
-    const name = s?.name ?? (e.collectionId==null?"未分类":"已删除集合");
+    const s = e.subjectId == null ? undefined : subjectMap.get(e.subjectId);
+    const key = e.subjectId==null?"unclassified":"subject:"+(s?.id ?? -1);
+    const name = s?.name ?? (e.subjectId==null?"未分类":"历史事项");
     const group = groups.get(key) ?? {
       key,
       name,

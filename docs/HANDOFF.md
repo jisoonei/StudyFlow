@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| FOCUS-24 | GPT Work 进行中 | main@90c75cc、feature/focus-23@a08362b | 首页趋势去重、事项明细、专注文案、小程序统计起点同步 | 核对旧数据与并发写入，不改 API |
+| FOCUS-24 | GPT Work 网页已部署，小程序待正式配置和真机 | [#94 76d7a6f](https://github.com/jisoonei/StudyFlow/pull/94)、[#95 1af32eb](https://github.com/jisoonei/StudyFlow/pull/95)、[#96 d3e4802](https://github.com/jisoonei/StudyFlow/pull/96) | 首页去重、事项名、书桌、统计起点同步与微信发布检查 | 微信游客包 FOCUS24 已生成，提醒和倒数日仍为小程序本机数据 |
 | ITEM-24 | GPT Work 网页已上线，小程序待正式上传 | [#92 a08362b](https://github.com/jisoonei/StudyFlow/pull/92)、[#93 90c75cc](https://github.com/jisoonei/StudyFlow/pull/93) | 双端统计按同名合并、色号按名称固定、原始明细保留 | 无 API 或数据变更 |
 | ITEM-23 | GPT Work 网页和 ECS 已发布，小程序待正式上传 | [#90 a89261f](https://github.com/jisoonei/StudyFlow/pull/90) · [#91 main@0e1d34d](https://github.com/jisoonei/StudyFlow/pull/91) | 事项统计、固定色组、归档恢复、日期切换 | 微信开发包已验证，缺正式 AppID 和上传授权 |
 | FOCUS-23 | GPT Work 网页、香港 ECS 生产已切换 | [#89 main@be75024](https://github.com/jisoonei/StudyFlow/pull/89) · [#88 后端及小程序 f642b14](https://github.com/jisoonei/StudyFlow/pull/88) | 集合、计时、书桌、历史、日期、迁移 | 微信游客包已生成，待正式配置及真机，详见最新记录 |
@@ -158,6 +158,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-24 · FOCUS-24 两端专注收尾
+
+- #95 仅 8 个网页文件，main@1af32eb 与 #94 的网页改动逐一比对一致。#96 仅测试。首页保留摘要、足迹、书桌，趋势和统计集中到历史，去掉分组旧引导和错误回执。明细、书桌与饼图共用同名规则，旧记录使用发生日期。网页未登录时不再提前请求 profile。无 API、数据库或 ECS 变更，回退按 PR 逆序，保留设备缓存。
+- 小程序同步累计起始日期，复用 /api/v1/organizer，账号校验、版本冲突重读及日期选择，保留其他提醒和倒数日。不能据此认为小程序本机日程已经同步。网页直连生产脚本 index-LeRtbLzD.js，API health ok。正式静态文件接隔离 FastAPI 复验 320/390/1360 和 H5 320，同名三笔 107 分钟、日期往返、累计起点网页写入与小程序恢复默认、倒数日不变。未写生产测试数据。CI 51550597084、51551135342 成功，39 项小程序测试通过，另美西时区 14 项通过。网页统计、首页三月摘要、账号隔离、计时恢复通过。
+- 微信正式构建检查更新为 9 页 5 栏，支持显式选择 ECS 直连，保留云托管路径。仅用模拟标识进行临时静态构建检查并清理。StudyFlow-Mini-FOCUS24.zip 为 touristappid 开发包，指向正式 API。正式待真实 AppID、服务端 WECHAT_APPID/WECHAT_SECRET 安全配置、后台合法域名与上传授权，真机验收及提审。
 
 ### 2026-12-24 · FOCUS-24 两端专注收尾
 

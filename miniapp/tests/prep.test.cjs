@@ -72,3 +72,39 @@ test('same display name across tasks, groups and legacy records shares a slice a
   const legacy=study.summarize([row(9,3),{...row(10,5),taskId:12,title:'计网'}],now)
   assert.equal(report(legacy.rows,subjects,today,today).groups.length,1)
 })
+const {syncStart}=load('../src/lib/focusStart.ts')
+test('daily history resolves the same task, free-focus and legacy names as the pie',()=>{
+  const {itemNames}=load('../src/lib/focusItems.ts')
+  const name=itemNames(subjects,[{id:7,title:'计网'}])
+  assert.equal(name({notes:'自由专注： 计网 '}),'计网')
+  assert.equal(name({taskId:7,title:'旧标题'}),'计网')
+  assert.equal(name({subjectId:1}),'计网')
+  assert.equal(name({taskId:99,title:'归档记录'}),'归档记录')
+})
+test('sync start retries on a reminder update and keeps all unrelated fields',async()=>{
+  let tries=0,read=0
+  const value='2026-12-02'
+  const result=await syncStart({value,base:null},{
+    current:()=>true,
+    read:async()=>({revision:++read,start:null,reminders:[{title:'r'+read}],countdowns:[{id:1}]}),
+    write:async doc=>{
+      if(++tries===1)throw {status:409}
+      assert.deepEqual(doc,{revision:2,start:value,reminders:[{title:'r2'}],countdowns:[{id:1}]})
+    }
+  })
+  assert.deepEqual(result,{value,base:value})
+  assert.equal(tries,2)
+})
+test('start merge handles reset, conflict, stale sessions and lost responses',async()=>{
+  const local='2026-12-01', remote='2026-12-03'
+  let writes=0
+  const api={current:()=>true,read:async()=>({start:remote}),write:async()=>{writes++},choose:async(a,b)=>b}
+  for(const state of [{value:local,base:local},{value:remote,base:null},{value:local,base:null}]){
+    assert.deepEqual(await syncStart(state,api),{value:remote,base:remote})
+  }
+  let active=true
+  assert.equal(await syncStart({value:local,base:null},{...api,current:()=>active,read:async()=>{active=false;return {start:null}}}),undefined)
+  assert.equal(writes,0)
+  assert.deepEqual(await syncStart({value:null,base:remote},api),{value:null,base:null})
+  assert.equal(writes,1)
+})

@@ -153,7 +153,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
         pick(String(id));
         editSubject(null);
       }
-    } catch { toast.error("集合创建失败，请重试"); }
+    } catch { toast.error("分组创建失败，请重试"); }
   }
 
   const [mode, setMode] = useState<FocusMode>("free");
@@ -561,7 +561,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
                 </svg>
                 <div className="sf-focus-clock-value">
                   <strong>{targetMin === null ? "00:00" : formatClock(targetMin * 60)}</strong>
-                  <span>{targetMin === null ? "不限时专注" : "计划专注时长"}</span>
+                  <span>{targetMin === null ? "不限时专注" : "倒计时时长"}</span>
                 </div>
               </div>
               <button type="button" className="sf-focus-adjust" aria-label="增加5分钟" disabled={targetMin === null || targetMin >= MAX_DURATION} onClick={() => chooseDuration((targetMin ?? lastDuration) + 5)}><Plus size={24} /></button>
@@ -569,7 +569,7 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
             {targetMin !== null ? <div className="sf-focus-presets">
               {DURATION_PRESETS.map((m) => <button key={m} type="button" aria-pressed={targetMin === m} onClick={() => chooseDuration(m)}>{m} 分钟</button>)}
               <button type="button" onClick={() => { setCustomMinutes(String(targetMin)); setCustomOpen(true); }}>自定义</button>
-            </div> : <p className="sf-focus-clock-note">正向计时，由你决定何时结束。</p>}
+            </div> : <p className="sf-focus-clock-note">正向计时</p>}
             <Dialog open={customOpen} onOpenChange={setCustomOpen}>
               <DialogContent className="rounded-3xl max-w-sm sf-a1-card">
                 <DialogHeader><DialogTitle>自定义专注时长</DialogTitle></DialogHeader>
@@ -584,23 +584,23 @@ export default function FocusPage({onSchedule,reminderLaunch}:{onSchedule:(r:Rem
           <section className="sf-focus-options">
             <div className="sf-subject-pick">
               {draftSubject === null ? <>
-                <label htmlFor="focus-subject">集合（选填）</label>
+                <label htmlFor="focus-subject">分组（选填）</label>
                 <select id="focus-subject" value={subjects?.some(s=>String(s.id)===subject) ? subject : ""} onChange={e=>pick(e.target.value)}>
-                  <option value="">不选集合</option>
+                  <option value="">不选分组</option>
                   {subjects?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
-                <button type="button" onClick={()=>editSubject("")}>＋ 新建集合</button>
+                <button type="button" onClick={()=>editSubject("")}>＋ 新建分组</button>
               </> : <>
-                <Input aria-label="集合名称" placeholder="集合名称" maxLength={20} disabled={addSubject.isPending}
+                <Input aria-label="分组名称" placeholder="分组名称" maxLength={20} disabled={addSubject.isPending}
                   value={draftSubject} onChange={e=>editSubject(e.target.value)}/>
                 <button type="button" disabled={!draftSubject.trim() || addSubject.isPending} onClick={createSubject}>保存</button>
                 <button type="button" disabled={addSubject.isPending} onClick={()=>editSubject(null)}>取消</button>
               </>}
-              {subjectError && <span>集合读取失败，仍可不选集合开始。</span>}
+              {subjectError && <span>分组读取失败，仍可不选分组开始。</span>}
             </div>
             <div className="sf-focus-description">
-              <Label htmlFor="focus-description">专注描述（选填）</Label>
-              <Input id="focus-description" placeholder="这次想完成什么？" value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl" data-ocid="focus.description.input" />
+              <Label htmlFor="focus-description">事项名称（选填）</Label>
+              <Input id="focus-description" placeholder="事项名称" value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl" data-ocid="focus.description.input" />
             </div>
             <Button disabled={draftSubject !== null} onClick={startFocus} className="sf-focus-start" data-ocid="focus.start_button"><Play size={20} /> 开始专注</Button>
             <button type="button" className="sf-reminder-origin-action" onClick={()=>onSchedule({title:description.trim()||MODE_CONFIG[mode].label,link:{kind:"focus",mode,minutes:targetMin,description}})}><Bell size={16}/>预约这次专注</button>

@@ -18,15 +18,15 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, body)
   }
-  const pages = ['index','plans','focus','profile','login','collections','subjects','desk','assistant','history','hub']
+  const pages = ['index','plans','focus','profile','login','collections','assistant','history','hub']
     .map(n => 'pages/' + n + '/index')
   for (const p of pages) for (const ext of ['js', 'json', 'wxml']) put(p + '.' + ext, '{}')
-  const app = { pages, tabBar: { list: [0,1,8,2,3].map(i => pages[i]).map(pagePath => ({ pagePath })) } }
+  const app = { pages, tabBar: { list: [0,1,7,6,3].map(i => pages[i]).map(pagePath => ({ pagePath })) } }
   put('app.json', JSON.stringify(app))
   put('project.config.json', JSON.stringify({ appid: 'wx' + 'a'.repeat(16), setting: { urlCheck: true } }))
   put('app.js', 'wx.cloud.callContainer({})')
   function check(blocks, env) {
-    const r = spawnSync(process.execPath, env ? [checker, '--release',dist] : [checker], { encoding: 'utf8',env })
+    const r = spawnSync(process.execPath, env ? [checker, '--release',dist] : [checker], { encoding: 'utf8',env:env||{} })
     assert.equal(r.status, blocks.length ? 1 : 0, r.stderr)
     const out = JSON.parse(r.stdout)
     assert.deepEqual(out.blocks.sort(), blocks.sort())
@@ -66,4 +66,16 @@ test('release checks configured identity and environment, rejects preview and in
     put('data.js',value)
     check(['preview_or_fixture'],env)
   }
+})
+
+test('direct ECS requires the production API, correct tabs and release identity', t=>{
+  const {put,check,app}=fixture(t)
+  const env={SF_WECHAT_APPID:'wx'+'a'.repeat(16),TARO_APP_TRANSPORT:'direct',TARO_APP_API_BASE:'https://api.linnai.online'}
+  check(['direct_api_unconfirmed'],env)
+  put('common.js','"https://api.linnai.online";"/v1/organizer";"/auth/login"')
+  check([],env)
+  check(['direct_api_unconfirmed'],{...env,TARO_APP_API_BASE:'https://other.invalid'})
+  app.tabBar.list.reverse()
+  put('app.json',JSON.stringify(app))
+  check(['tabs_changed'],env)
 })

@@ -255,13 +255,12 @@ function AccountFocus({ username }: { username: string }) {
           if (ownerRef.current === owner) setTimer(currentFocus())
         }
       )
-    const succeed = (message: string, id=rec.collectionId, minutes=rec.minutes) => {
+    const succeed = (message: string) => {
       clear()
       saveFocus(null)
       if (ownerRef.current === owner) {
         setTimer(null)
-        const label=subjects.find(s=>s.id===id)?.name
-        setReceipt(label ? '本次专注 '+minutes+' 分钟，已计入「'+label+'」' : '已记录 '+minutes+' 分钟')
+        setReceipt('已记录 '+rec.minutes+' 分钟')
         notify(message)
       }
     }
@@ -385,7 +384,7 @@ function AccountFocus({ username }: { username: string }) {
 
   return (
     <View className="sf-page">
-      <PageHeader title="专注" subtitle="计时与学习记录" />
+      <PageHeader title="专注" />
 
       {storageError ? (
         <View className="sf-focus-warn">本地存储不可用，计时可能无法在退出后恢复。</View>
@@ -398,17 +397,16 @@ function AccountFocus({ username }: { username: string }) {
         {task ? (
           <View className="sf-focus-linked">
             <View className="sf-row">
-              <Text className="sf-muted">关联任务 · {subjects.find(s=>s.id===task.collectionId)?.name||'未选分组'}</Text>
+              <Text className="sf-muted">待办 · {subjects.find(s=>s.id===task.collectionId)?.name||'未选分组'}</Text>
               {!timer&&!saving&&<Text className="sf-link" onClick={clearTaskLink}>
                 取消关联
               </Text>}
             </View>
             <Text className="sf-focus-linked__title">{task.title}</Text>
-            <Text className="sf-muted">本次只记录时长，完成后可在待办中勾选</Text>
           </View>
         ) : (
-          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.collectionId)?.name||'独立专注'}</Text>:
-          <SubjectField key={owner} ready={catalogReady} owner={owner} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
+          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.collectionId)?.name||'自由专注'}</Text>:
+          <SubjectField key={owner} ready={catalogReady} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
         )}
       </Card>
 
@@ -469,7 +467,7 @@ function AccountFocus({ username }: { username: string }) {
               <>
                 <View className="sf-focus-clock">
                   <Text className="sf-focus-clock__value">{formatClock(targetMin * 60)}</Text>
-                  <Text className="sf-focus-clock__sub">计划专注时长（1–{MAX_DURATION} 分钟）</Text>
+                  <Text className="sf-focus-clock__sub">倒计时时长（1–{MAX_DURATION} 分钟）</Text>
                 </View>
                 <View className="sf-chips">
                   {DURATION_PRESETS.map((m) => (
@@ -520,7 +518,7 @@ function AccountFocus({ username }: { username: string }) {
             ) : (
               <View className="sf-focus-clock">
                 <Text className="sf-focus-clock__value">00:00</Text>
-                <Text className="sf-focus-clock__sub">正向计时，由你决定何时结束</Text>
+                <Text className="sf-focus-clock__sub">正向计时</Text>
               </View>
             )}
           </Card>
@@ -530,7 +528,7 @@ function AccountFocus({ username }: { username: string }) {
               className="sf-input"
               value={description}
               onInput={(e) => setDescription(e.detail.value)}
-              placeholder="专注描述（选填）"
+              placeholder="事项名称（选填）"
               maxlength={60}
             />
             <AppButton loading={saving} onClick={startFocus}>

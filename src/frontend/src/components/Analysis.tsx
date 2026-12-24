@@ -1,16 +1,8 @@
 import { validRecords } from "../lib/focusRange";
 import FocusRange from "./FocusRange";
 import { useAuth } from "../hooks/useAuth";
-import { useState } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import {
-
-  useGetSessions,
-  useGetSubjects,
-  useGetTasks,
-} from "../hooks/useQueries";
-import { dateKey, monthGrid } from "../lib/calendar";
-import Footprints, { type CalendarState } from "./Footprints";
+import { useGetSessions, useGetSubjects } from "../hooks/useQueries";
+import type { CalendarState } from "./Footprints";
 
 export default function Analysis({calendar}: {calendar: CalendarState; onChange:(v:CalendarState)=>void}) {
   const {data,isError}=useGetSessions();

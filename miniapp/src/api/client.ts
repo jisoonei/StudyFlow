@@ -1,3 +1,4 @@
+import type { Organizer } from '../lib/focusStart'
 // 小程序 HTTP 客户端：与网页端同一套 /api 契约，直连和微信云托管共用 Bearer JWT。
 import Taro from '@tarojs/taro'
 
@@ -127,6 +128,9 @@ export interface WechatAuthResult extends AuthResult {
 }
 
 export const api = {
+  readOrganizer: (expectedToken:string) => request<Organizer>('/v1/organizer',{expectedToken}),
+  writeOrganizer: (expectedToken:string, data:Organizer) =>
+    request<{revision:number}>('/v1/organizer',{method:'PUT',data,expectedToken}),
   health: () => request<{ status: string }>('/v1/health'),
   login: (username: string, password: string) =>
     request<AuthResult>('/auth/login', { method: 'POST', data: { username, password } }),
@@ -135,7 +139,7 @@ export const api = {
   wechatLogin: (code: string) =>
     request<WechatAuthResult>('/auth/wechat/login', { method: 'POST', data: { code } }),
   bindWechat: (code: string, expectedToken?: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code }, expectedToken }),
-  me: () => request<{ username: string }>('/auth/me'),
+  me: (expectedToken?:string) => request<{ username: string }>('/auth/me',{expectedToken}),
 
   getDashboardSummary: async (): Promise<HomeSummary> => {
     const s = await request<HomeSummary>('/v1/dashboard/summary')

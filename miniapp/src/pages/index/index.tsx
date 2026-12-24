@@ -1,7 +1,7 @@
 import Desk from '../desk/index'
 import { openFocus } from '../../lib/openFocus'
 import { Footprint } from '../../components/Footprint'
-import { Charts, Milestones } from '../../components/Insights'
+import { Milestones } from '../../components/Insights'
 import { analyze } from '../../lib/analysis'
 import { useEffect, useRef } from 'react'
 import { View, Text, Image } from '@tarojs/components'
@@ -65,9 +65,9 @@ export default function IndexPage() {
 }
 
 async function loadOverview(){
-  const [events,subjects,tasks]=await Promise.all([api.getSessions(),api.collectionCatalog(),api.listTasks({status:'done'}).catch(()=>null)])
+  const [events,subjects,tasks]=await Promise.all([api.getSessions(),api.listSubjects().catch(()=>[]),api.listTasks().catch(()=>null)])
   const now=Date.now(),stats=summarize(events,now)
-  return {...stats,...analyze(stats,subjects,tasks,now),events,catalog:subjects}
+  return {...stats,...analyze(stats,subjects,tasks,now),events,catalog:subjects,tasks:tasks??[]}
 }
 function Home({ username }: { username: string }) {
   const { data, failed, refresh } = useVisibleData(loadHome)
@@ -122,11 +122,11 @@ function Home({ username }: { username: string }) {
               </View>
             ))
           ) : (
-            <View className="study-line sf-muted">还没有待办，可以去专注页添加。</View>
+            <View className="study-line sf-muted">暂无待办</View>
           ))}
       </Card>
-      {overview&&<Desk events={overview.events} subjects={overview.catalog}/>}
-      {overview&&<><Footprint data={overview}/><Charts data={overview}/><Milestones data={overview}/></>}
+      {overview&&<Desk events={overview.events} subjects={overview.catalog} tasks={overview.tasks}/>}
+      {overview&&<><Footprint data={overview}/><Milestones data={overview}/></>}
     </View>
   )
 }

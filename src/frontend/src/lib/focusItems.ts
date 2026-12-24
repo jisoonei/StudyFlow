@@ -23,6 +23,18 @@ function itemName(row:Event, titles:Map<number,string>, legacy:Map<number,string
   return title || row.notes?.trim().match(/^(?:自由专注|背诵|刷题|真题模拟)：(.+)$/s)?.[1]?.trim() || "自由专注";
 }
 
+export function itemNames(subjects:Named[]=[], tasks:{id:number;title:string}[]=[]){
+  const titles=new Map(tasks.map(t=>[t.id,t.title]));
+  const legacy=new Map(subjects.map(s=>[s.id,s.name]));
+  return (row:Event)=>itemName(row,titles,legacy).replace(/\s+/g," ");
+}
+
+export function itemNote(row:Event, title:string){
+  const note=row.notes?.trim();
+  const text=note?.replace(/^(自由专注|背诵|刷题|真题模拟)：/,"").trim().replace(/\s+/g," ");
+  return text===title ? null : note;
+}
+
 function itemColor(name:string){
   let hash=2166136261;
   for(let i=0;i<name.length;i++) hash=Math.imul(hash^name.charCodeAt(i),16777619);
@@ -30,11 +42,10 @@ function itemColor(name:string){
 }
 
 export function distribution<T extends Event>(rows:T[], subjects:Named[]=[],tasks:{id:number;title:string}[]=[]){
-  const titles=new Map(tasks.map(t=>[t.id,t.title]));
-  const legacy=new Map(subjects.map(s=>[s.id,s.name]));
+  const resolve=itemNames(subjects,tasks);
   const map=new Map<string,Slice<T>>();
   for(const row of rows){
-    const name=itemName(row,titles,legacy).replace(/\s+/g," ");
+    const name=resolve(row);
     let item=map.get(name);
     if(!item){
       const [color,ink]=itemColor(name);

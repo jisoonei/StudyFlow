@@ -1,3 +1,4 @@
+import { itemNames } from '../../lib/focusItems'
 import Prep from '../../components/Prep'
 import { useState } from 'react'
 import { View, Text } from '@tarojs/components'
@@ -12,7 +13,7 @@ async function loadHistory() {
   const names = new Map(collections.map((s) => [s.id, s.name]))
   const now = Date.now()
   const stats = summarize(events, now)
-  return { tasks,catalog:subjects, asOf:studyDay(now), ...stats, names }
+  return { resolve:itemNames(subjects,tasks),tasks,catalog:subjects, asOf:studyDay(now), ...stats, names }
 }
 
 export default function HistoryPage() {
@@ -33,14 +34,14 @@ function History() {
             读取失败，点击重试
           </AppButton>
         ) : (
-          <EmptyState text="正在读取学习记录…" />
+          <EmptyState text="正在读取专注记录…" />
         )}
       </View>
     )
   if (!data.rows.length)
     return (
       <View className="sf-page">
-        <EmptyState text="还没有已保存的学习记录" />
+        <EmptyState text="还没有已保存的专注记录" />
         <AppButton ghost onClick={refresh}>
           刷新记录
         </AppButton>
@@ -64,12 +65,12 @@ function History() {
           <View key={r.id} className="study-line">
             <View className="sf-row">
               <Text className="study-title">
-                {r.title || (r.taskId == null ? '独立专注' : '任务专注')}
+                {data.resolve(r)}
               </Text>
               <Text>{r.duration} 分钟</Text>
             </View>
             <View className="sf-muted">
-              {studyTime(r.at)} · {data.names.get(r.collectionId??-1)||r.collectionNameSnapshot||'未分类'}
+              {studyTime(r.at)} · {data.names.get(r.collectionId??-1)||r.collectionNameSnapshot||'未分组'}
             </View>
           </View>
         ))}

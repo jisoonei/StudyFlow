@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ITEM-23 | GPT Work 进行中 | main@be75024、#88@f642b14 | 双端待办归档与独立事项饼图、统计布局 | 联调后按用户要求部署 |
+| ITEM-23 | GPT Work 网页和 ECS 已发布，小程序待正式上传 | [#90 a89261f](https://github.com/jisoonei/StudyFlow/pull/90) · [#91 main@0e1d34d](https://github.com/jisoonei/StudyFlow/pull/91) | 事项统计、固定色组、归档恢复、日期切换 | 微信开发包已验证，缺正式 AppID 和上传授权 |
 | FOCUS-23 | GPT Work 网页、香港 ECS 生产已切换 | [#89 main@be75024](https://github.com/jisoonei/StudyFlow/pull/89) · [#88 后端及小程序 f642b14](https://github.com/jisoonei/StudyFlow/pull/88) | 集合、计时、书桌、历史、日期、迁移 | 微信游客包已生成，待正式配置及真机，详见最新记录 |
 | CLOUD-20 | GPT Work 网页云同步隔离通过 | #87@2f6e884 ← #86 | 学习提醒、倒数日、统计起点 | 待正式授权和发布，小程序未接 |
 | WEB-STATS-20 | GPT Work 网页实现与隔离验收通过 | #86@4708641 ← #85 | 累计区间、科目分布、自由专注归科及重试 | 待真实联调、未合并未部署 |
@@ -156,6 +156,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-24 · ITEM-23 发布核对（北京时间）
+
+- 用户确认改好即部署。#90 合入 feature/focus-23@a89261f（继续保留 #88 分支关系），#91 仅网页 10 个文件合入 main@0e1d34d，两分支涉及的网页文件逐项一致。专注按事项统计，历史科目和自由事件兼容，分组仅整理。固定 12 色按 ID 映射，色组可复用。专注时段按结束时间和时长回推。完成后归档，恢复复用原 ID，时长不重复。
+- ECS 原镜像 sf-focus23:f642b14，基于相同代码生成 sf-item23:c1225a0，仅变更 /app/app/main.py，构建前后校验一致。配置 /home/studyflow/studyflow/deploy/ecs/docker-compose.ecs.yml，环境文件项目根 .env。/home/studyflow/release-item23-c1225a0/previous 保留前版 compose。单独更新 backend，重载 nginx。未切换数据库、未迁移，保留原卷。勿重跑 FOCUS-23 切库脚本或重置原目录。HTTPS health ok，未认证 POST restore 401，正式站 CORS 预检 200。
+- 本地后端 83 项、两端类型、网页时长和小程序统计 6 项通过。CI 51541366983 四项成功。Pages 与 Vercel 成功，旧 Workers 预览失败与正式网页分开。正式域名脚本 index-Dc5yzMxa.js、样式 index-CgtIpztF.css 已核验，浏览器正式站登录页正常。生产静态文件连接隔离 API 复测 1360/390/320，4 项同组独立图例，日期往返、归档恢复、直接计时通过。未向生产账号写入测试记录。
+- 小程序 H5 隔离联调通过。StudyFlow-Mini-ITEM23.zip 已生成，直连正式 API，touristappid，未真机验收、未上传微信。正式发行还需正式 AppID、上传权限与平台审核。
 
 ### 2026-12-23 · ITEM-23 事项统计与归档
 

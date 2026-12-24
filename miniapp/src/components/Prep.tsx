@@ -1,4 +1,4 @@
-import {identity,shortTime,totals} from '../lib/focusItems'
+import {shortTime,totals} from '../lib/focusItems'
 import { useMemo, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Picker } from '@tarojs/components'
@@ -74,11 +74,12 @@ export default function Prep({tasks,rows,subjects,owner,today}:Props){
 }
 
 type Data={data:ReturnType<typeof report>}
-function Report({data:{groups,total,selected}}:Data){
+function Report({data:{groups,total}}:Data){
   const [filter,pick]=useState('')
   const [limit,setLimit]=useState(10)
   const [open,setOpen]=useState(false)
-  const rows=filter?selected.filter(r=>identity(r)===filter):selected
+  const picked=groups.find(g=>g.id===filter)
+  const rows=picked?.records??[]
   const stops=groups.map(g=>{
     const a=360*g.start/total,b=360*g.end/total,gap=groups.length===1?0:Math.min(.7,(b-a)*.05)
     return 'white '+a+'deg,'+g.color+' '+(a+gap)+'deg '+(b-gap)+'deg,white '+b+'deg'
@@ -99,8 +100,8 @@ function Report({data:{groups,total,selected}}:Data){
           <Text>{(100*g.minutes/total).toFixed(1)}%</Text>
         </View>)}</View>
     </View>:<View className="pr-label">暂无记录</View>}
-    {open&&<View>
-      <View className="pr-label">{groups.find(g=>g.id===filter)?.name} {rows.length} 次</View>
+    {open&&picked&&<View>
+      <View className="pr-label">{picked.name} {rows.length} 次</View>
       {rows.slice(0,limit).map(r=><View className="pr-row pr-sub" key={r.id}><Text>{studyTime(r.at)}</Text><Text>{shortTime(r.duration)}</Text></View>)}
       {rows.length>limit&&<View className="pr-action pr-more" onClick={()=>setLimit(limit+20)}>更多记录</View>}
     </View>}

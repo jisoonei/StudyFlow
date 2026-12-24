@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ITEM-24 | GPT Work 进行中 | main@0e1d34d、feature/focus-23@a89261f | 修复同名事项拆分与明细筛选 | 不改库及 API |
+| ITEM-24 | GPT Work 网页已上线，小程序待正式上传 | [#92 a08362b](https://github.com/jisoonei/StudyFlow/pull/92)、[#93 90c75cc](https://github.com/jisoonei/StudyFlow/pull/93) | 双端统计按同名合并、色号按名称固定、原始明细保留 | 无 API 或数据变更 |
 | ITEM-23 | GPT Work 网页和 ECS 已发布，小程序待正式上传 | [#90 a89261f](https://github.com/jisoonei/StudyFlow/pull/90) · [#91 main@0e1d34d](https://github.com/jisoonei/StudyFlow/pull/91) | 事项统计、固定色组、归档恢复、日期切换 | 微信开发包已验证，缺正式 AppID 和上传授权 |
 | FOCUS-23 | GPT Work 网页、香港 ECS 生产已切换 | [#89 main@be75024](https://github.com/jisoonei/StudyFlow/pull/89) · [#88 后端及小程序 f642b14](https://github.com/jisoonei/StudyFlow/pull/88) | 集合、计时、书桌、历史、日期、迁移 | 微信游客包已生成，待正式配置及真机，详见最新记录 |
 | CLOUD-20 | GPT Work 网页云同步隔离通过 | #87@2f6e884 ← #86 | 学习提醒、倒数日、统计起点 | 待正式授权和发布，小程序未接 |
@@ -157,6 +157,11 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-24 · ITEM-24 同名事项合并
+
+- 已替代 ITEM-23 的任务编号聚合。按显示名称合并，清理首尾和重复空白，跨任务、分组与归档状态。配色组不变，色号按名称固定。不同名称不自动合并。仅影响统计，独立待办和每次记录保留。
+- CI 51545605175、类型检查、统计测试、双端构建和隔离 API 联调通过。网页 1360/390/320 和小程序 H5 320 验证，3 次 107 分钟、96.4%，总 111 分钟 5 次。正式域名 index-CvNv1Jag.js 已核实并连接隔离 API 复验桌面及 320 和日期切换。StudyFlow-Mini-ITEM24.zip 游客开发包，未上传微信。
 
 ### 2026-12-24 · ITEM-24 同名事项合并
 

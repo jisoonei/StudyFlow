@@ -17,10 +17,10 @@ export function analyze(stats: ReturnType<typeof summarize>, subjects: Subject[]
     const hour = new Date(row.at + 28800000).getUTCHours()
     periods[(Math.floor(hour / 6) + 3) % 4].count++
     count++
-    const subject = row.collectionId == null ? undefined : subjectsById.get(row.collectionId)
-    const kind = row.collectionId != null ? 'missing' : row.taskId != null ? 'task' : 'free'
+    const subject = row.subjectId == null ? undefined : subjectsById.get(row.subjectId)
+    const kind = row.subjectId != null ? 'missing' : row.taskId != null ? 'task' : 'free'
     const key = subject ? String(subject.id) : kind
-    const name = subject?.name ?? row.collectionNameSnapshot ?? '未分类'
+    const name = subject?.name ?? '未分类'
     const color = subject && /^#[0-9a-f]{6}$/i.test(subject.color) ? subject.color :
       {missing:'#E9E7F3',task:'#FFD6E4',free:'#CDB8F5'}[kind]
     const group = groups.get(key) || {key,name,color,minutes:0}

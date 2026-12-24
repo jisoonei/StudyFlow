@@ -1,6 +1,6 @@
 import {shortTime,totals} from '../lib/focusItems'
 import { useMemo, useState } from 'react'
-import Taro from '@tarojs/taro'
+import {useFocusStart} from '../lib/useFocusStart'
 import { View, Text, Picker } from '@tarojs/components'
 import { Card } from './ui'
 import { bounds, duration, iso, Mode, parseDay, report } from '../lib/prep'
@@ -15,25 +15,14 @@ const md=(d:number)=>iso(d).slice(5).replace('-','/')
 const span=(a:number,b:number)=>a===b?iso(a):iso(a)+' 至 '+iso(b)
 export default function Prep({tasks,rows,subjects,owner,today}:Props){
   const first=studyDay(rows[rows.length-1].at)
-  const key='sf_prep_start:v1:'+encodeURIComponent(owner)
-  const [saved,save]=useState<number|null>(()=>{
-    try{const d=owner?parseDay(Taro.getStorageSync(key)):null;return d!==null&&d<=today?d:null}
-    catch{return null}
-  })
+  const {saved,remember}=useFocusStart(owner,today)
   const [mode,setMode]=useState<Mode>('月')
   const [anchor,move]=useState(today)
-  const [custom,range]=useState([saved??first,today])
+  const [chosen,range]=useState<number[]>()
+  const custom=chosen??[saved??first,today]
   const all=totals(rows,today)
   const {from,to}=bounds(mode,anchor,mode==='自定义'?custom[0]:saved??first,custom[1],today)
   const data=useMemo(()=>report(rows,subjects,from,to,tasks),[rows,subjects,from,to,tasks])
-  function remember(d:number|null){
-    save(d)
-    try{
-      if(!owner)throw Error()
-      if(d===null)Taro.removeStorageSync(key)
-      else Taro.setStorageSync(key,iso(d))
-    }catch{Taro.showToast({title:'仅本次查看有效',icon:'none'})}
-  }
   function datePicker(d:number,min:number,max:number,set:(d:number)=>void,label:string){
     return <Picker mode="date" start={iso(min)} end={iso(max)} value={iso(d)} onChange={e=>{
       const value=parseDay(e.detail.value)

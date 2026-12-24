@@ -10,7 +10,8 @@ import hold from '../../assets/hold.webp'
 import stamp from '../../assets/stamp.webp'
 import './style.scss'
 
-import type {Session,TaskCollection} from '../../api/types'
+import {itemNames,itemNote} from '../../lib/focusItems'
+import type {Session,Subject,Task} from '../../api/types'
 function Spine({b,chosen=false,onClick}:{b:Book;chosen?:boolean;onClick:()=>void}) {
   const cover=b.style
   return <View onClick={onClick} className="spine" style={{
@@ -19,7 +20,8 @@ function Spine({b,chosen=false,onClick}:{b:Book;chosen?:boolean;onClick:()=>void
     <Text>{b.day.getUTCMonth()+1}</Text><Text>月</Text><Text>{b.day.getUTCDate()}</Text><Text>日</Text>
   </View>
 }
-export default function Desk({events,subjects}:{events:Session[],subjects:TaskCollection[]}){
+export default function Desk({events,subjects,tasks}:{events:Session[],subjects:Subject[],tasks:Task[]}){
+  const title=itemNames(subjects,tasks)
   const {username:owner}=useAuth()
   const books=recentBooks(events,Date.now())
   const [selected,select]=useState<number>()
@@ -75,7 +77,7 @@ export default function Desk({events,subjects}:{events:Session[],subjects:TaskCo
             <View className="sf-row"><Text className="date-title">{book.label}</Text><Text>{book.pages.length} 笔学习 · 共 {book.total} 分钟</Text></View>
             <View className="margin-note"><View>学伴批注</View><View className="quote">「{remark(book)}」</View><View className="sign">—— 值班水獭</View></View>
             <ScrollView scrollY className="entries">{book.pages.map(e=><View key={e.id} className="entry">
-              <Text>{time(e)}</Text><View>{e.title||subjects.find(s=>s.id===e.collectionId)?.name||e.collectionNameSnapshot||'自由专注'}{e.notes&&<View className="memo">{e.notes}</View>}</View><Text>{e.duration} 分</Text>
+              <Text>{time(e)}</Text><View>{title(e)}{itemNote(e,title(e))&&<View className="memo">{e.notes}</View>}</View><Text>{e.duration} 分</Text>
             </View>)}</ScrollView>
           </View>
           {(pair||signed)&&<View className="stub" onClick={()=>{open(book);show(true)}}>{signed?'已签收':'抽出小票 ✦'}</View>}

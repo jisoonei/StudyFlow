@@ -145,7 +145,7 @@ function Chat(){
           else if(m.link==='plans')void Taro.switchTab({url:'/pages/plans/index'})
           else if(m.link==='history')void Taro.switchTab({url:'/pages/history/index'})
           else void Taro.navigateTo({url:'/pages/hub/index?mode='+m.link})
-        }}>{{history:'查看学习记录',plans:'查看学习计划',focus:'准备专注',bell:'查看学习提醒',date:'查看倒数日'}[m.link]} ›</View>}
+        }}>{{history:'查看学习记录',plans:'查看待办',focus:'准备专注',bell:'查看学习提醒',date:'查看倒数日'}[m.link]} ›</View>}
       </View>)}
       {busy&&<Text className="sf-muted">正在读取学习数据…</Text>}
     </ScrollView>}

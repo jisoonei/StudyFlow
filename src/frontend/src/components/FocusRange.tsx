@@ -37,7 +37,8 @@ export default function FocusRange({ rows, subjects, owner, initialDay }: {
   const [warning,warn] = useState(false);
   const [mode, setMode] = useState(initialDay?"日":"月");
   const [anchor,move]=useState(initialDay||today);
-  const [custom,setCustom]=useState([start||first,today]);
+  const [chosen,setCustom]=useState<string[]>();
+  const custom=chosen??[start||first,today];
   const range=mode==="自定义";
   const iso=(ms:number)=>new Date(ms).toISOString().slice(0,10);
   const day=86400000;

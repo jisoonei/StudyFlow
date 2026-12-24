@@ -16,9 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Trend,
-  Subjects,
-  Periods,
   Milestones,
 } from "../components/DashboardCharts";
 import { buildDashboardAnalytics, local } from "../lib/dashboardAnalytics";
@@ -219,7 +216,7 @@ export default function DashboardPage({
               )}
               {!list.length ? (
                 <button type="button" onClick={onStartPlan}>
-                  暂无待办，去添加待办
+                  新建待办
                 </button>
               ) : (
                 <ul className={expanded ? "expanded" : ""}>
@@ -266,7 +263,6 @@ export default function DashboardPage({
               )}
             </section>
             <StudyDesk />
-            <Trend data={data} />
             <Footprints
               dashboard={data}
               value={calendar}

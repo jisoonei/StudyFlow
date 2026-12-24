@@ -1,5 +1,6 @@
 ﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, getWebSummary, webSummaryEnabled } from "../api/client";
+import { getToken } from "../lib/authToken";
 import { getActiveAccount } from "../lib/account";
 import type {
   Goal,
@@ -244,6 +245,7 @@ export function useGetCallerUserProfile() {
   return useQuery<UserProfile | null>({
     queryKey: [scopeKey(), "currentUserProfile"],
     queryFn: () => api.getProfile(),
+    enabled: !!getToken() && !!getActiveAccount(),
     retry: false,
   });
 }

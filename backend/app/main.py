@@ -409,6 +409,18 @@ def mark_done(task_id: int, db: Session = Depends(get_db), current_user: Current
     return task
 
 
+@router.post("/tasks/{task_id}/restore", response_model=schemas.TaskOut)
+def restore_task(task_id: int, completedAt: int, db: Session = Depends(get_db),
+                 current_user: CurrentUser = Depends(auth.get_current_user)):
+    task = owned_task(db, current_user.id, task_id)
+    if task.status == "done":
+        if (task.completed_at or 0) != completedAt:
+            raise HTTPException(409, "archive changed")
+        task.status, task.completed_at = "todo", None
+        db.commit()
+    return task
+
+
 @router.post("/tasks/{task_id}/sessions", response_model=int, status_code=201)
 def record_round(task_id: int, payload: schemas.SessionCreate, db: Session = Depends(get_db), current_user: CurrentUser = Depends(auth.get_current_user)):
     if not payload.client_id or len(payload.client_id)>64 or payload.duration < 1:

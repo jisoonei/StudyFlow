@@ -1,7 +1,6 @@
-import otter from '../../assets/mascot.webp'
 import {takeStudy} from '../../lib/guideTransfer'
 import { useEffect, useRef, useState } from 'react'
-import { Input, Text, View, Image } from '@tarojs/components'
+import { Input, Text, View } from '@tarojs/components'
 import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 
 import { AppButton, Card, PageHeader } from '../../components/ui'
@@ -122,7 +121,7 @@ function AccountFocus({ username }: { username: string }) {
       setCatalogReady(true)
       setSubjects(items)
       select(old=>items.some(s=>s.id===old)?old:null)
-    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'集合暂时无法读取',icon:'none'})}})
+    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'分组暂时无法读取',icon:'none'})}})
     const study=takeStudy('focus',owner,guideToken)
     if(study?.minutes){
       if(focusBusy(owner)||readTask()||askRecord||description.trim()){
@@ -399,7 +398,7 @@ function AccountFocus({ username }: { username: string }) {
         {task ? (
           <View className="sf-focus-linked">
             <View className="sf-row">
-              <Text className="sf-muted">关联任务 · {subjects.find(s=>s.id===task.collectionId)?.name||'未选集合'}</Text>
+              <Text className="sf-muted">关联任务 · {subjects.find(s=>s.id===task.collectionId)?.name||'未选分组'}</Text>
               {!timer&&!saving&&<Text className="sf-link" onClick={clearTaskLink}>
                 取消关联
               </Text>}
@@ -417,7 +416,6 @@ function AccountFocus({ username }: { username: string }) {
         /* 进行中 */
         <Card>
           <View className="sf-focus-running">
-            <Image src={otter} mode="aspectFit" style={{width:'150rpx',height:'135rpx'}}/>
             {timer.description ? <Text className="sf-focus-desc">{timer.description}</Text> : null}
             <View
               className="sf-focus-ring"

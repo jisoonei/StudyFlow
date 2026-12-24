@@ -1,3 +1,4 @@
+import { distribution } from "./focusItems";
 import { dateKey } from "./calendar";
 import { isValidEvent, type EventRow } from "./dashboardAnalytics";
 
@@ -6,11 +7,11 @@ export function validRecords<T extends EventRow>(rows: T[], now: number) {
     .map(row => ({ ...row, timestamp: row.occurredAt ?? row.timestamp }));
 }
 
-export function focusRange(rows: EventRow[], from: string, to: string) {
+export function focusRange(rows: EventRow[], from: string, to: string, subjects?: {id:number;name:string}[], tasks?: {id:number;title:string}[]) {
   const days = 1 + (Date.parse(to) - Date.parse(from)) / 86400000;
   if (!Number.isInteger(days) || days < 1) return null;
   const active = new Set<string>();
-  const groups = new Map<number | null, number>();
+  const selected: EventRow[] = [];
   let total = 0, count = 0;
   for (const row of rows) {
     const day = dateKey(row.timestamp);
@@ -18,10 +19,9 @@ export function focusRange(rows: EventRow[], from: string, to: string) {
     active.add(day);
     count++;
     total += row.duration;
-    const id = row.collectionId ?? null;
-    groups.set(id, (groups.get(id) ?? 0) + row.duration);
+    selected.push(row);
   }
   return { days, active: active.size, count, total, average: total / days,
     activeAverage: active.size ? total / active.size : null,
-    groups: Array.from(groups).sort((a,b) => b[1]-a[1]) };
+    groups: distribution(selected,subjects,tasks) };
 }

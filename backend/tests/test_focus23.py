@@ -20,3 +20,23 @@ def test_rounds_and_check(client, user):
     other=call("tasks",{"title":"取快递","plannedMinutes":10})
     assert call(f"tasks/{other}/mark-done")["actualMinutes"]==0
     assert call("stats",method="get")["totalToday"]==50
+
+
+def test_restore_same_item(client, user, user2):
+    headers, _ = user
+    url = "/api/v1/tasks"
+    task = client.post(url, headers=headers, json={"title":"阅读","timerMode":"up","plannedMinutes":20}).json()
+    url += f"/{task}"
+    def post(path, h=headers, **data):
+        return client.post(url+path, headers=h, json=data)
+    assert post("/sessions", duration=8, clientId="r1").is_success
+    stamp = post("/mark-done").json()["completedAt"]
+    path = f"/restore?completedAt={stamp}"
+    assert post(path, user2[0]).status_code == 404
+    assert post("/restore?completedAt=0").status_code == 409
+    for _ in range(2):
+        r = post(path).json()
+        assert r["id"] == task and r["status"] == "todo" and r["completedAt"] is None
+    assert post("/sessions", duration=5, clientId="r2").is_success
+    assert post("/mark-done").json()["actualMinutes"] == 13
+    assert client.get("/api/v1/stats", headers=headers).json()["totalToday"] == 13

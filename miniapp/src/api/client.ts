@@ -184,6 +184,7 @@ export const api = {
   updateTask: (id: number, patch: TaskPatch & { expectedVersion: string }, expectedToken: string) =>
     request<Task>(`/v1/reliable/tasks/${id}`, { method: 'PUT', data: patch, expectedToken }),
   deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
+  restoreTask: (t: Task) => request<Task>(`/v1/tasks/${t.id}/restore?completedAt=${t.completedAt??0}`,{method:'POST',data:{}}),
   markDone: (id:number) => request<Task>(`/v1/tasks/${id}/mark-done`,{method:'POST',data:{}}),
   recordRound: (id:number,duration:number,clientId:string) =>
     request<number>(`/v1/tasks/${id}/sessions`,{method:'POST',data:{duration,clientId}}),

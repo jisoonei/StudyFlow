@@ -2,7 +2,7 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const load=require('./load-typescript.cjs')
 const study=load('../src/lib/study.ts')
-const {bounds,report,iso,parseDay,change,duration}=load('../src/lib/prep.ts',{'./study':study})
+const {bounds,report,iso,parseDay,change,duration}=load('../src/lib/prep.ts',{'./study':study,'./focusItems':load('../src/lib/focusItems.ts')})
 const today=parseDay('2026-12-20'),day=86400000,now=today*day
 const subjects=[{id:1,name:'计网',color:'#CDB8F5'}]
 const row=(id,duration,days=0)=>({id,duration,timestamp:now-days*day,subjectId:1})
@@ -16,7 +16,7 @@ test('10 calendar days, six study days, thirty hours',()=>{
 test('Beijing midnight, corrected events, unknown subjects and no task double count',()=>{
   const rows=study.summarize([{...row(1,23),occurredAt:now-28800001},{...row(2,61),taskId:2,subjectId:null,timestamp:now-28800000},{...row(3,18),subjectId:8}],now).rows
   const r=report(rows,subjects,today,today)
-  assert.deepEqual([r.total,r.hours[0],r.hours[8],r.groups.length],[79,61,18,2])
+  assert.deepEqual([r.total,r.hours[23],r.hours[7],r.groups.length],[79,60,18,2])
   assert.equal(r.groups.reduce((s,x)=>s+x.minutes,0),r.total)
   assert.equal(report(rows,subjects,today-4,today-2).count,0)
 })
@@ -43,4 +43,15 @@ test('comparison excludes the unfinished day and respects chosen start',()=>{
   const rows=study.summarize([row(1,1000),row(2,50,7),row(3,20,8),row(4,4,14)],now).rows
   assert.match(change(rows,subjects,today-14,today),/多26分钟/)
   assert.equal(change(rows,subjects,today-13,today),null)
+})
+test('item colors never depend on group, period or rank',()=>{
+  const data=[{...row(1,40),taskId:1,title:'计网',collectionId:2},{...row(2,8),taskId:2,title:'系统',collectionId:2},{...row(3,50,1),taskId:2,title:'系统',collectionId:3}]
+  const {rows}=study.summarize(data,now)
+  const day=report(rows,subjects,today,today).groups
+  const week=report(rows,subjects,today-6,today).groups
+  assert.deepEqual(day.map(x=>x.name),['计网','系统'])
+  assert.equal(week[0].minutes,58)
+  assert.equal(day[1].color,week[0].color)
+  assert.equal(day[0].color,week[1].color)
+  assert.notEqual(day[0].color,day[1].color)
 })

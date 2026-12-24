@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| ITEM-25 | GPT Work 已获正式发布授权，进行中 | #97 bf15575，feature/focus-23@d3e4802、main@1af32eb | CI 51586983505 通过，先备份再迁移 b22500000001 和切换 ECS | 复验 API 后单独发布网页，微信真机另验 |
+| ITEM-25 | GPT Work 已获授权并发布 ECS 与网页，微信未正式发布 | [#97 0aa80c8](https://github.com/jisoonei/StudyFlow/pull/97) [#98 main f61acfa](https://github.com/jisoonei/StudyFlow/pull/98) · CI 51586983505 | 香港 ECS 16 表事务备份及 SHA256 已验，b22300000001 → b22500000001 新增 subjects.archived，行数/时长/触发器一致。sf-item25:bf15575 五文件摘要匹配，原 DB 未重建。应用事务双待办 75 分钟、重试、归档和回滚通过。HTTPS、401、CORS 通过。正式域名 index-v7rHBIYD.js 事项标记通过 | 回退先还原 #98，按 /home/studyflow/release-item25-bf15575/previous 恢复旧 compose sf-item23:c1225a0，仅重建 backend 并 reload nginx，保留新增列和原卷；同目录 pre.sql.gz。小程序 39 项、H5 320、微信编译通过，待正式 AppID、域名校验、真机及发布 |
 | FOCUS-24 | GPT Work 网页已部署，小程序待正式配置和真机 | [#94 76d7a6f](https://github.com/jisoonei/StudyFlow/pull/94)、[#95 1af32eb](https://github.com/jisoonei/StudyFlow/pull/95)、[#96 d3e4802](https://github.com/jisoonei/StudyFlow/pull/96) | 首页去重、事项名、书桌、统计起点同步与微信发布检查 | 微信游客包 FOCUS24 已生成，提醒和倒数日仍为小程序本机数据 |
 | ITEM-24 | GPT Work 网页已上线，小程序待正式上传 | [#92 a08362b](https://github.com/jisoonei/StudyFlow/pull/92)、[#93 90c75cc](https://github.com/jisoonei/StudyFlow/pull/93) | 双端统计按同名合并、色号按名称固定、原始明细保留 | 无 API 或数据变更 |
 | ITEM-23 | GPT Work 网页和 ECS 已发布，小程序待正式上传 | [#90 a89261f](https://github.com/jisoonei/StudyFlow/pull/90) · [#91 main@0e1d34d](https://github.com/jisoonei/StudyFlow/pull/91) | 事项统计、固定色组、归档恢复、日期切换 | 微信开发包已验证，缺正式 AppID 和上传授权 |

@@ -1,4 +1,4 @@
-import { addHours, identity, totals, shortTime } from "../lib/focusItems";
+import { addHours, totals, shortTime } from "../lib/focusItems";
 import { useGetTasks } from "../hooks/useQueries";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { SyncStatus } from "../components/OrganizerSync";
@@ -54,6 +54,7 @@ export default function FocusRange({ rows, subjects, owner, initialDay }: {
   const daily=new Map<string,number>();
 
   const slices=result?.groups??[];
+  const picked=slices.find(g=>g.id===filter);
   const summary=totals(rows,Date.parse(today)/day);
   const hours=Array<number>(24).fill(0);
   const trendFrom=mode==="日"?iso(Date.parse(from)-day*6):from;
@@ -141,7 +142,7 @@ export default function FocusRange({ rows, subjects, owner, initialDay }: {
             </button>)}
           </div>
         </div>
-        {filter&&<div className="fr-logs">{selected.filter(x=>identity(x)===filter).map(x=>
+        {picked&&<div className="fr-logs">{picked.records.map(x=>
           <div key={x.id}><span>{new Date(x.timestamp).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})}</span><b>{duration(x.duration)}</b></div>)}</div>}
       </>}
     </>}

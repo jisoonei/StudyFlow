@@ -8,11 +8,11 @@ import { studyDay, studyTime, summarize } from '../../lib/study'
 import { useVisibleData } from '../../lib/useVisibleData'
 
 async function loadHistory() {
-  const [events, subjects] = await Promise.all([api.getSessions(), api.collectionCatalog()])
-  const names = new Map(subjects.map((s) => [s.id, s.name]))
+  const [events, subjects, tasks, collections] = await Promise.all([api.getSessions(), api.listSubjects(),api.listTasks(),api.listCollections()])
+  const names = new Map(collections.map((s) => [s.id, s.name]))
   const now = Date.now()
   const stats = summarize(events, now)
-  return { catalog:subjects, asOf:studyDay(now), ...stats, names }
+  return { tasks,catalog:subjects, asOf:studyDay(now), ...stats, names }
 }
 
 export default function HistoryPage() {
@@ -55,7 +55,7 @@ function History() {
         <PageHeader title={recent?'专注明细':'专注统计'} />
         <Text className="pr-action" onClick={()=>setRecent(!recent)}>{recent?'专注统计 ›':'专注明细 ›'}</Text>
       </View>
-      {!recent?<Prep rows={data.rows} subjects={data.catalog} today={data.asOf} owner={username} />:<Card>
+      {!recent?<Prep tasks={data.tasks} rows={data.rows} subjects={data.catalog} today={data.asOf} owner={username} />:<Card>
         <View className="sf-row">
           <Text>专注记录</Text>
           <Text className="sf-muted">累计 {data.total} 分钟</Text>

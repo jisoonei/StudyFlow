@@ -1,3 +1,5 @@
+import {summarize, studyDay} from '../../lib/study'
+import {totals, shortTime} from '../../lib/focusItems'
 import { taskRequestId } from '../../lib/taskWrite'
 import {takeStudy} from '../../lib/guideTransfer'
 import { useAuth } from '../../lib/auth'
@@ -44,6 +46,8 @@ function AccountPlans({ username }: { username: string }) {
 
   const [collections, setCollections] = useState<TaskCollection[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
+  const [counts,setCounts]=useState<ReturnType<typeof totals>>()
+  const generation=useRef(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -58,21 +62,25 @@ function AccountPlans({ username }: { username: string }) {
   }, [collections])
 
   const load = useCallback(async (status: Tab) => {
+    const seq=++generation.current
     setLoading(true)
     setError('')
     try {
-      const [collectionList, taskList] = await Promise.all([
+      const [collectionList, taskList,events] = await Promise.all([
         api.listCollections(),
-        api.listTasks({ status })
+        api.listTasks({ status }),status==="done"?api.getSessions().catch(()=>null):null
       ])
 
+      if(seq!==generation.current)return
+      const now=Date.now()
+      setCounts(events?totals(summarize(events,now).rows,studyDay(now)):undefined)
       setCollections(collectionList)
       setTasks(taskList)
     } catch (err) {
-      if (isStale(err)) return
+      if (seq!==generation.current||isStale(err)) return
       setError((err as Error).message || '加载失败，请重试')
     } finally {
-      setLoading(false)
+      if(seq===generation.current)setLoading(false)
     }
   }, [])
 
@@ -92,7 +100,7 @@ function AccountPlans({ username }: { username: string }) {
   })
 
   const switchTab = (key: Tab) => {
-    setTab(key)
+    setConfirmId(null);setTasks([]);setTab(key)
     setFilter('all')
     load(key)
   }
@@ -180,6 +188,24 @@ function AccountPlans({ username }: { username: string }) {
     }
   }
 
+  async function more(task:Task) {
+    const items=task.status==='done'?['删除待办']:['编辑待办','设置提醒','完成并归档','删除待办']
+    const result=await Taro.showActionSheet({itemList:items}).catch(()=>null)
+    if(!result)return
+    switch(items[result.tapIndex]){
+      case '编辑待办':openEdit(task);break
+      case '设置提醒':Taro.navigateTo({url:'/pages/hub/index?mode=bell&task='+task.id});break
+      case '删除待办':setConfirmId(task.id);break
+      case '完成并归档':
+        if(focusBusy(username)){Taro.showToast({title:'请先结束计时',icon:'none'});return}
+        try{await api.markDone(task.id);await load(tab)}
+        catch{Taro.showToast({title:'未确认归档，请重试',icon:'none'})}
+    }
+  }
+  async function restore(task:Task){
+    try{await api.restoreTask(task);switchTab('todo')}
+    catch{Taro.showToast({title:'恢复失败，请刷新重试',icon:'none'});await load(tab)}
+  }
   const goFocus = (task: Task) => openFocus(username,task.id)
 
   return (
@@ -189,7 +215,7 @@ function AccountPlans({ username }: { username: string }) {
 
       <View className="sf-toolbar">
         <View className="sf-chip" onClick={() => Taro.navigateTo({ url: '/pages/collections/index' })}>
-          管理集合
+          管理分组
         </View>
         <View className="sf-chip" onClick={()=>openFocus(username)}>{focusBusy(username)?'返回计时':'自由专注'}</View>
       </View>
@@ -202,7 +228,7 @@ function AccountPlans({ username }: { username: string }) {
             className={`sf-tab${tab === key ? ' sf-tab--active' : ''}`}
             onClick={() => switchTab(key)}
           >
-            {key === 'todo' ? '待办' : '已完成'}
+            {key === 'todo' ? '待办' : '已归档'}
           </View>
         ))}
       </View>
@@ -242,37 +268,25 @@ function AccountPlans({ username }: { username: string }) {
 
       <Card>
         {loading && !visibleTasks.length ? <EmptyState text="加载中…" /> : null}
-        {!loading && !visibleTasks.length ? (
-          <EmptyState text={tab === 'todo' ? '还没有待办，先建一个吧' : '暂无已完成任务'} />
+        {!loading && tab==='done' && !visibleTasks.length ? (
+          <EmptyState text="暂无归档" />
         ) : null}
 
         {visibleTasks.map((task) => (
           <View key={task.id} className="sf-list-row">
             <View className="sf-list-row__main" onClick={() => openEdit(task)}>
-              <Text className="sf-list-row__title" style={task.status==='done'?{textDecoration:'line-through',opacity:0.55}:{}}>{task.title}</Text>
+              <Text className="sf-list-row__title">{task.title}</Text>
               <Text className="sf-muted">
-                {collectionName(task.collectionId)} · {task.timerMode==='up'?'正向计时':`倒计时 ${task.plannedMinutes} 分钟`}
-                {task.status === 'done' ? ' · 已完成（不可编辑）' : ''}
+                {task.status==='todo'?collectionName(task.collectionId)+' · '+(task.timerMode==='up'?'正向计时':task.plannedMinutes+' 分钟'):
+                  (task.completedAt?new Date(studyDay(task.completedAt)*86400000).toISOString().slice(5).replace('-','/'):'')+
+                  (counts?' · '+(counts.byTask.get(task.id)?.count??0)+' 次 · '+shortTime(counts.byTask.get(task.id)?.minutes??0):'')}
               </Text>
             </View>
-
-            {task.status === 'todo' ? (
-              <View className="sf-list-row__actions">
-                <Text className="sf-link" onClick={()=>Taro.navigateTo({url:'/pages/hub/index?mode=bell&task='+task.id})}>提醒</Text>
-                <Text className="sf-link" onClick={() => setConfirmId(task.id)}>
-                  删除
-                </Text>
-                <Text className="sf-link begin-task" onClick={() => goFocus(task)}>
-                  开始
-                </Text>
-                <Text className="sf-link" onClick={async()=>{
-                  if(focusBusy(username)){Taro.showToast({title:'请先结束计时',icon:'none'});return}
-                  try{await api.markDone(task.id);await load(tab)}
-                  catch{Taro.showToast({title:'未确认完成，请重试',icon:'none'})}
-                }}>✓ 完成</Text>
-              </View>
-            ) : <Text className="sf-link" onClick={()=>setConfirmId(task.id)}>删除</Text>}
-
+            <View className="sf-list-row__actions">
+              {task.status==='todo'?<Text className="sf-link begin-task" onClick={()=>goFocus(task)}>开始</Text>:
+                <Text className="sf-link begin-task" onClick={()=>restore(task)}>恢复</Text>}
+              <Text className="sf-link" style={{padding:'18rpx 8rpx'}} onClick={()=>more(task)}>•••</Text>
+            </View>
             {confirmId === task.id ? (
               <View className="sf-confirm">
                 <Text className="sf-muted">确认删除「{task.title}」？</Text>
@@ -291,7 +305,7 @@ function AccountPlans({ username }: { username: string }) {
 
         {tab === 'todo' ? (
           <AppButton ghost onClick={openCreate}>
-            ＋ 新建任务
+            ＋ 新建待办
           </AppButton>
         ) : null}
       </Card>
@@ -299,7 +313,7 @@ function AccountPlans({ username }: { username: string }) {
       {draft ? (
         <View id="guide-draft"><Card>
           <Text className="sf-title" style={{ fontSize: '30rpx' }}>
-            {draft.id ? '编辑任务' : '新建任务'}
+            {draft.id ? '编辑待办' : '新建待办'}
           </Text>
           <Input
             className="sf-input"
@@ -321,7 +335,7 @@ function AccountPlans({ username }: { username: string }) {
             disabled={locked}
             onInput={(e) => !locked && setDraft({ ...draft, plannedMinutes: e.detail.value })}
           />}
-          <View>集合（选填）</View>
+          <View>分组（选填）</View>
           <View className="sf-chips">
             <View
               className={`sf-chip${draft.collectionId === null ? ' sf-chip--active' : ''}`}

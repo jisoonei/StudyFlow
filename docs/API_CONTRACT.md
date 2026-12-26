@@ -389,6 +389,11 @@ POST `/api/v1/tasks/{task_id}/restore?completedAt=<毫秒>` 使用原任务的 c
 - GET /chat/history 返回 revision、epoch、threads。PUT 同路径提交 revision、epoch 和变更 threads，按线程 ID 幂等合并，仅保留最近 30 条纯文本。DELETE 带 revision 清空并递增 epoch，旧端不可回灌。版本竞争返回 409。POST /chat/assist 只接收当前提问和有限上下文，无业务写权限，默认不调用外部模型。
 - b22600000001 增加 chat_archives、push_targets、push_receipts，保留原表。先迁移后发布，回退时停 worker、回退服务、保留新表。
 
+#### FLOW-26-P0 一致性
+- 时长查询与双端统计只计本人有效事件（未软删、分钟数为正、不晚于当前时刻）。按事件关联事项现名、事件标题快照、旧待办名依次取值，不追溯新绑定。无关联的自由专注仅从既有模式前缀（自由专注、背诵、刷题、真题模拟，加全角冒号）提取名称，普通备注不作为事项。合并连续空白后按显示名聚合。
+- 对话同步遇 409 立即重读并有限重试。清空时先移除本地待发旧消息，若回执丢失，只有读到相邻新 epoch 并确认是本机清空，才同步本机清空后新写的消息，不再删除云端记录。其他端清空或跨多个 epoch 时丢弃过期编辑。
+- DELETE /chat/history 可选查询参数 clearId（1–32 位字母数字），与清空同一事务更新本人 write_receipts 的 chat-clear/latest，仅存最近一次编号摘要及 epoch。GET /chat/history 可带同一参数，仅此时增加 clearConfirmed 布尔值，表示当前 epoch 对应本次清空。编号仅用于关联，仍需本人登录。旧调用兼容，无结构迁移。
+
 #### FLOW-26 上线核对
 1. 先备份并确认可恢复，再由迁移账号升级 b226，运行账号只需要业务表读写权限。新客户端上线前先验证 /chat/history 与 /push/config。对话只上传开启保存后产生的新文字，历史卡片动作不执行。/chat/assist 当前仅按本人事项和北京时间区间查询，找不到匹配时返回空 answer 并走原有对话逻辑。
 2. 后台投递默认关闭。需要投递时在现有 ECS Compose 后叠加 docker-compose.push.yml，PUSH_BACKEND_IMAGE 指向同版后端镜像，配置同库 DATABASE_URL。网页需要 VAPID 公私钥、联系地址和根路径可访问的 /reminder-sw.js。微信需要已绑定账号、正式小程序凭据和审核通过的模板与两个对应字段。机密仅通过部署环境提供。

@@ -59,7 +59,7 @@ test('same display name across tasks, groups and legacy records shares a slice a
   const tasks=[{id:1,title:'计网来听课'},{id:2,title:' 计网来听课 '}]
   const data=[45,37,25,3,1].map((duration,i)=>({
     ...row(i+1,duration,i===0?1:0),subjectId:null,taskId:i+1,collectionId:i+5,
-    title:['旧标题','计网来听课','计网来听课','背单词','计算机网络'][i]
+    title:[null,'计网来听课','计网来听课','背单词','计算机网络'][i]
   }))
   const {rows}=study.summarize(data,now)
   const r=report(rows,subjects,today-6,today,tasks)
@@ -77,7 +77,8 @@ test('daily history resolves the same task, free-focus and legacy names as the p
   const {itemNames}=load('../src/lib/focusItems.ts')
   const name=itemNames(subjects,[{id:7,title:'计网'}])
   assert.equal(name({notes:'自由专注： 计网 '}),'计网')
-  assert.equal(name({taskId:7,title:'旧标题'}),'计网')
+  assert.equal(name({taskId:7,title:'旧标题'}),'旧标题')
+  assert.equal(name({taskId:7}),'计网')
   assert.equal(name({subjectId:1}),'计网')
   assert.equal(name({taskId:99,title:'归档记录'}),'归档记录')
 })

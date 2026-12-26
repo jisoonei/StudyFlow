@@ -8,6 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
+| FLOW-26-CF | GPT Work 进行中 | 交接 e80a2c7、#100 77c92b7、main f61acfa | 仅 Cloudflare 独立 Worker studyflow 的预览分支构建设置 | 关闭无用途的分支预览构建，保留 Pages、Git 连接、正式域名与 ECS，复核并回读 |
 | FLOW-26-P0 | GPT Work 隔离验收通过，待预览与授权 | [#100 fix/flow-26-p0@77c92b7](https://github.com/jisoonei/StudyFlow/pull/100) → #99 feature/flow-26@9ce2b09 | 事项统计、清空回执与冲突重试。CI 51929638353 四项通过，Pages 成功，额外 Workers 构建失败 | 两个 PR 均为草稿，未合并、未切生产。P1 需先整合 #100 再核对 #99，网页单独提取，微信待真机 |
 | FLOW-26 | GPT Work 隔离验收通过，待预览确认及单独授权，未合并未部署 | feature/focus-23@0aa80c8 → [#99 feature/flow-26@9ce2b09](https://github.com/jisoonei/StudyFlow/pull/99) · CI 51592008639、51926771334 成功 | 双端区间联动，miniapp 日程三方合并，chat 历史 30 条与事项时长追问（无外部模型），push 默认关闭。后端 89、小程序 43、SQLite 升级 7 条、Web 1360/390/320、H5 320、微信编译。离线预览 StudyFlow-FLOW26.html 已验 | 正式仍 ITEM-25。上线先备份迁移 b226 再切服务，按 docs/API_CONTRACT.md 配置可选推送。待 VAPID、微信正式凭据与模板、域名、真机送达验证。回退停 worker、回原服务保留新增表 |
 | ITEM-25 | GPT Work 已获授权并发布 ECS 与网页，微信未正式发布 | [#97 0aa80c8](https://github.com/jisoonei/StudyFlow/pull/97) [#98 main f61acfa](https://github.com/jisoonei/StudyFlow/pull/98) · CI 51586983505 | 香港 ECS 16 表事务备份及 SHA256 已验，b22300000001 → b22500000001 新增 subjects.archived，行数/时长/触发器一致。sf-item25:bf15575 五文件摘要匹配，原 DB 未重建。应用事务双待办 75 分钟、重试、归档和回滚通过。HTTPS、401、CORS 通过。正式域名 index-v7rHBIYD.js 事项标记通过 | 回退先还原 #98，按 /home/studyflow/release-item25-bf15575/previous 恢复旧 compose sf-item23:c1225a0，仅重建 backend 并 reload nginx，保留新增列和原卷；同目录 pre.sql.gz。小程序 39 项、H5 320、微信编译通过，待正式 AppID、域名校验、真机及发布 |
@@ -161,6 +162,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-26 · FLOW-26-CF 认领
+
+- Worker 的 pnpm run build 成功，wrangler preview 缺 previews 配置失败。生产构建及预览 URL 已禁用，分支构建仍启动。无启用域名、路由、绑定或定时触发，过去 24 小时调用 0。仅调整预览开关，不改业务代码。
 
 ### 2026-12-26 · FLOW-26-P0 隔离收尾
 

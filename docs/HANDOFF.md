@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| FLOW-26-P2 | GPT Work 认领 | main@4b6427d、feature/focus-23@52c658d | 正式站一个随机验收账号、双会话同步、小程序发布准备；仅交接簿登记 | 不碰现有账号，不上传微信，不启用推送 |
+| FLOW-26-P2 | GPT Work 正式站双会话通过，微信待真机 | main@4b6427d、feature/focus-23@52c658d | 仅新增一个随机验收账号及模拟待办、专注、对话。详见最近记录 | 待核实微信 AppID、request 合法域名，资料弹窗关闭行为待确认 |
 | FLOW-26-CF | GPT Work 已关闭冗余 Worker 预览构建，刷新确认 | 60b2491 → Cloudflare studyflow 设置 | 生产构建原已禁用。保留 Git 连接、Pages、业务分支和现网 | 正式登录页和 API health 通过。旧红叉保留；用本条登记提交检查新触发情况 |
 | FLOW-26-P1 | GPT Work 已发布 API 和 Web | #100 → #99 → feature/focus-23@52c658d，b226；[网页 #101](https://github.com/jisoonei/StudyFlow/pull/101) → main@4b6427d | Pages 正式成功，线上资源 index-C71EluU1.js，回滚式写入验证通过 | 待登录态跨设备实测、微信真机。推送关闭，无外部模型 |
 | FLOW-26-P0 | 已随 P1 上线 | #100 → #99 | 事项统计、清空回执与冲突重试 | 旧 Workers 失败见 FLOW-26-CF |
@@ -164,6 +164,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-26 · FLOW-26-P2 双会话与小程序客户端联调
+
+- 账号 qa96c55878 按授权保留。正式 API A 建待办 B 可读，B 以相同 clientId 两次提交 7 分钟，A 仅一笔、统计 7。两个独立 Chromium 上下文 1360/390 登录刷新后均见待办与 7 分钟。无业务代码变更。
+- 双端同版 chatSync 对正式 API 并发写，实遇 409，模拟丢失一次成功响应，重试后双方均恰有两段。初次资料为空时 ProfileSetup 阻挡操作，Esc 无效，App.tsx 未传关闭回调。未写资料，仅历史展示测试模拟 GET /api/profile，其余真实，双端 PageUp 均读到两段且无水平溢出。
+- 小程序 client.ts 以 Node 模拟 Taro 存储及网络适配，直连正式 API 登录、待办、专注、摘要和历史一致。未验物理双机、微信登录/后台恢复/域名，未制作正式包或上传，未开推送。下一步核实 AppID 和 https://api.linnai.online 合法域名后按 miniapp/RELEASE.md 构建。
 
 ### 2026-12-26 · FLOW-26-P2 同步验收认领
 

@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| FLOW-26-P2 | GPT Work 联调包准备中 | feature/focus-23@52c658d | 用户提供测试 AppID，仅本地构建并核验，保留域名检查 | 不上传、不提审，待微信域名确认 |
+| FLOW-26-P2 | GPT Work 微信本地测试包已交付 | feature/focus-23@52c658d，未改代码 | 9 页 5 栏，开发测试 AppID，直连 ECS，域名校验开启 | 待测试号 request 域名、真机预览、正式主体 AppID 确认；未上传微信 |
 | FLOW-26-CF | GPT Work 已关闭冗余 Worker 预览构建，刷新确认 | 60b2491 → Cloudflare studyflow 设置 | 生产构建原已禁用。保留 Git 连接、Pages、业务分支和现网 | 正式登录页和 API health 通过。旧红叉保留；用本条登记提交检查新触发情况 |
 | FLOW-26-P1 | GPT Work 已发布 API 和 Web | #100 → #99 → feature/focus-23@52c658d，b226；[网页 #101](https://github.com/jisoonei/StudyFlow/pull/101) → main@4b6427d | Pages 正式成功，线上资源 index-C71EluU1.js，回滚式写入验证通过 | 待登录态跨设备实测、微信真机。推送关闭，无外部模型 |
 | FLOW-26-P0 | 已随 P1 上线 | #100 → #99 | 事项统计、清空回执与冲突重试 | 旧 Workers 失败见 FLOW-26-CF |
@@ -164,6 +164,10 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-26 · FLOW-26-P2 测试包已构建
+
+- 资料库 StudyFlow-Mini-FLOW26-Test.zip（SHA256 87ecc2be658a8e15473dd4bbb5695e3b4d343e72360d8268b16d54a312340bb3）。测试 AppID 末四位 f8c5，直连 https://api.linnai.online。类型检查与编译通过，交付副本 srcMiniprogramRoot 对齐 ./，解压复查 1615521 字节、零阻断，2 张图片超 webpack 推荐值。health 返回 ok，微信后台配置未核验。
 
 ### 2026-12-26 · FLOW-26-P2 微信测试包准备
 

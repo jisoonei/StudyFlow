@@ -251,3 +251,27 @@ def _retain_history_ids(mapper, connection, target):
     high = connection.scalar(select(func.max(column))) or 0
     if high:
         target.id = max(high, connection.scalar(select(func.max(type(target).id))) or 0) + 1
+
+
+class ChatArchive(Base):
+    __tablename__ = "chat_archives"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    epoch: Mapped[int] = mapped_column(Integer)
+    threads: Mapped[list] = mapped_column(JSON)
+
+
+class PushTarget(Base):
+    __tablename__ = "push_targets"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(12))
+    zone: Mapped[str] = mapped_column(String(64))
+    data: Mapped[dict] = mapped_column(JSON)
+    created: Mapped[int] = mapped_column(BigInteger)
+
+
+class PushReceipt(Base):
+    __tablename__ = "push_receipts"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created: Mapped[int] = mapped_column(BigInteger, index=True)

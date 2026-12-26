@@ -1,3 +1,4 @@
+import {unsubscribeDevice} from "../components/BackgroundPush";
 import { previewBooks } from "../lib/homePreview";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: PropsWithChildren<{ children: ReactNo
       window.location.assign(window.location.pathname);
       return;
     }
+    void unsubscribeDevice().catch(()=>{});
     persistToken(null);
     setActiveAccount(null);
     setTokenState(null);

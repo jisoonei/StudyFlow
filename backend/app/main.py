@@ -23,10 +23,13 @@ from fastapi.responses import JSONResponse
 
 from . import auth, dashboard, models, organizer, reads, reliable, schemas, task_requests, wechat
 from .database import get_db
+from . import push, chat
 
 app = FastAPI(title="StudyFlow API")
 app.include_router(task_requests.router)
 app.include_router(organizer.router)
+app.include_router(push.router)
+app.include_router(chat.router)
 
 # 所有业务路由挂在 router 上，下面统一挂 /api/v1（旧 /api 兼容保留）
 router = APIRouter()

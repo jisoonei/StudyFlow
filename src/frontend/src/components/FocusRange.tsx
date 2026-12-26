@@ -15,7 +15,9 @@ function duration(value: number | null) {
   return m < 60 ? m+"分钟" : Math.floor(m/60)+"小时"+(m%60 ? m%60+"分钟" : "");
 }
 
-export default function FocusRange({ rows, subjects, owner, initialDay }: {
+export type Period = { mode:string; anchor:string; chosen?:string[]; from:string; to:string };
+export type PeriodProps = { period?:Period; onPeriod?:(p:Period)=>void };
+export default function FocusRange({ rows, subjects, owner, initialDay,period,onPeriod }: PeriodProps & {
   rows: Session[]; subjects?: Subject[]; initialDay?:string; owner: string | null;
 }) {
   const now = Date.now(), today = dateKey(now);
@@ -35,9 +37,9 @@ export default function FocusRange({ rows, subjects, owner, initialDay }: {
     return ()=>{window.removeEventListener("studyflow:organizer-change",refresh);window.removeEventListener("storage",refresh);};
   },[key]);
   const [warning,warn] = useState(false);
-  const [mode, setMode] = useState(initialDay?"日":"月");
-  const [anchor,move]=useState(initialDay||today);
-  const [chosen,setCustom]=useState<string[]>();
+  const [mode, setMode] = useState(period?.mode??(initialDay?"日":"月"));
+  const [anchor,move]=useState(period?.anchor??(initialDay||today));
+  const [chosen,setCustom]=useState<string[]|undefined>(period?.chosen);
   const custom=chosen??[start||first,today];
   const range=mode==="自定义";
   const iso=(ms:number)=>new Date(ms).toISOString().slice(0,10);
@@ -48,6 +50,7 @@ export default function FocusRange({ rows, subjects, owner, initialDay }: {
   const [from,end]=range?custom:mode==="累计"?[start||first,today]:mode==="月"?[iso(month(0)),iso(month(1)-day)]:
     mode==="周"?[iso(monday),iso(monday+6*day)]:[anchor,anchor];
   const to=end>today?today:end;
+  useEffect(()=>{onPeriod?.({mode,anchor,chosen,from,to})},[mode,anchor,chosen,from,to,onPeriod]);
   const [filter,select]=useState<string>();
   const {data:tasks}=useGetTasks();
   const result=focusRange(rows,from,to,subjects,tasks);

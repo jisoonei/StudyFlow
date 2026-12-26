@@ -1,3 +1,4 @@
+import {AgendaSync} from './components/AgendaSync'
 import { PropsWithChildren } from 'react'
 import { useLaunch } from '@tarojs/taro'
 
@@ -11,7 +12,7 @@ function App({ children }: PropsWithChildren) {
     // 启动时不做强制跳转：各页面按登录态自行引导
   })
 
-  return <AuthProvider><Notices/>{children}</AuthProvider>
+  return <AuthProvider><AgendaSync/><Notices/>{children}</AuthProvider>
 }
 
 export default App

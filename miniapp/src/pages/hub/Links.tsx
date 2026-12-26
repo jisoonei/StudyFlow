@@ -3,7 +3,7 @@ import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 import { useCallback, useState, useEffect } from 'react'
 import { useAuth } from '../../lib/auth'
 import { readAgenda } from '../../lib/localAgenda'
-import { nextEntry, remaining } from '../../lib/schedule'
+import { alarmLabel, nextEntry, remaining } from '../../lib/schedule'
 import bell from '../../assets/tabs/bell.png'
 import date from '../../assets/tabs/date.png'
 import './style.scss'
@@ -29,8 +29,7 @@ export function Links({tasks}:{tasks?:{id:number}[]}) {
       const all=readAgenda(username,dates)
       const entries=all.filter(e=>!e.taskId||tasks?.some(t=>t.id===e.taskId))
       const next=nextEntry(entries,dates,now)
-      const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')
-      hint=next ? (dates?remaining(next,now):(next.when<clock?'明天 ':'今天 ')+next.when)
+      hint=next ? (dates?remaining(next,now):alarmLabel(next,now))
         : all.length ? dates?'均已结束':!tasks?'正在核对待办':'暂无启用提醒' : dates?'＋ 添加倒数日':'＋ 添加提醒'
       detail=next?.title||''
       if(all.length>1) hint+=' · 共'+all.length+'项'

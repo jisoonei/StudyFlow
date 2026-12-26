@@ -93,7 +93,7 @@ async function send(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', dat
   return { statusCode: result.statusCode, data: result.statusCode === 204 ? undefined : result.data }
 }
 
-async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown; expectedToken?: string } = {}): Promise<T> {
+export async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown; expectedToken?: string } = {}): Promise<T> {
   const token = await getToken()
   if (init.expectedToken !== undefined && (!token || token !== init.expectedToken)) {
     throw new ApiError(0, '会话已切换，请重新打开页面', true)
@@ -127,7 +127,13 @@ export interface WechatAuthResult extends AuthResult {
   isNew: boolean
 }
 
+function deviceZone(){
+  try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Shanghai'}catch{return 'Asia/Shanghai'}
+}
 export const api = {
+  pushConfig:(expectedToken:string)=>request<{templateId:string|null}>('/v1/push/config',{expectedToken}),
+  subscribeReminder:(expectedToken:string,reminderId:string,templateId:string)=>
+    request('/v1/push/wechat',{method:'POST',expectedToken,data:{reminderId,templateId,zone:deviceZone()}}),
   readOrganizer: (expectedToken:string) => request<Organizer>('/v1/organizer',{expectedToken}),
   writeOrganizer: (expectedToken:string, data:Organizer) =>
     request<{revision:number}>('/v1/organizer',{method:'PUT',data,expectedToken}),

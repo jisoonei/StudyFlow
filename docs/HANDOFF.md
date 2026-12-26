@@ -8,7 +8,7 @@
 
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
-| FLOW-26-P0 | GPT Work 进行中 | #99 feature/flow-26@9ce2b09 → fix/flow-26-p0 | L3 双端统计、对话、日程同步与隔离测试，依赖 focus-23@0aa80c8、main@f61acfa | 仅复现后修复，核对网页发布路径，不合并不部署 |
+| FLOW-26-P0 | GPT Work 隔离验收通过，待预览与授权 | [#100 fix/flow-26-p0@77c92b7](https://github.com/jisoonei/StudyFlow/pull/100) → #99 feature/flow-26@9ce2b09 | 事项统计、清空回执与冲突重试。CI 51929638353 四项通过，Pages 成功，额外 Workers 构建失败 | 两个 PR 均为草稿，未合并、未切生产。P1 需先整合 #100 再核对 #99，网页单独提取，微信待真机 |
 | FLOW-26 | GPT Work 隔离验收通过，待预览确认及单独授权，未合并未部署 | feature/focus-23@0aa80c8 → [#99 feature/flow-26@9ce2b09](https://github.com/jisoonei/StudyFlow/pull/99) · CI 51592008639、51926771334 成功 | 双端区间联动，miniapp 日程三方合并，chat 历史 30 条与事项时长追问（无外部模型），push 默认关闭。后端 89、小程序 43、SQLite 升级 7 条、Web 1360/390/320、H5 320、微信编译。离线预览 StudyFlow-FLOW26.html 已验 | 正式仍 ITEM-25。上线先备份迁移 b226 再切服务，按 docs/API_CONTRACT.md 配置可选推送。待 VAPID、微信正式凭据与模板、域名、真机送达验证。回退停 worker、回原服务保留新增表 |
 | ITEM-25 | GPT Work 已获授权并发布 ECS 与网页，微信未正式发布 | [#97 0aa80c8](https://github.com/jisoonei/StudyFlow/pull/97) [#98 main f61acfa](https://github.com/jisoonei/StudyFlow/pull/98) · CI 51586983505 | 香港 ECS 16 表事务备份及 SHA256 已验，b22300000001 → b22500000001 新增 subjects.archived，行数/时长/触发器一致。sf-item25:bf15575 五文件摘要匹配，原 DB 未重建。应用事务双待办 75 分钟、重试、归档和回滚通过。HTTPS、401、CORS 通过。正式域名 index-v7rHBIYD.js 事项标记通过 | 回退先还原 #98，按 /home/studyflow/release-item25-bf15575/previous 恢复旧 compose sf-item23:c1225a0，仅重建 backend 并 reload nginx，保留新增列和原卷；同目录 pre.sql.gz。小程序 39 项、H5 320、微信编译通过，待正式 AppID、域名校验、真机及发布 |
 | FOCUS-24 | GPT Work 网页已部署，小程序待正式配置和真机 | [#94 76d7a6f](https://github.com/jisoonei/StudyFlow/pull/94)、[#95 1af32eb](https://github.com/jisoonei/StudyFlow/pull/95)、[#96 d3e4802](https://github.com/jisoonei/StudyFlow/pull/96) | 首页去重、事项名、书桌、统计起点同步与微信发布检查 | 微信游客包 FOCUS24 已生成，提醒和倒数日仍为小程序本机数据 |
@@ -161,6 +161,13 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-26 · FLOW-26-P0 隔离收尾
+
+- 认领 acb8a07，#99 的 9ce2b09 → [77c92b7](https://github.com/jisoonei/StudyFlow/commit/77c92b74769dda3b4fd991f3c5ac6557947b6df6)。按 ITEM-25 优先事件事项现名、事件标题、旧任务名。修正未绑定时改名重分历史、模式备注解析及无效时长，旧测试改为分别验证有无标题。65 分钟样本原运动双端 25、对话 30，现均为运动 35、阅读 30。仅改变统计，不重写历史。
+- 对话 409 限三次，清空回执丢失后按可选 clearId 和本人 epoch 确认，仅保留本次清空后的新消息。其他端清空后不会重传旧记录。复用 write_receipts，无额外结构迁移。详见 docs/API_CONTRACT.md。回退恢复 #99 版本，保留数据。
+- 隔离临时 SQLite + FastAPI HTTP，同账号双端 TS 模块互读，离线重启、跨端清空、并发 409、丢失 DELETE 响应通过。真实日程同步组件模拟设备环境，5 次更新覆盖暂停、倒数日、保留高级规则和起点、断网及编辑删除冲突。定向 pytest 6、Node 25、严格 TS、focusRange 通过。[CI](https://github.com/jisoonei/StudyFlow/actions/runs/51929638353) 4/4，pytest 91、前端检查构建、MySQL 迁移启动、容器恢复通过。未做真机、正式迁移或真实推送。
+- main@f61acfa 与 feature/focus-23@0aa80c8 对应网页 13 路径基线一致（10 个相同、3 个新增）。#99 和 #100 的 Pages 均成功，额外 Workers 均失败，原因未核实，不据此变更生产配置。#100 仍未并入 #99，预览与正式发布另行确认，先验证备份恢复、b226 迁移、API，再独立发布网页。
 
 ### 2026-12-26 · FLOW-26-P0 认领
 

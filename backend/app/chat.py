@@ -1,10 +1,11 @@
 """Account history and read-only, contextual focus queries."""
+import hashlib
 import re
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .auth import get_current_user
 from .database import get_db
-from .models import ChatArchive, StudySession, Subject, Task
+from .models import ChatArchive, StudySession, Subject, Task, WriteReceipt
 
 router = APIRouter(prefix="/api/v1/chat")
 
@@ -38,16 +39,25 @@ class Changes(Strict):
     threads: list[Thread] = Field(min_length=1, max_length=30)
 
 
+def clear_digest(clear_id):
+    return hashlib.sha256(clear_id.encode()).hexdigest()
+
+
 @router.get("/history")
-def history(response: Response, user=Depends(get_current_user), db: Session = Depends(get_db)):
+def history(response: Response, clear_id: str | None = Query(None, alias="clearId", pattern="^[a-zA-Z0-9]{1,32}$"),
+            user=Depends(get_current_user), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     row = db.get(ChatArchive, user.id)
-    if not row:
-        return dict(revision=0, epoch=0, threads=[])
-    return dict(revision=row.revision, epoch=row.epoch, threads=row.threads)
+    data = (dict(revision=row.revision, epoch=row.epoch, threads=row.threads)
+            if row else dict(revision=0, epoch=0, threads=[]))
+    if clear_id:
+        receipt = db.get(WriteReceipt, (user.id, "chat-clear", "latest"))
+        data["clearConfirmed"] = bool(row and receipt and receipt.target == row.epoch
+                                      and receipt.digest == clear_digest(clear_id))
+    return data
 
 
-def commit(db, uid, revision, epoch, threads):
+def commit(db, uid, revision, epoch, threads, clear_id=None):
     values = dict(revision=revision+1, epoch=epoch, threads=threads)
     if not revision:
         db.add(ChatArchive(user_id=uid, **values))
@@ -58,6 +68,10 @@ def commit(db, uid, revision, epoch, threads):
         if result.rowcount != 1:
             raise HTTPException(409, "记录已更新")
     try:
+        if clear_id:
+            # Only the most recent clear can authorize a post-clear retry.
+            db.merge(WriteReceipt(user_id=uid, kind="chat-clear", request_id="latest",
+                                  digest=clear_digest(clear_id), target=epoch))
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -88,11 +102,12 @@ def save(body: Changes, user=Depends(get_current_user), db: Session = Depends(ge
 
 
 @router.delete("/history")
-def clear(revision: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+def clear(revision: int, clear_id: str | None = Query(None, alias="clearId", pattern="^[a-zA-Z0-9]{1,32}$"),
+          user=Depends(get_current_user), db: Session = Depends(get_db)):
     row = db.get(ChatArchive, user.id)
     if revision != (row.revision if row else 0):
         raise HTTPException(409, "记录已更新")
-    return commit(db, user.id, revision, (row.epoch if row else 0)+1, [])
+    return commit(db, user.id, revision, (row.epoch if row else 0)+1, [], clear_id)
 
 
 class Question(Strict):
@@ -108,7 +123,7 @@ def window(now, label):
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     start, end = today, today + timedelta(days=1)
     if label in ("累计", "总共"):
-        return 0, int(now.timestamp()*1000)
+        return 0, int(now.timestamp()*1000) + 1
     if "周" in label:
         start -= timedelta(days=today.weekday() + (7 if label == "上周" else 0))
         end = start + timedelta(days=7)
@@ -121,7 +136,24 @@ def window(now, label):
     else:
         offset = timedelta(days={"昨天":1,"昨日":1,"前天":2}.get(label, 0))
         start, end = start-offset, end-offset
-    return int(start.timestamp()*1000), int(min(end, now).timestamp()*1000)
+    return int(start.timestamp()*1000), min(int(end.timestamp()*1000), int(now.timestamp()*1000) + 1)
+
+
+def display_name(value):
+    return " ".join((value or "").split())
+
+
+def item_name(subject, title, task, notes, task_id, subject_id):
+    """Same precedence as both clients' focusItems.itemName."""
+    label = subject or display_name(title)
+    if label:
+        return label
+    if task_id is not None:
+        return display_name(task) or "任务专注"
+    if subject_id is not None:
+        return "历史专注"
+    match = re.fullmatch(r"(?:自由专注|背诵|刷题|真题模拟)：(.+)", (notes or "").strip(), re.S)
+    return (display_name(match[1]) if match else "") or "自由专注"
 
 
 @router.post("/assist")
@@ -133,8 +165,8 @@ def assist(body: Question, user=Depends(get_current_user), db: Session = Depends
         return {"answer": None}
     source = prior if follow else q
     periods = re.findall(PERIOD, q)
-    names = {s.id:s.name.strip() for s in db.query(Subject).filter_by(user_id=user.id)}
-    candidates = sorted({n for n in names.values() if n and n in source}, key=len, reverse=True)
+    names = {s.id:display_name(s.name) for s in db.query(Subject).filter_by(user_id=user.id)}
+    candidates = sorted({n for n in names.values() if n and n.replace(" ", "") in source}, key=len, reverse=True)
     if not candidates or len(periods)>1 or any(n not in candidates[0] for n in candidates):
         return {"answer": None}
     name = candidates[0]
@@ -142,9 +174,10 @@ def assist(body: Question, user=Depends(get_current_user), db: Session = Depends
     now = datetime.now(timezone(timedelta(hours=8)))
     begin, end = window(now, label)
     s = StudySession
-    rows = db.query(s.subject_id, s.title, Task.title, s.notes, s.duration).outerjoin(
+    rows = db.query(s.subject_id, s.task_id, s.title, Task.title, s.notes, s.duration).outerjoin(
         Task, (Task.id == s.task_id) & (Task.user_id == user.id)
-    ).filter(s.user_id == user.id, s.deleted_at.is_(None), s.timestamp >= begin, s.timestamp < end)
-    durations = [duration for sid,title,task,notes,duration in rows
-                 if (names.get(sid) or title or task or notes or "").strip() == name]
+    ).filter(s.user_id == user.id, s.deleted_at.is_(None), s.duration > 0,
+             s.timestamp >= begin, s.timestamp < end)
+    durations = [duration for sid,tid,title,task,notes,duration in rows
+                 if item_name(names.get(sid), title, task, notes, tid, sid) == name]
     return {"answer":f"{label}「{name}」专注 {len(durations)} 次，共 {sum(durations)} 分钟。"}

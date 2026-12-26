@@ -365,3 +365,36 @@ GET /tasks?includeSubject=true 和 /reliable/tasks 返回 subjectId。旧列表�
 PUT /subjects/{id} 仅更新本人的 name、color。删除科目时解除任务和历史记录关联，
 保留总时长。完成任务时按当前科目写一条学习事件，统计仅使用该事件。
 部署顺序为备份、迁移、服务端、客户端，未升级后端禁止开启 L 联网使用。
+
+## FOCUS-23 集合与专注
+任务读写增加 timerMode（up / down，旧请求默认 down）。POST /api/v1/tasks/{id}/sessions
+复用 SessionCreate，必须传稳定 clientId 和正整数 duration。按账号去重，返回事件 ID，保留待办。
+POST /api/v1/tasks/{id}/mark-done 无请求体，重复调用返回同一完成状态，不产生时长。
+旧 complete 保留。自由专注传 collectionId 或 null。记录返回 collectionId、collectionNameSnapshot。
+sessions/page 可用 collectionId 过滤（0 为未分类）。dashboard/analytics 增加 collections，
+key 为 collection:<id> 或 unclassified。时间按北京时间，区间左闭右开，已删除记录不参与汇总。
+新端全量列表 GET /sessions?focus=1 和 /tasks?focus=1 返回扩展字段，旧版默认字段保持不变。
+分页 sessions/page、tasks/page 及 tasks/lookup 也需 focus=1 读取扩展字段。
+
+### ITEM-23 归档与事项统计
+POST `/api/v1/tasks/{task_id}/restore?completedAt=<毫秒>` 使用原任务的 completedAt（旧空值传 0），仅限本人。返回 TaskOut，原 ID 恢复为 todo，清空完成时间，不写事件。已恢复时重复请求无副作用。归档时间已变化返回 409，非本人或不存在返回 404。
+分布按事件 taskId 聚合，无关联时采用标题、旧 subjectId 或自由专注。collectionId 只用于整理。时段按记录结束时间和有效分钟数拆分，不重复计时。
+
+### ITEM-25 事项
+事项复用 subjects，GET 包含 archived 布尔值及历史事项，PUT /subjects/{id} 可带 archived，省略保留。归档保留已有绑定和历史，选择器隐藏，管理页可恢复。任务用 subjectId（可空），每轮保存从任务读取当时归属。改绑仅作用于以后记录。统计优先使用事件关联事项的现名与固定色，其次事件标题、旧任务名或自由专注备注，同名合并。collectionId 兼容旧客户端，不转为事项。新客户端须在迁移和 API 更新后发布。
+
+### FLOW-26 区间、日程、推送和对话
+- 双端统计与明细使用相同北京时间日期闭区间。小程序 /organizer 使用 revision 条件更新及三方合并，保留 start、网页高级规则，置顶、设备授权和补提醒已读状态不跨设备。
+- 新接口均在 /api/v1 且要求本人登录。GET /push/config 返回公开配置。PUT /push/web 保存主动授权设备的 endpoint、keys、zone，DELETE /push/web 按本人和 endpoint 取消。POST /push/wechat 关联本人已保存的单条提醒与一次订阅，需绑定微信。服务端进程 python -m app.push_worker 以设备时区计算，按订阅和提醒发生时刻原子占位去重，不同步系统权限或声音设置。
+- GET /chat/history 返回 revision、epoch、threads。PUT 同路径提交 revision、epoch 和变更 threads，按线程 ID 幂等合并，仅保留最近 30 条纯文本。DELETE 带 revision 清空并递增 epoch，旧端不可回灌。版本竞争返回 409。POST /chat/assist 只接收当前提问和有限上下文，无业务写权限，默认不调用外部模型。
+- b22600000001 增加 chat_archives、push_targets、push_receipts，保留原表。先迁移后发布，回退时停 worker、回退服务、保留新表。
+
+#### FLOW-26-P0 一致性
+- 时长查询与双端统计只计本人有效事件（未软删、分钟数为正、不晚于当前时刻）。按事件关联事项现名、事件标题快照、旧待办名依次取值，不追溯新绑定。无关联的自由专注仅从既有模式前缀（自由专注、背诵、刷题、真题模拟，加全角冒号）提取名称，普通备注不作为事项。合并连续空白后按显示名聚合。
+- 对话同步遇 409 立即重读并有限重试。清空时先移除本地待发旧消息，若回执丢失，只有读到相邻新 epoch 并确认是本机清空，才同步本机清空后新写的消息，不再删除云端记录。其他端清空或跨多个 epoch 时丢弃过期编辑。
+- DELETE /chat/history 可选查询参数 clearId（1–32 位字母数字），与清空同一事务更新本人 write_receipts 的 chat-clear/latest，仅存最近一次编号摘要及 epoch。GET /chat/history 可带同一参数，仅此时增加 clearConfirmed 布尔值，表示当前 epoch 对应本次清空。编号仅用于关联，仍需本人登录。旧调用兼容，无结构迁移。
+
+#### FLOW-26 上线核对
+1. 先备份并确认可恢复，再由迁移账号升级 b226，运行账号只需要业务表读写权限。新客户端上线前先验证 /chat/history 与 /push/config。对话只上传开启保存后产生的新文字，历史卡片动作不执行。/chat/assist 当前仅按本人事项和北京时间区间查询，找不到匹配时返回空 answer 并走原有对话逻辑。
+2. 后台投递默认关闭。需要投递时在现有 ECS Compose 后叠加 docker-compose.push.yml，PUSH_BACKEND_IMAGE 指向同版后端镜像，配置同库 DATABASE_URL。网页需要 VAPID 公私钥、联系地址和根路径可访问的 /reminder-sw.js。微信需要已绑定账号、正式小程序凭据和审核通过的模板与两个对应字段。机密仅通过部署环境提供。
+3. 配置好至少一个渠道后设置 PUSH_ENABLED=true，启用 push profile 且只运行一个 push-worker。先在测试账号主动订阅，核对后台、离线、取消、暂停、真机跳转和过期订阅清理。投递前占位，网络结果不明时不重发，日志 Delivery unconfirmed 需人工核实。回退先停 worker 并关闭开关，保留新表。

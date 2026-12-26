@@ -9,11 +9,14 @@ export interface FocusTimer extends ClockState {
   mode: "free" | "recite" | "problems" | "mock";
   description: string;
   subjectId?: number | null;
+  collectionId?: number | null;
   targetSec: number | null;
   clientId: string;
 }
 export interface RunningTimer extends ClockState {
   taskId: number;
+  roundId?: string;
+  retryOnly?: boolean;
 }
 type Snapshot = { kind: "focus"; timer: FocusTimer } | { kind: "task"; timer: RunningTimer };
 const prefix = "studyflow:timer:v1:";
@@ -61,6 +64,7 @@ export function snapshot(owner: string | null): Snapshot | null {
     if (value.kind !== "focus") return null;
     const f = value.timer;
     if (f.subjectId != null && !positive(f.subjectId)) return null;
+    if (f.collectionId != null && !positive(f.collectionId)) return null;
     if (typeof f.description !== "string" || typeof f.clientId !== "string" || !f.clientId ||
         !["free", "recite", "problems", "mock"].includes(f.mode) ||
         !(f.targetSec === null || positive(f.targetSec))) return null;

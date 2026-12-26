@@ -121,7 +121,7 @@ function AccountFocus({ username }: { username: string }) {
       setCatalogReady(true)
       setSubjects(items)
       select(old=>items.some(s=>s.id===old)?old:null)
-    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'科目暂时无法读取',icon:'none'})}})
+    }).catch(()=>{if(owner===ownerRef.current){setCatalogReady(true);Taro.showToast({title:'事项暂时无法读取',icon:'none'})}})
     const study=takeStudy('focus',owner,guideToken)
     if(study?.minutes){
       if(focusBusy(owner)||readTask()||askRecord||description.trim()){
@@ -255,13 +255,12 @@ function AccountFocus({ username }: { username: string }) {
           if (ownerRef.current === owner) setTimer(currentFocus())
         }
       )
-    const succeed = (message: string, id=rec.subjectId, minutes=rec.minutes) => {
+    const succeed = (message: string) => {
       clear()
       saveFocus(null)
       if (ownerRef.current === owner) {
         setTimer(null)
-        const label=subjects.find(s=>s.id===id)?.name
-        setReceipt(label ? '本次专注 '+minutes+' 分钟，已计入「'+label+'」' : '已记录 '+minutes+' 分钟')
+        setReceipt('已记录 '+rec.minutes+' 分钟')
         notify(message)
       }
     }
@@ -273,12 +272,11 @@ function AccountFocus({ username }: { username: string }) {
         return
       }
       if (rec.taskId !== null) {
-        // 关联任务：服务端 complete 同事务写入学习事件（clientId=task:{id} 去重）
-        const done=await api.completeTask(rec.taskId, rec.seconds)
-        // 任务已完成，清掉关联，避免下次重复尝试完成
+        await api.recordRound(rec.taskId,rec.minutes,rec.clientId)
         Taro.removeStorageSync(focusTaskKey(owner))
         if (ownerRef.current === owner) setTask(null)
-        succeed("已记录，任务完成！",done.subjectId===undefined?rec.subjectId:done.subjectId,done.actualMinutes??rec.minutes)
+        succeed("已记录，待办可继续专注")
+        if(ownerRef.current===owner)void Taro.switchTab({url:'/pages/plans/index'})
         return
       }
       const notes = rec.description.trim() ? `${modeLabel(rec.mode)}：${rec.description.trim()}` : modeLabel(rec.mode)
@@ -290,22 +288,6 @@ function AccountFocus({ username }: { username: string }) {
         // 迟到响应：账号已切换，结果丢弃；时长已由 checkpoint 留在原账号
         restore()
         return
-      }
-      // 响应可能已提交但丢失（400/网络等）：关联任务回查任务状态与历史，确认后不再重复
-      if (rec.taskId !== null) {
-        try {
-          const [all, sessions] = await Promise.all([api.listTasks({}), api.getSessions()])
-          const done = (all as Task[]).some((t) => t.id === rec.taskId && t.status === 'done')
-          const written = sessions.find((s) => s.taskId === rec.taskId)
-          if (done && written) {
-            Taro.removeStorageSync(focusTaskKey(owner))
-            if (ownerRef.current === owner) setTask(null)
-            succeed('已确认任务完成，学习记录已保存',written.subjectId??null,written.duration)
-            return
-          }
-        } catch {
-          // 回查也失败，落到下面的失败恢复
-        }
       }
       const restored = restore()
       if (ownerRef.current === owner) {
@@ -346,6 +328,7 @@ function AccountFocus({ username }: { username: string }) {
     }
     if (seconds < MIN_RECORD) {
       saveFocus(null)
+      clearTaskLink()
       notify('时间过短，本次不予记录')
       return
     }
@@ -385,6 +368,7 @@ function AccountFocus({ username }: { username: string }) {
     const current = currentFocus()
     if (askRecord && current?.clientId === askRecord.clientId && current.resumedAt === null) {
       saveFocus(null)
+      clearTaskLink()
     }
     setAskRecord(null)
   }
@@ -400,30 +384,29 @@ function AccountFocus({ username }: { username: string }) {
 
   return (
     <View className="sf-page">
-      <PageHeader title="专注" subtitle="计时与学习记录" />
+      <PageHeader title="专注" />
 
       {storageError ? (
         <View className="sf-focus-warn">本地存储不可用，计时可能无法在退出后恢复。</View>
       ) : null}
 
-      {receipt&&!timer&&<View className="sf-row" onClick={()=>Taro.navigateTo({url:'/pages/subjects/index'})}>
-        <Text className="sf-receipt">{receipt}</Text><Text className="sf-link" style={{flexShrink:0}}>查看本周分布 ›</Text></View>}
+      {receipt&&!timer&&<View className="sf-row" onClick={()=>Taro.switchTab({url:'/pages/history/index'})}>
+        <Text className="sf-receipt">{receipt}</Text><Text className="sf-link" style={{flexShrink:0}}>查看统计 ›</Text></View>}
       {/* 关联任务 */}
       <Card>
         {task ? (
           <View className="sf-focus-linked">
             <View className="sf-row">
-              <Text className="sf-muted">关联任务 · {subjects.find(s=>s.id===task.subjectId)?.name||'未选科目'}</Text>
+              <Text className="sf-muted">待办 · {subjects.find(s=>s.id===task.subjectId)?.name||'未选事项'}</Text>
               {!timer&&!saving&&<Text className="sf-link" onClick={clearTaskLink}>
                 取消关联
               </Text>}
             </View>
             <Text className="sf-focus-linked__title">{task.title}</Text>
-            <Text className="sf-muted">本次专注结束时将完成该任务并记入学习记录</Text>
           </View>
         ) : (
-          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.subjectId)?.name||'独立专注'}</Text>:
-          <SubjectField key={owner} ready={catalogReady} owner={owner} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
+          timer?<Text className="sf-muted">{subjects.find(s=>s.id===timer.subjectId)?.name||'自由专注'}</Text>:
+          <SubjectField key={owner} ready={catalogReady} items={subjects} value={selected} onChange={select} onCreated={item=>setSubjects(rows=>[...rows,item])}/>
         )}
       </Card>
 
@@ -431,7 +414,6 @@ function AccountFocus({ username }: { username: string }) {
         /* 进行中 */
         <Card>
           <View className="sf-focus-running">
-            <Text className="sf-focus-mode-label">{modeLabel(timer.mode)}</Text>
             {timer.description ? <Text className="sf-focus-desc">{timer.description}</Text> : null}
             <View
               className="sf-focus-ring"
@@ -485,7 +467,7 @@ function AccountFocus({ username }: { username: string }) {
               <>
                 <View className="sf-focus-clock">
                   <Text className="sf-focus-clock__value">{formatClock(targetMin * 60)}</Text>
-                  <Text className="sf-focus-clock__sub">计划专注时长（1–{MAX_DURATION} 分钟）</Text>
+                  <Text className="sf-focus-clock__sub">倒计时时长（1–{MAX_DURATION} 分钟）</Text>
                 </View>
                 <View className="sf-chips">
                   {DURATION_PRESETS.map((m) => (
@@ -536,29 +518,17 @@ function AccountFocus({ username }: { username: string }) {
             ) : (
               <View className="sf-focus-clock">
                 <Text className="sf-focus-clock__value">00:00</Text>
-                <Text className="sf-focus-clock__sub">正向计时，由你决定何时结束</Text>
+                <Text className="sf-focus-clock__sub">正向计时</Text>
               </View>
             )}
           </Card>
 
           <Card>
-            <Text className="sf-focus-section">学习模式</Text>
-            <View className="sf-chips">
-              {MODE_OPTIONS.map((m) => (
-                <View
-                  key={m.value}
-                  className={`sf-chip${mode === m.value ? ' sf-chip--active' : ''}`}
-                  onClick={() => setMode(m.value)}
-                >
-                  {m.label}
-                </View>
-              ))}
-            </View>
             <Input
               className="sf-input"
               value={description}
               onInput={(e) => setDescription(e.detail.value)}
-              placeholder="专注描述（选填）"
+              placeholder="专注内容（选填）"
               maxlength={60}
             />
             <AppButton loading={saving} onClick={startFocus}>
@@ -576,7 +546,7 @@ function AccountFocus({ username }: { username: string }) {
             <Text className="sf-modal__title">记录这次专注？</Text>
             <Text className="sf-modal__desc">
               本次专注 {askRecord.minutes} 分钟
-              {askRecord.taskId !== null ? '，将完成关联任务并记入学习记录' : '，记入历史记录'}
+              {askRecord.taskId !== null ? '，保留待办并记入专注记录' : '，记入历史记录'}
               。是否确认？
             </Text>
             <View className="sf-modal__actions">

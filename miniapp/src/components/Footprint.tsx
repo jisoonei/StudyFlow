@@ -19,13 +19,13 @@ export function Footprint({ data }: { data: ReturnType<typeof summarize> }) {
     if (day >= 1 && day <= length) totals[day] += row.duration
   })
   const move = (n: number) => { setOffset(offset + n); setPick(0) }
-  const older = offset > -2 && data.rows.some(row => studyDay(row.at) < start / DAY)
+  const older = offset > -2
   return <Card>
     <View className="sf-row"><Text>学习足迹</Text>
       <View className="cal-nav">
-        <Text onClick={() => older && move(-1)} style={{opacity:older?1:0.3}}>‹</Text>
+        <Text className="sf-date-step" onClick={() => older && move(-1)} style={{display:"inline-block",textAlign:"center",width:"72rpx",lineHeight:"80rpx",opacity:older?1:0.3}}>‹</Text>
         {first.getUTCFullYear()} 年 {first.getUTCMonth()+1} 月
-        <Text onClick={() => offset < 0 && move(1)} style={{opacity:offset<0?1:0.3}}>›</Text>
+        <Text className="sf-date-step" onClick={() => offset < 0 && move(1)} style={{display:"inline-block",textAlign:"center",width:"72rpx",lineHeight:"80rpx",opacity:offset<0?1:0.3}}>›</Text>
       </View>
     </View>
     <View className="cal-grid">

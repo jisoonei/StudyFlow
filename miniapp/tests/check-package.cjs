@@ -14,14 +14,12 @@ const expected = [
   'focus',
   'profile',
   'login',
-  'collections',
   'subjects',
-  'desk',
   'assistant',
   'history',
   'hub'
 ].map((name) => 'pages/' + name + '/index')
-if (JSON.stringify(app.tabBar.list.map((x) => x.pagePath)) !== JSON.stringify([0,1,8,2,3].map(i => expected[i])))
+if (JSON.stringify(app.tabBar.list.map((x) => x.pagePath)) !== JSON.stringify([0,1,7,6,3].map(i => expected[i])))
   blocks.add('tabs_changed')
 if (JSON.stringify(app.pages) !== JSON.stringify(expected)) blocks.add('pages_changed')
 for (const page of expected) {
@@ -37,6 +35,9 @@ if (strict && project.appid !== process.env.SF_WECHAT_APPID) blocks.add('appid_m
 let matched = false
 let bytes = 0
 let container = false
+const direct = process.env.TARO_APP_TRANSPORT === 'direct'
+const production = 'https://api.linnai.online'
+let httpsApi = false
 function inspect(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, f.name)
@@ -55,6 +56,8 @@ function inspect(dir) {
     if (/https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])(?=[:/?#"'\x60\s]|$)/i.test(js))
       blocks.add('local_api_reference')
     if (/sf_preview_v1_|offline-fixture|offline-service/.test(js)) blocks.add('preview_or_fixture')
+    if (f.name.endsWith('.js') && (js.includes(JSON.stringify(production)) || js.includes("'"+production+"'")) &&
+        js.includes('/v1/organizer') && js.includes('/auth/login')) httpsApi = true
     if (f.name.endsWith('.js') && js.includes('callContainer')) {
       container = true
       const expected = [process.env.TARO_APP_CLOUD_ENV, process.env.TARO_APP_CLOUD_SERVICE]
@@ -65,8 +68,12 @@ function inspect(dir) {
   }
 }
 inspect(root)
-if (strict && !matched) blocks.add('container_config_unconfirmed')
-if (!container) blocks.add('no_callContainer_marker')
+if (direct) {
+  if (!httpsApi || process.env.TARO_APP_API_BASE !== production) blocks.add('direct_api_unconfirmed')
+} else {
+  if (strict && !matched) blocks.add('container_config_unconfirmed')
+  if (!container) blocks.add('no_callContainer_marker')
+}
 if (bytes > 2 * 1024 * 1024) blocks.add('over_project_size_target')
 console.log(
   JSON.stringify({

@@ -1,3 +1,4 @@
+import type { Organizer } from '../lib/focusStart'
 // 小程序 HTTP 客户端：与网页端同一套 /api 契约，直连和微信云托管共用 Bearer JWT。
 import Taro from '@tarojs/taro'
 
@@ -92,7 +93,7 @@ async function send(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', dat
   return { statusCode: result.statusCode, data: result.statusCode === 204 ? undefined : result.data }
 }
 
-async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown; expectedToken?: string } = {}): Promise<T> {
+export async function request<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown; expectedToken?: string } = {}): Promise<T> {
   const token = await getToken()
   if (init.expectedToken !== undefined && (!token || token !== init.expectedToken)) {
     throw new ApiError(0, '会话已切换，请重新打开页面', true)
@@ -126,7 +127,16 @@ export interface WechatAuthResult extends AuthResult {
   isNew: boolean
 }
 
+function deviceZone(){
+  try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Shanghai'}catch{return 'Asia/Shanghai'}
+}
 export const api = {
+  pushConfig:(expectedToken:string)=>request<{templateId:string|null}>('/v1/push/config',{expectedToken}),
+  subscribeReminder:(expectedToken:string,reminderId:string,templateId:string)=>
+    request('/v1/push/wechat',{method:'POST',expectedToken,data:{reminderId,templateId,zone:deviceZone()}}),
+  readOrganizer: (expectedToken:string) => request<Organizer>('/v1/organizer',{expectedToken}),
+  writeOrganizer: (expectedToken:string, data:Organizer) =>
+    request<{revision:number}>('/v1/organizer',{method:'PUT',data,expectedToken}),
   health: () => request<{ status: string }>('/v1/health'),
   login: (username: string, password: string) =>
     request<AuthResult>('/auth/login', { method: 'POST', data: { username, password } }),
@@ -135,7 +145,7 @@ export const api = {
   wechatLogin: (code: string) =>
     request<WechatAuthResult>('/auth/wechat/login', { method: 'POST', data: { code } }),
   bindWechat: (code: string, expectedToken?: string) => request<{ username: string }>('/auth/bind', { method: 'POST', data: { code }, expectedToken }),
-  me: () => request<{ username: string }>('/auth/me'),
+  me: (expectedToken?:string) => request<{ username: string }>('/auth/me',{expectedToken}),
 
   getDashboardSummary: async (): Promise<HomeSummary> => {
     const s = await request<HomeSummary>('/v1/dashboard/summary')
@@ -152,10 +162,13 @@ export const api = {
     request<Goal>('/goal', { method: 'PUT', data: { dailyMinutes }, expectedToken }),
 
   // ---- 科目：仅查询/创建/删除（不提供编辑接口） ----
+  collectionCatalog: async () => (await request<TaskCollection[]>('/collections')).map((c,i)=>({
+    ...c,color:['#8B63CC','#CDB8F5','#F58FA6','#FFE08A','#A78BDC'][i%5]
+  })),
   listSubjects: () => request<Subject[]>('/subjects'),
   createSubject: (name: string, color: string) =>
     request<number>('/subjects', { method: 'POST', data: { name, color } }),
-  updateSubject: (id:number, name:string, color:string) => request<Subject>(`/subjects/${id}`, {method:'PUT',data:{name,color}}),
+  updateSubject: (id:number, name:string, color:string, archived?:boolean) => request<Subject>(`/subjects/${id}`, {method:'PUT',data:{name,color,archived}}),
   deleteSubject: (id: number) => request<void>(`/subjects/${id}`, { method: 'DELETE' }),
 
   // ---- 集合 ----
@@ -181,6 +194,10 @@ export const api = {
   updateTask: (id: number, patch: TaskPatch & { expectedVersion: string }, expectedToken: string) =>
     request<Task>(`/v1/reliable/tasks/${id}`, { method: 'PUT', data: patch, expectedToken }),
   deleteTask: (id: number) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
+  restoreTask: (t: Task) => request<Task>(`/v1/tasks/${t.id}/restore?completedAt=${t.completedAt??0}`,{method:'POST',data:{}}),
+  markDone: (id:number) => request<Task>(`/v1/tasks/${id}/mark-done`,{method:'POST',data:{}}),
+  recordRound: (id:number,duration:number,clientId:string) =>
+    request<number>(`/v1/tasks/${id}/sessions`,{method:'POST',data:{duration,clientId}}),
   completeTask: (id: number, actualSeconds: number) =>
     request<Task>(`/tasks/${id}/complete`, { method: 'POST', data: { actualSeconds } }),
 
@@ -190,5 +207,5 @@ export const api = {
       method: 'POST',
       data: { subjectId, duration, notes, clientId }
     }),
-  getSessions: () => request<Session[]>('/sessions')
+  getSessions: () => request<Session[]>('/sessions?focus=1')
 }

@@ -1,3 +1,4 @@
+import StudyDesk from "../components/StudyDesk";
 import { MobileMore, type Page } from "../components/Layout";
 import {
   CalendarDays,
@@ -15,9 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Trend,
-  Subjects,
-  Periods,
   Milestones,
 } from "../components/DashboardCharts";
 import { buildDashboardAnalytics, local } from "../lib/dashboardAnalytics";
@@ -112,7 +110,7 @@ export default function DashboardPage({
             <span>{profile?.avatar ?? "🦦"}</span><i><Pencil size={12} /></i>
           </button>
           <div className="sf-dashboard-greeting">
-            <p>学习面板　·　{date}</p>
+            <p>{date}</p>
             <h1 title={profile?.name}>{profile?.name || "同学"}，你好！</h1>
             {profile?.signature?.trim() && <p className="sf-dashboard-signature" title={profile.signature}>{profile.signature}</p>}
           </div>
@@ -199,7 +197,7 @@ export default function DashboardPage({
               data-ocid="dashboard.plan.card"
             >
               <div className="sf-heading">
-                <h2>计划进度</h2>
+                <h2>待办进度</h2>
                 <button type="button" onClick={onStartPlan}>
                   {pending.length} 项待办
                   <ChevronRight size={16} />
@@ -218,7 +216,7 @@ export default function DashboardPage({
               )}
               {!list.length ? (
                 <button type="button" onClick={onStartPlan}>
-                  暂无待办，去添加计划
+                  新建待办
                 </button>
               ) : (
                 <ul className={expanded ? "expanded" : ""}>
@@ -233,7 +231,7 @@ export default function DashboardPage({
                       <small>
                         {t.status === "done"
                           ? "今日完成"
-                          : `${t.plannedMinutes} 分钟`}
+                          : t.timerMode==="up"?"正向计时":`${t.plannedMinutes} 分钟`}
                       </small>
                       {t.status === "todo" ? (
                         <button
@@ -264,15 +262,14 @@ export default function DashboardPage({
                 </button>
               )}
             </section>
-            <Trend data={data} />
-            <Subjects data={data} />
+            <StudyDesk />
             <Footprints
               dashboard={data}
               value={calendar}
               onChange={onMonth}
               onSelect={onDetail}
             />
-            <Periods data={data} />
+
             <Milestones data={data} />
           </div>
         </>
@@ -304,10 +301,10 @@ export default function DashboardPage({
           data-ocid="dashboard.primary_button"
         >
           <img className="md:hidden" src="/shortcuts/planner.webp" alt="" />
-          <span className="md:hidden">学习计划</span>
+          <span className="md:hidden">我的待办</span>
           <span className="sf-action-icon hidden md:grid"><ListChecks size={23} strokeWidth={1.75} /></span>
           <span className="sf-action-copy hidden md:flex">
-            <span className="sf-action-title">学习计划</span>
+            <span className="sf-action-title">我的待办</span>
             <span className="sf-action-subtitle">安排下一项学习任务</span>
           </span>
           <ChevronRight className="sf-action-arrow hidden md:block" size={19} strokeWidth={1.75} />

@@ -60,6 +60,7 @@ export default function App() {
     if (value.kind==="focus") setReminderLaunch({kind:"focus",mode:"free",minutes:value.minutes,description:""});
   }
   function navigate(page: Page, detail?: CalendarState) {
+    if(page==="plan" && getActiveTimer()==="focus") page="focus";
     setPrefill(null);
     setReminderDraft(null);
     setReminderLaunch(null);
@@ -68,11 +69,11 @@ export default function App() {
       "",
     );
     history.pushState(
-      { page, calendar: detail ?? calendar, analysis: !!detail },
+      { page, calendar: detail ?? calendar, analysis: page === "history" },
       "",
     );
     setCurrentPage(page);
-    setAnalysis(!!detail);
+    setAnalysis(page === "history");
     if (detail) setCalendar(detail);
     window.scrollTo(0, 0);
   }
@@ -90,6 +91,18 @@ export default function App() {
     return () => window.removeEventListener("popstate", restore);
   }, []);
 
+  useLayoutEffect(()=>{
+    if(!token||!username||!("serviceWorker" in navigator))return;
+    const url=new URL(location.href);
+    if(url.searchParams.get("view")==="reminders"){
+      url.searchParams.delete("view");
+      history.replaceState(history.state,"",url);
+      setCurrentPage("reminders");
+    }
+    const receive=(e:MessageEvent)=>{if(e.data==="sf-open-reminders")setCurrentPage("reminders")};
+    navigator.serviceWorker.addEventListener("message",receive);
+    return ()=>navigator.serviceWorker.removeEventListener("message",receive);
+  },[token,username]);
   if (isInitializing) {
     return (
       <div className="min-h-screen flex items-center justify-center sf-a1-canvas">
@@ -174,7 +187,7 @@ export default function App() {
           </div>
         );
       case "plan":
-        return <PlanPage prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
+        return <PlanPage onFree={()=>navigate("focus")} prefill={draft?.kind==="task"?draft:null} onSchedule={scheduleReminder} reminderTask={reminderLaunch?.kind==="task"?reminderLaunch:null} />;
       case "history":
         return (
           <HistoryPage

@@ -5,6 +5,7 @@ import json
 import time
 from typing import Annotated, Literal
 
+from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
@@ -77,10 +78,18 @@ def _page(db, uid, model, stamp, filters, where, limit, cursor):
     return page(items=rows[:limit], asOf=now, nextCursor=token)
 
 
+def page_response(request, page, fields):
+    if request.query_params.get("focus") == "1":
+        return page
+    return JSONResponse(page.model_dump(mode="json", by_alias=True,
+                        exclude={"items": {"__all__": fields}}))
+
+
 @router.get("/sessions/page")
 def sessions_page(
     request: Request, db: Session = Depends(get_db), limit: Limit = 30,
     cursor: Cursor | None = None, startMs: Millis = 0, endMs: Millis | None = None,
+    collectionId: Annotated[int, Query(ge=0)] | None = None,
     subjectId: Id | None = None, taskId: Id | None = None,
 ) -> schemas.SessionPage:
     with db:
@@ -90,12 +99,15 @@ def sessions_page(
         where = [Event.deleted_at.is_(None), Event.duration > 0, Event.timestamp >= startMs]
         if endMs is not None:
             where.append(Event.timestamp < endMs)
+        if collectionId is not None:
+            where.append(Event.collection_id == (collectionId or None))
         if subjectId is not None:
             where.append(Event.subject_id == subjectId)
         if taskId is not None:
             where.append(Event.task_id == taskId)
-        return _page(db, uid, Event, Event.timestamp, [startMs, endMs, subjectId, taskId],
+        page = _page(db, uid, Event, Event.timestamp, [startMs, endMs, subjectId, taskId, collectionId],
                      where, limit, cursor)
+        return page_response(request, page, {"collection_id", "collection_name_snapshot"})
 
 
 @router.get("/tasks/page")
@@ -111,7 +123,8 @@ def tasks_page(
             where.append(Task.status == status)
         if collectionId is not None:
             where.append(Task.collection_id == (collectionId or None))
-        return _page(db, uid, Task, Task.created_at, [status, collectionId], where, limit, cursor)
+        page = _page(db, uid, Task, Task.created_at, [status, collectionId], where, limit, cursor)
+        return page_response(request, page, {"timer_mode"})
 
 
 @router.get("/tasks/lookup")
@@ -125,7 +138,10 @@ def lookup(
             raise HTTPException(422, "任务 ID 无效")
         rows = db.scalars(select(Task).where(Task.user_id == uid, Task.id.in_(ids)))
         found = {row.id: schemas.TaskOut.model_validate(row) for row in rows}
-        return [found[i] for i in dict.fromkeys(ids) if i in found]
+        result = [found[i] for i in dict.fromkeys(ids) if i in found]
+        if request.query_params.get("focus") == "1":
+            return result
+        return JSONResponse([row.model_dump(by_alias=True, exclude={"timer_mode"}) for row in result])
 
 
 @router.get("/dashboard/analytics")
@@ -160,7 +176,11 @@ def analytics(
             .where(*where).group_by(category).order_by(category)
         )
         labels = {-2: "missing-subject", -1: "task-unclassified", 0: "free"}
+        collections = db.execute(select(Event.collection_id, *totals).where(*where)
+                                 .group_by(Event.collection_id).order_by(Event.collection_id))
         return schemas.DashboardAnalytics(
+            collections=[schemas.SubjectGroup(key=f"collection:{cid}" if cid else "unclassified",
+                          minutes=m,count=n) for cid,m,n in collections],
             asOf=now, startMs=startMs, endMs=endMs,
             totalMinutes=sum(d.minutes for d in days), count=sum(d.count for d in days),
             days=days,
@@ -202,6 +222,9 @@ def _web_summary(request: Request, db: Session) -> schemas.WebSummary:
         subject = case((Event.subject_id.is_(None), None),
                        (Subject.id.is_(None), -1), else_=Subject.id).label("category")
         linked = Event.task_id.is_not(None).label("linked")
+        collection_view = request.query_params.get("focus") == "1"
+        if collection_view:
+            subject = Event.collection_id
         groups = db.execute(
             select(subject, linked, period, func.sum(Event.duration), func.count())
             .select_from(Event)
@@ -209,7 +232,7 @@ def _web_summary(request: Request, db: Session) -> schemas.WebSummary:
             .where(*_events(uid, max(0, start), now + 1, now))
             .group_by(subject, linked, period)
         )
-        week = [schemas.WebBucket(subjectId=s, linked=link, startHour=h * 6,
+        week = [schemas.WebBucket(subjectId=None if collection_view else s, collectionId=s if collection_view else None, linked=link, startHour=h * 6,
                                    minutes=m, count=n) for s, link, h, m, n in groups]
         return schemas.WebSummary(
             asOf=now, days=days, week=week, studyDays=len(daily),

@@ -1,3 +1,4 @@
+import BackgroundPush from "../components/BackgroundPush";
 import { SyncStatus } from "../components/OrganizerSync";
 import { withReminderWrite } from "../lib/reminderWrite";
 import type { Prefill } from "../lib/companion/parse";
@@ -12,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Bell, BellRing, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useGetTasks, useGetCollections } from "../hooks/useQueries";
+import { useGetTasks, useGetSubjects } from "../hooks/useQueries";
 import { useAuth } from "../hooks/useAuth";
 import { daysLeft, loadCountdowns } from "../lib/countdowns";
 import { toast } from "sonner";
@@ -33,7 +34,7 @@ function displayTime(at:number){return new Date(at).toLocaleTimeString("zh-CN",{
 export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefill:Extract<Prefill,{kind:"reminder"}>|null;initialDraft:ReminderDraftRequest|null;onOpenTarget:(r:Reminder)=>Promise<boolean>}) {
   const {username}=useAuth();
   const tasks=useGetTasks("todo");
-  const collections=useGetCollections();
+  const collections=useGetSubjects();
   const exams=loadCountdowns().filter(e=>daysLeft(e.date)>=0);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const busy=useRef(false);
@@ -82,7 +83,7 @@ export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefi
     if(tasks.isError)return "暂时无法读取任务";
     if(!tasks.data)return "正在读取任务";
     const t=tasks.data.find(x=>x.id===link.taskId);
-    return t?[r.title===t.title?null:t.title,t.plannedMinutes+" 分钟",t.collectionId==null?"未分组":collections.data?.find(c=>c.id===t.collectionId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
+    return t?[r.title===t.title?null:t.title,t.plannedMinutes+" 分钟",t.subjectId==null?null:collections.data?.find(c=>c.id===t.subjectId)?.name].filter(Boolean).join(" · "):"任务已完成或删除";
   };
   const targetAvailable=(r:Reminder)=>{
     const l=r.link;
@@ -141,12 +142,12 @@ export default function RemindersPage({prefill,initialDraft,onOpenTarget}:{prefi
       <div className="sf-reminder-setting"><div><strong>系统通知</strong><p>{permission==="granted"?"已授权（浏览器支持时生效）":permission==="denied"?"已拒绝，请在浏览器站点权限中开启":permission==="unsupported"?"此浏览器不支持当前网页通知方式":"尚未授权"}</p></div><button type="button" disabled={permission!=="default"} onClick={async()=>setPermission(await requestReminderPermission())}>{permission==="default"?"开启通知":permission==="granted"?"已授权":permission==="denied"?"已拒绝":"不可用"}</button></div>
       <div className="sf-reminder-setting"><div><strong>提醒音</strong><p>浏览器允许播放时响起；刷新后可能需要再次测试。</p></div><Switch aria-label="提醒音" checked={settings.sound} onCheckedChange={async v=>{try{saveReminderSettings({sound:v});setSettings({sound:v});if(v&&!(await playReminderSound(true)))toast.warning("当前浏览器未允许播放提示音");}catch{toast.error("设置保存失败");}}}/></div>
       <button className="sf-reminder-test" type="button" onClick={test}><BellRing size={17}/>发送测试提醒</button>
-      <p className="sf-reminder-note">提醒按设备本地时间触发，通知权限和提示音由各设备单独设置。网页关闭、系统休眠或浏览器冻结时不能保证准时通知；重新进入后可补发最近24小时内符合条件的新提醒（旧计划首次最多补发5分钟内）。真正离线推送与跨设备同步待后端接入。</p>
+      <BackgroundPush/>
     </section></DialogContent></Dialog>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sf-compact-dialog sf-reminder-editor" style={viewport} onOpenAutoFocus={e=>{if(window.matchMedia("(max-width:767px)").matches)e.preventDefault();}}><DialogHeader><DialogTitle>{editing?"编辑提醒":"新建提醒"}</DialogTitle><DialogDescription>选择学习安排，再设定提醒时间和重复方式。</DialogDescription></DialogHeader>
       <form className="sf-profile-form" onSubmit={submit}><div className="sf-profile-fields">
         <div className="sf-reminder-field"><Label>关联学习安排</Label><div className="sf-reminder-choice sf-reminder-kind-choice">{[["task","学习任务"],["focus","预约专注"],["exam","倒数日"],["custom","自定义"]].map(([id,label])=><button key={id} type="button" aria-pressed={(draft.link?.kind??"custom")===id} onClick={()=>chooseKind(id)}>{label}</button>)}</div></div>
-        {draft.link?.kind==="task"&&<div className="sf-reminder-field"><Label htmlFor="reminder-task">选择待办任务</Label><select id="reminder-task" value={draft.link.taskId} onChange={e=>{const t=tasks.data?.find(x=>x.id===Number(e.target.value));if(t&&username)setDraft(d=>({...d,title:t.title,link:{kind:"task",taskId:t.id,owner:username}}));}}><option value={-1}>选择任务</option>{(tasks.data??[]).map(t=><option key={t.id} value={t.id}>{t.title}（{t.plannedMinutes} 分钟）</option>)}</select>{tasks.isError?<p>任务读取失败，请重试或改为自定义。</p>:tasks.isLoading?<p>正在读取任务…</p>:!tasks.data?.length?<p>暂无待办，请先到学习计划添加。</p>:null}{draft.link.owner!==username&&<p>原关联账号不同，请重新选择。</p>}</div>}
+        {draft.link?.kind==="task"&&<div className="sf-reminder-field"><Label htmlFor="reminder-task">选择待办任务</Label><select id="reminder-task" value={draft.link.taskId} onChange={e=>{const t=tasks.data?.find(x=>x.id===Number(e.target.value));if(t&&username)setDraft(d=>({...d,title:t.title,link:{kind:"task",taskId:t.id,owner:username}}));}}><option value={-1}>选择任务</option>{(tasks.data??[]).map(t=><option key={t.id} value={t.id}>{t.title}（{t.timerMode==="up"?"正向计时":t.plannedMinutes+" 分钟"}）</option>)}</select>{tasks.isError?<p>任务读取失败，请重试或改为自定义。</p>:tasks.isLoading?<p>正在读取任务…</p>:!tasks.data?.length?<p>暂无待办，请先到专注页添加。</p>:null}{draft.link.owner!==username&&<p>原关联账号不同，请重新选择。</p>}</div>}
         {draft.link?.kind==="exam"&&<div className="sf-reminder-field"><Label htmlFor="reminder-exam">选择倒数日</Label><select id="reminder-exam" value={draft.link.examId} onChange={e=>{const exam=exams.find(x=>x.id===e.target.value);if(exam)setDraft(d=>({...d,title:exam.name,link:{kind:"exam",examId:exam.id}}));}}><option value="">选择倒数日</option>{exams.map(e=><option key={e.id} value={e.id}>{e.name}（{e.date}）</option>)}</select>{!exams.length&&<p>暂无可选倒数日，请在开始专注中添加倒数日。</p>}</div>}
         {draft.link?.kind==="focus"&&<div className="sf-reminder-field"><Label htmlFor="reminder-focus-mode">专注模式</Label><select id="reminder-focus-mode" value={draft.link.mode} onChange={e=>setDraft(d=>d.link?.kind==="focus"?{...d,link:{...d.link,mode:e.target.value as keyof typeof FOCUS_MODES}}:d)}>{Object.entries(FOCUS_MODES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><Label htmlFor="reminder-focus-duration">时长（不限时或 1–180 分钟）</Label><Input id="reminder-focus-duration" type="number" min={1} max={180} step={1} value={draft.link.minutes??""} placeholder="留空为不限时" onChange={e=>setDraft(d=>d.link?.kind==="focus"?{...d,link:{...d.link,minutes:e.target.value===""?null:Number(e.target.value)}}:d)}/><Label htmlFor="reminder-focus-description">专注内容</Label><Input id="reminder-focus-description" value={draft.link.description} onChange={e=>setDraft(d=>d.link?.kind==="focus"?{...d,link:{...d.link,description:e.target.value}}:d)} maxLength={300}/></div>}
         <div className="sf-reminder-field"><Label htmlFor="reminder-title">标题</Label><Input id="reminder-title" value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))} placeholder="例如：英语听力训练" maxLength={100}/></div>

@@ -1,3 +1,4 @@
+import {distribution,addHours} from './focusItems'
 import { studyDay, summarize } from './study'
 import type { Subject } from '../api/types'
 
@@ -23,11 +24,9 @@ export function bounds(mode:Mode, anchor:number, start:number, end:number, today
     mode==='月'?[month(0),month(1)-1]:mode==='周'?[monday,monday+6]:[anchor,anchor]
   return {from,to:Math.min(today,to)}
 }
-export function report(rows:Rows, subjects:Subject[], from:number, to:number) {
+export function report(rows:Rows, subjects:Subject[], from:number, to:number, tasks:{id:number;title:string}[]=[]) {
   if(!Number.isInteger(from)||!Number.isInteger(to)||from>to) throw Error('日期区间无效')
   const days=to-from+1
-  const lookup=new Map(subjects.map(s=>[s.id,s]))
-  const groups=new Map<number|null,{id:number|null;name:string;minutes:number;color:string}>()
   const hours=Array<number>(24).fill(0)
   const daily=new Map<number,number>()
   const selected:Rows=[]
@@ -38,13 +37,7 @@ export function report(rows:Rows, subjects:Subject[], from:number, to:number) {
     selected.push(row)
     total+=row.duration
     daily.set(day,(daily.get(day)||0)+row.duration)
-    hours[new Date(row.at+28800000).getUTCHours()]+=row.duration
-    const id=row.subjectId??null
-    const subject=id===null?null:lookup.get(id)
-    const group=groups.get(id)??{id,name:subject?.name??(id===null?'未归科':'已移除科目 #'+id),
-      minutes:0,color:subject&&/^#[a-f0-9]{6}$/i.test(subject.color)?subject.color:'#A29AB7'}
-    group.minutes+=row.duration
-    groups.set(id,group)
+    addHours(hours,row.at,row.duration)
   }
   // At most 31 bars. Short intervals retain daily detail, long ones use calendar months.
   const bins:{from:number;to:number;minutes:number}[]=[]
@@ -67,7 +60,7 @@ export function report(rows:Rows, subjects:Subject[], from:number, to:number) {
   const comparable=days<=366 && rows.length>0 && studyDay(rows[rows.length-1].at)<=from-days
   return {total,days,active:daily.size,count:selected.length,selected,hours,bins,
     avg:total/days,activeAvg:total/(daily.size||1),delta:comparable?total-previous:null,
-    groups:Array.from(groups.values()).sort((a,b)=>b.minutes-a.minutes)}
+    groups:distribution(selected,subjects,tasks)}
 }
 
 // Compare two complete seven-day windows ending yesterday.
@@ -76,7 +69,7 @@ export function change(rows:Rows,subjects:Subject[],from:number,today:number){
   const a=report(rows,subjects,today-14,today-8)
   const b=report(rows,subjects,today-7,today-1)
   if(!a.count&&!b.count)return null
-  const diff=new Map<number|null,{name:string;delta:number}>()
+  const diff=new Map<string,{name:string;delta:number}>()
   for(const g of a.groups)diff.set(g.id,{name:g.name,delta:-g.minutes})
   for(const g of b.groups)diff.set(g.id,{name:g.name,delta:(diff.get(g.id)?.delta||0)+g.minutes})
   const main=Array.from(diff.values()).sort((x,y)=>Math.abs(y.delta)-Math.abs(x.delta))[0]

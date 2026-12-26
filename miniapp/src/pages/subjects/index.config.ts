@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: '科目'
+  navigationBarTitleText: '事项'
 })

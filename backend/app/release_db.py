@@ -53,10 +53,12 @@ def migrate(url):
         tables = set(inspect(conn).get_table_names())
         require("alembic_version" in tables, "Not a StudyFlow backup")
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
-        require(version in (["c3d6e9f12a45"], ["b21700000001"], [head]), "Unsupported backup version")
+        require(version in (["c3d6e9f12a45"], ["b21700000001"], ["b22000000001"], ["b22300000001"], ["b22500000001"], [head]), "Unsupported backup version")
         from app.models import Base
         expected = set(Base.metadata.tables) | {"alembic_version"}
         if version != [head]:
+            expected -= {"chat_archives", "push_targets", "push_receipts"}
+        if version not in (["b22000000001"], ["b22300000001"], ["b22500000001"], [head]):
             expected.discard("organizers")
         if version == ["c3d6e9f12a45"]:
             expected -= {"user_identities", "task_create_receipts", "write_receipts", "study_days"}
@@ -68,8 +70,8 @@ def migrate(url):
         verify(conn, head)
         # A restored trigger may refer to a user that only existed on the source.
         # Recreate only our verified set, from the pinned migration, before API startup.
-        if version in (["b21700000001"], [head]):
-            require(head == "b22000000001", "Review trigger definitions for new revision")
+        if version in (["b21700000001"], ["b22000000001"], ["b22300000001"], ["b22500000001"], [head]):
+            require(head == "b22600000001", "Review trigger definitions for new revision")
             revision = ScriptDirectory.from_config(cfg).get_revision("b21700000001")
             for action, sql in revision.module.trigger_statements(True):
                 conn.exec_driver_sql(f"DROP TRIGGER sf_day_{action}")
@@ -79,7 +81,8 @@ def migrate(url):
             "AND event_object_table='sessions' AND definer=CURRENT_USER()"
         ).scalar_one() == 3, "Unexpected trigger owner")
         for table, count in counts.items():
-            require(conn.exec_driver_sql(f"SELECT COUNT(*) FROM `{table}`").scalar_one() == count,
+            actual = conn.exec_driver_sql(f"SELECT COUNT(*) FROM `{table}`").scalar_one()
+            require(actual == count or (table == "collections" and count <= actual <= count + counts["subjects"]),
                     "Row count changed during migration")
     print(f"PASS {version[0]} -> {head}, row counts and daily totals")
 

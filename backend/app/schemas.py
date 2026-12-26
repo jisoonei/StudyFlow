@@ -4,11 +4,13 @@ JSON 字段沿用前端原契约的 camelCase 命名（如 dailyGoal / subjectId
 从而让前端页面改动最小化（仅 bigint → number）。
 """
 
+from typing import Literal
 from pydantic import UUID4, BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
 
 class SubjectOut(BaseModel):
+    archived: bool = False
     model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
 
     id: int
@@ -26,6 +28,8 @@ class SubjectCreate(BaseModel):
 
 
 class SessionOut(BaseModel):
+    collection_id: int | None = None
+    collection_name_snapshot: str | None = None
     model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
 
     id: int
@@ -47,6 +51,7 @@ class SessionOut(BaseModel):
 
 
 class SessionCreate(BaseModel):
+    collection_id: int | None = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     subject_id: int | None = None  # None = 专注记录（不绑科目）
@@ -119,6 +124,7 @@ class CollectionRename(BaseModel):
 
 
 class TaskOut(BaseModel):
+    timer_mode: Literal["up", "down"] = "down"
     model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
 
     id: int
@@ -133,6 +139,7 @@ class TaskOut(BaseModel):
 
 
 class TaskCreate(BaseModel):
+    timer_mode: Literal["up", "down"] = "down"
     subject_id: int | None = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
@@ -143,6 +150,7 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    timer_mode: Literal["up", "down"] = "down"
     subject_id: int | None = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
@@ -310,6 +318,7 @@ class DashboardAnalytics(BaseModel):
     totalMinutes: int
     count: int
     days: list[DayGroup]
+    collections: list[SubjectGroup] = []
     subjects: list[SubjectGroup]
     periods: list[PeriodGroup]
 
@@ -320,6 +329,7 @@ class WebDay(BaseModel):
 
 
 class WebBucket(MinutesCount):
+    collectionId: int | None = None
     subjectId: int | None
     linked: bool
     startHour: int
@@ -371,6 +381,7 @@ class ReliableReminderOut(ReminderOut):
 
 
 class SubjectEdit(BaseModel):
+    archived: bool | None = None
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_min_length=1)
     name: str
     color: str

@@ -1,0 +1,33 @@
+# Optional overlay after b226. Supply secrets from the deployment environment only.
+x-push: &push
+  PUSH_ENABLED: "${PUSH_ENABLED:-false}"
+  VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY:-}"
+  VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY:-}"
+  VAPID_SUBJECT: "${VAPID_SUBJECT:-}"
+  WECHAT_APPID: "${WECHAT_APPID:-}"
+  WECHAT_SECRET: "${WECHAT_SECRET:-}"
+  WECHAT_REMINDER_TEMPLATE: "${WECHAT_REMINDER_TEMPLATE:-}"
+  WECHAT_TITLE_FIELD: "${WECHAT_TITLE_FIELD:-}"
+  WECHAT_TIME_FIELD: "${WECHAT_TIME_FIELD:-}"
+services:
+  backend:
+    environment: *push
+  push-worker:
+    profiles: [push]
+    image: ${PUSH_BACKEND_IMAGE:?Use the same migrated image as backend}
+    command: ["python", "-m", "app.push_worker"]
+    environment:
+      <<: *push
+      DATABASE_URL: ${DATABASE_URL:?Use the backend database URL}
+      STUDYFLOW_SECRET: ${STUDYFLOW_SECRET:?Use the backend secret}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -8,7 +8,7 @@ export async function sendStudy(target:Target,state:Study,token:string){
   const item={target,state,token,at:Date.now()}
   next=item
   const expiry=setTimeout(()=>{if(next===item)next=undefined},10000)
-  try { await Taro.switchTab({url:'/pages/'+target+'/index'}) }
+  try { await (target==='focus'?Taro.navigateTo({url:'/pages/focus/index'}):Taro.switchTab({url:'/pages/plans/index'})) }
   catch {
     clearTimeout(expiry)
     if(next===item)next=undefined

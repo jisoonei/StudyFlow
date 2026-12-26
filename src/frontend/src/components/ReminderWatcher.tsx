@@ -1,3 +1,4 @@
+import {subscribed} from "./BackgroundPush";
 import { withReminderWrite } from "../lib/reminderWrite";
 import { useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
@@ -16,7 +17,7 @@ export default function ReminderWatcher({onOpenTarget}:{onOpenTarget:(r:Reminder
       if(triggered.length) {
         try {saveReminders(rows);} catch { /* display pending in this tab even if storage fails */ }
         for(const r of triggered) {
-          if(document.visibilityState!=="visible") showReminderNotification(r,`studyflow-${r.id}-${r.pendingAt}`);
+          if(document.visibilityState!=="visible"&&!subscribed()) showReminderNotification(r,`studyflow-${r.id}-${r.pendingAt}`);
         }
         if(loadReminderSettings().sound) void playReminderSound();
       }

@@ -45,6 +45,7 @@ export function summarize(events: Session[], now: number) {
       total += e.duration
       if (day >= monday) week += e.duration
       if (day >= today - 6) {
+        // Legacy subject lookup only. The visible pie uses focusItems.
         const key = e.subjectId ?? null
         bySubject.set(key, (bySubject.get(key) || 0) + e.duration)
       }

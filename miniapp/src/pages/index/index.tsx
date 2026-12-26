@@ -1,3 +1,8 @@
+import Desk from '../desk/index'
+import { openFocus } from '../../lib/openFocus'
+import { Footprint } from '../../components/Footprint'
+import { Milestones } from '../../components/Insights'
+import { analyze } from '../../lib/analysis'
 import { useEffect, useRef } from 'react'
 import { View, Text, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
@@ -8,12 +13,12 @@ import { useVisibleData } from '../../lib/useVisibleData'
 import { summarize, studyDay, studyTime } from '../../lib/study'
 import { snapshot } from '../../lib/timerRecovery'
 import { api, ApiError } from '../../api/client'
-import deskIcon from '../../assets/tabs/desk.png'
+import deskIcon from '../../assets/tabs/assistant.png'
 import chartIcon from '../../assets/tabs/chart.png'
 import mascot from '../../assets/mascot.webp'
 
 const tab = (page: string) => Taro.switchTab({ url: '/pages/' + page + '/index' })
-const history = () => Taro.navigateTo({ url: '/pages/history/index' })
+const history = () => Taro.switchTab({ url: '/pages/history/index' })
 
 async function loadHome() {
   const [summary, pending] = await Promise.all([
@@ -59,8 +64,14 @@ export default function IndexPage() {
   return <Home key={token} username={username} />
 }
 
+async function loadOverview(){
+  const [events,subjects,tasks]=await Promise.all([api.getSessions(),api.listSubjects().catch(()=>[]),api.listTasks().catch(()=>null)])
+  const now=Date.now(),stats=summarize(events,now)
+  return {...stats,...analyze(stats,subjects,tasks,now),events,catalog:subjects,tasks:tasks??[]}
+}
 function Home({ username }: { username: string }) {
   const { data, failed, refresh } = useVisibleData(loadHome)
+  const {data:overview}=useVisibleData(loadOverview)
   const current = snapshot(username)
   const minutes = data?.stats.today ?? 0
   const goal = data?.goal || 0
@@ -68,14 +79,14 @@ function Home({ username }: { username: string }) {
     <View className="sf-page sf-study">
       <View className="sf-row home-top">
         <View className="identity">
-          <View className="kicker">学习面板　·　{studyTime(Date.now()).slice(5,10)}</View>
+          <View className="kicker">{studyTime(Date.now()).slice(5,10)}</View>
           <View className="hello">{data?.profile?.name || username}，你好！</View>
           <Text className="sf-muted">{data?.profile?.signature || '今天也按自己的节奏来'}</Text>
         </View>
         <Image src={mascot} className="home-pal" mode="aspectFit"/>
       </View>
       <View className="quick-line">
-        <View onClick={()=>Taro.navigateTo({url:'/pages/desk/index'})}><Image src={deskIcon}/>荣誉小窝</View>
+        <View onClick={()=>tab('assistant')}><Image src={deskIcon}/>学习搭子</View>
         <View onClick={history}><Image src={chartIcon}/>统计与历史 ›</View>
       </View>
       {data?<View className="metrics" onClick={history}>
@@ -93,27 +104,29 @@ function Home({ username }: { username: string }) {
             {current.timer.resumedAt === null ? '计时已暂停' : '有未结束的计时'} · 尚未计入统计
           </View>
         )}
-        <AppButton onClick={() => tab('focus')}>{current ? '返回专注' : '开始专注'}</AppButton>
+        <AppButton onClick={() => current?openFocus(username):tab('plans')}>{current ? '返回专注' : '开始专注'}</AppButton>
       </Card>
       <Card>
         <View className="sf-row">
           <Text>我的待办</Text>
           <Text className="study-link" onClick={() => tab('plans')}>
-            查看学习计划 ›
+            查看全部待办 ›
           </Text>
         </View>
         {data &&
           (data.tasks.length ? (
             data.tasks.slice(0, 3).map((t) => (
-              <View key={t.id} className="sf-row study-line" onClick={() => tab('plans')}>
+              <View key={t.id} className="sf-row study-line" onClick={() => openFocus(username,t.id)}>
                 <Text className="study-title">{t.title}</Text>
-                <Text className="sf-muted">{t.plannedMinutes} 分钟</Text>
+                <Text className="sf-muted">{t.timerMode==='up'?'正向计时':t.plannedMinutes+' 分钟'} · 开始</Text>
               </View>
             ))
           ) : (
-            <View className="study-line sf-muted">还没有待办，可以去计划页添加。</View>
+            <View className="study-line sf-muted">暂无待办</View>
           ))}
       </Card>
+      {overview&&<Desk events={overview.events} subjects={overview.catalog} tasks={overview.tasks}/>}
+      {overview&&<><Footprint data={overview}/><Milestones data={overview}/></>}
     </View>
   )
 }

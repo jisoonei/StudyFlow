@@ -88,6 +88,10 @@ async function submitOnceMore<T>(path: string, payload: object): Promise<T> {
   }
 }
 
+export const markDone = (id:number) => submitOnceMore<Task>(`/v1/tasks/${id}/mark-done`, {});
+export const recordRound = (id:number, duration:number, clientId:string) =>
+  submitOnceMore<number>(`/v1/tasks/${id}/sessions`, {duration,clientId});
+
 const httpApi: Api = {
   // 认证
   login: (username, password) =>
@@ -104,7 +108,7 @@ const httpApi: Api = {
 
   // 学习计划
   getTasks: (status?: TaskStatus) =>
-    request<Task[]>(`${taskPath}${status ? `?status=${status}` : ""}`),
+    request<Task[]>(`${taskPath}?focus=1&includeSubject=true${status ? `&status=${status}` : ""}`),
   createTask: (input: TaskInput) =>
     submitOnceMore<number>(taskPath, reliableWrites ? { ...input, clientRequestId: input.clientRequestId ?? crypto.randomUUID() } : input),
   updateTask: (taskId, patch: TaskPatch) =>
@@ -138,7 +142,7 @@ const httpApi: Api = {
       method: "POST",
       body: JSON.stringify({ subjectId, duration, notes, clientId }),
     }),
-  getSessions: () => request<Session[]>("/sessions"),
+  getSessions: () => request<Session[]>("/sessions?focus=1"),
   deleteSession: (sessionId) =>
     request<void>(`/sessions/${sessionId}`, { method: "DELETE" }),
   updateSessionDuration: (sessionId, minutes) =>
@@ -153,6 +157,9 @@ const httpApi: Api = {
       method: "POST",
       body: JSON.stringify({ name, color, dailyGoal }),
     }),
+  updateSubject: ({id,name,color,archived}) => request<Subject>(`/subjects/${id}`, {
+    method:"PUT", body:JSON.stringify({name,color,archived}),
+  }),
   getSubjects: () => request<Subject[]>("/subjects"),
   deleteSubject: (subjectId) =>
     request<void>(`/subjects/${subjectId}`, { method: "DELETE" }),
@@ -179,5 +186,8 @@ export const taskRequests={
   create:(id:string,title:string,plannedMinutes:number)=>request<TaskReceipt>(path,{
     ...options(),method:"POST",body:JSON.stringify({clientRequestId:id,title,plannedMinutes})
   }),
-  todo:()=>request<Task[]>("/tasks?status=todo",options()),
+  todo:()=>request<Task[]>("/tasks?includeSubject=true&status=todo",options()),
 };
+
+export const restoreTask = (task:Task) =>
+  submitOnceMore<Task>(`/v1/tasks/${task.id}/restore?completedAt=${task.completedAt??0}`, {});

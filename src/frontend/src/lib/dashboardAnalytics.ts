@@ -1,6 +1,8 @@
 /** StudyFlow dashboard V1: pure, shared analytics; never add task duration to sessions. */
 export const STUDY_TIME_ZONE = "Asia/Shanghai";
 export type EventRow = {
+  title?: string|null;
+  collectionId?: number|null;
   id: number;
   subjectId?: number | null;
   taskId?: number | null;
@@ -65,7 +67,7 @@ export type WebSummary = {
   longestStreak: number;
   totalMinutes: number;
   streak: number;
-  week: {subjectId:number|null; linked:boolean; startHour:number; minutes:number; count:number}[];
+  week: {subjectId:number|null; collectionId?:number|null; linked:boolean; startHour:number; minutes:number; count:number}[];
 };
 
 export function buildDashboardAnalytics(
@@ -123,20 +125,8 @@ export function buildDashboardAnalytics(
   ];
   for (const e of week) {
     const s = e.subjectId == null ? undefined : subjectMap.get(e.subjectId);
-    const key = s
-      ? `subject:${s.id}`
-      : e.subjectId != null
-        ? "missing-subject"
-        : e.linked
-          ? "task-unclassified"
-          : "free";
-    const name =
-      s?.name ??
-      (key === "missing-subject"
-        ? "已删除或未知科目"
-        : key === "task-unclassified"
-          ? "任务学习（未归科）"
-          : "自由专注");
+    const key = e.subjectId==null?"unclassified":"subject:"+(s?.id ?? -1);
+    const name = s?.name ?? (e.subjectId==null?"未分类":"历史事项");
     const group = groups.get(key) ?? {
       key,
       name,
@@ -173,7 +163,7 @@ export function buildDashboardAnalytics(
     : [...daily.keys()].sort()[0]?.slice(0, 7) ?? currentMonth;
   const months = Array.from({ length: 3 }, (_, i) =>
     monthShift(currentMonth, -i),
-  ).filter((m) => m >= earliest);
+  );
   function calendar(month: string) {
     if (!months.includes(month))
       throw new RangeError("Month outside dashboard range");

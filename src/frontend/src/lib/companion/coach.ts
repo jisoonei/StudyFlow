@@ -1,3 +1,4 @@
+import {distribution as slices} from "../focusItems";
 import type { Api, Task } from "../../api/types";
 import {
   buildDashboardAnalytics,
@@ -95,22 +96,8 @@ async function review(
   const stamp = "截至北京时间 " + time.format(at);
   const start = week ? report.trend[0].date : report.today;
   if (subjects) {
-    const names = new Map(subjects.map((s) => [s.id, s.name]));
-    const buckets = new Map<number | null, number>();
-    for (const e of events) {
-      if (local(e.timestamp).day < start) continue;
-      const id = e.subjectId ?? null;
-      buckets.set(id, (buckets.get(id) ?? 0) + e.duration);
-    }
-    const lines = [...buckets]
-      .sort((a, b) => b[1] - a[1])
-      .map(
-        ([id, n]) =>
-          (id === null ? "未绑定" : (names.get(id) ?? "科目已不可用")) +
-          " " +
-          n +
-          " 分钟",
-      );
+    const lines = slices(events.filter(e=>local(e.timestamp).day >= start),subjects)
+      .map(item=>item.name+" "+item.minutes+" 分钟");
     return {
       text:
         stamp +
@@ -237,7 +224,7 @@ async function arrange(api: Reader, plan: Plan): Promise<Reply> {
       };
     if (exact.length > 1)
       return {
-        text: "有多项同名待办，请先在计划页核对集合和时长。",
+        text: "有多项同名待办，请先在待办页核对事项和时长。",
         page: "plan",
       };
     const preferred = exact[0];
@@ -300,22 +287,22 @@ async function arrange(api: Reader, plan: Plan): Promise<Reply> {
   const duplicate = chosen.some((t) =>
     available.some((u) => u.id !== t.id && t.title === u.title),
   );
-  const groups = duplicate ? await api.listCollections() : [];
+  const groups = duplicate ? await api.getSubjects() : [];
   return {
     text,
     plan,
     tasks: {
       total: chosen.length,
       caption: sequence ? "建议顺序" : "可选待办",
-      rows: chosen.map(({ id, title, plannedMinutes, collectionId }) => ({
+      rows: chosen.map(({ id, title, plannedMinutes, subjectId }) => ({
         id,
         title,
         plannedMinutes,
-        collectionId,
+        subjectId,
         group: duplicate
-          ? collectionId == null
-            ? "未分组"
-            : (groups.find((g) => g.id === collectionId)?.name ?? "集合不可用")
+          ? subjectId == null
+            ? "未关联"
+            : (groups.find((g) => g.id === subjectId)?.name ?? "事项不可用")
           : undefined,
       })),
     },
@@ -396,7 +383,7 @@ export async function coach(
     });
   }
   const distribution =
-    /^(?:请|帮我)?(?:看看|查一下|查看)?(?:今天|今日|近七天|近7天|最近七天|最近7天)?的?(?:各科时长|科目分布|学习分布)$/.test(
+    /^(?:请|帮我)?(?:看看|查一下|查看)?(?:今天|今日|近七天|近7天|最近七天|最近7天)?的?(?:各科时长|事项分布|科目分布|集合分布|学习分布)$/.test(
       q,
     );
   const compare =

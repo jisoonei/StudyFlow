@@ -197,7 +197,7 @@ function Personal({ token, username }: { token: string; username: string }) {
           </View>
           <View
             className="sf-row study-line"
-            onClick={() => Taro.navigateTo({ url: '/pages/history/index' })}
+            onClick={() => Taro.switchTab({ url: '/pages/history/index' })}
           >
             <Text>专注统计</Text>
             <Text className="study-link">查看 ›</Text>

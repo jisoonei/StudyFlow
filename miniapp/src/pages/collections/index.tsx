@@ -35,7 +35,7 @@ export default function CollectionsPage() {
   const create = async () => {
     const value = name.trim()
     if (!value) {
-      Taro.showToast({ title: '请输入集合名称', icon: 'none' })
+      Taro.showToast({ title: '请输入分组名称', icon: 'none' })
       return
     }
     try {
@@ -87,24 +87,24 @@ export default function CollectionsPage() {
 
   return (
     <View className="sf-page">
-      <PageHeader title="集合管理" subtitle="删除集合后，里面的任务会回到「未分组」" />
+      <PageHeader title="分组管理" />
 
       <Card>
         <Input
           className="sf-input"
-          placeholder="新集合名称"
+          placeholder="新分组名称"
           value={name}
           maxlength={20}
           onInput={(e) => setName(e.detail.value)}
         />
         <AppButton loading={loading} onClick={create}>
-          新建集合
+          新建分组
         </AppButton>
       </Card>
 
       <Card>
         {error ? <View className="sf-muted">{error}</View> : null}
-        {!loading && !items.length ? <EmptyState text="还没有集合" /> : null}
+        {!loading && !items.length ? <EmptyState text="还没有分组" /> : null}
 
         {items.map((item) => (
           <View key={item.id} className="sf-list-row">

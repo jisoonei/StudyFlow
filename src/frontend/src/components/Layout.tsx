@@ -28,8 +28,7 @@ import "./home.css";
 
 const primary = [
   ["dashboard", "首页", House],
-  ["plan", "计划", ListChecks],
-  ["focus", "专注", Timer],
+  ["plan", "专注", Timer],
   ["history", "历史", BookOpen],
   ["room", "小窝", Armchair],
 ] as const;
@@ -37,7 +36,7 @@ const extra = [
   ["reminders", "学习提醒", Bell],
   ["study-tips", "学习搭子", MessageCircle],
 ] as const;
-export type Page = (typeof primary)[number][0] | (typeof extra)[number][0];
+export type Page = "focus" | (typeof primary)[number][0] | (typeof extra)[number][0];
 interface Props {
   children: React.ReactNode;
   onEdit: () => void;
@@ -56,17 +55,6 @@ export function MobileMore({ onNavigate }: Pick<Props, "onNavigate">) {
         <Ellipsis size={21} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40 rounded-2xl p-1.5">
-        {extra.map(([id, label, Icon]) => (
-          <DropdownMenuItem
-            className="min-h-11"
-            key={id}
-            onSelect={() => onNavigate(id)}
-          >
-            <Icon />
-            {label}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
         <DropdownMenuItem className="min-h-11" onSelect={logout}>
           <LogOut />
           {previewBooks !== null ? "退出样例" : "退出登录"}
@@ -146,7 +134,7 @@ export default function Layout({
             <button
               type="button"
               key={id}
-              aria-current={currentPage === id ? "page" : undefined}
+              aria-current={currentPage === id || (id==="plan" && currentPage==="focus") ? "page" : undefined}
               onClick={() => onNavigate(id)}
               data-ocid={`nav.${id}.link`}
             >
@@ -155,8 +143,8 @@ export default function Layout({
               <span className="hidden md:inline">
                 {
                   {
-                    dashboard: "学习面板",
-                    plan: "学习计划",
+                    dashboard: "首页",
+                    plan: "专注",
                     focus: "开始专注",
                     history: "历史记录",
                     room: "荣誉小窝",

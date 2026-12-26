@@ -93,7 +93,7 @@ export default function LoginPage() {
       <View className="gate-bottom">和你一起，慢慢变好</View>
     </View>
     {help&&<HelpSheet title="账号与数据同步" close={()=>setHelp(false)}>
-      <View>登录同一个账号，待办、科目和专注记录可以在网页和小程序间同步。</View>
+      <View>登录同一个账号，待办、事项和专注记录可以在网页和小程序间同步。</View>
       <View>已有网页账号？先用原账号登录。绑定成功后，下次用微信就能回到这个账号。</View>
       <View>未绑定时继续使用微信会新建独立账号，旧记录不会自动合并。</View>
       <View className="sf-muted">小程序里的学习提醒和倒数日仅保存在本机。</View>

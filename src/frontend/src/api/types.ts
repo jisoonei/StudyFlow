@@ -4,6 +4,7 @@
 // - 单用户应用，去掉 owner
 
 export interface Subject {
+  archived?: boolean;
   id: number;
   name: string;
   color: string;
@@ -12,6 +13,8 @@ export interface Subject {
 
 // 学习事件 = 唯一的学习时长来源（专注记录 + 已完成任务），统计与历史都只读它
 export interface Session {
+  collectionId?: number | null;
+  collectionNameSnapshot?: string | null;
   id: number;
   subjectId?: number | null; // null = 专注记录（不绑科目）
   taskId?: number | null; // 由任务完成产生时记录来源任务
@@ -102,6 +105,7 @@ export interface TaskCollection {
 export type TaskStatus = "todo" | "done";
 
 export interface Task {
+  timerMode?: "up" | "down";
   version?: string;
   id: number;
   title: string;
@@ -116,6 +120,7 @@ export interface Task {
 }
 
 export interface TaskInput {
+  timerMode?: "up" | "down";
   clientRequestId?: string;
   title: string;
   description?: string | null;
@@ -125,6 +130,7 @@ export interface TaskInput {
 }
 
 export interface TaskPatch {
+  timerMode?: "up" | "down";
   expectedVersion?: string;
   title?: string;
   description?: string | null;
@@ -159,6 +165,7 @@ export interface Api {
 
   // 旧接口（过渡期保留：科目 / 目标）
   addSubject(name: string, color: string, dailyGoal: number | null): Promise<number>;
+  updateSubject(item: Subject): Promise<Subject>;
   getSubjects(): Promise<Subject[]>;
   deleteSubject(subjectId: number): Promise<void>;
   setGoal(dailyMinutes: number): Promise<void>;

@@ -1,5 +1,6 @@
 ﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, getWebSummary, webSummaryEnabled } from "../api/client";
+import { getToken } from "../lib/authToken";
 import { getActiveAccount } from "../lib/account";
 import type {
   Goal,
@@ -192,6 +193,14 @@ export function useGetSubjects() {
   });
 }
 
+export function useUpdateSubject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (item:Subject) => api.updateSubject(item),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [scopeKey(), "subjects"] }),
+  });
+}
+
 export function useAddSubject() {
   const qc = useQueryClient();
   return useMutation({
@@ -244,6 +253,7 @@ export function useGetCallerUserProfile() {
   return useQuery<UserProfile | null>({
     queryKey: [scopeKey(), "currentUserProfile"],
     queryFn: () => api.getProfile(),
+    enabled: !!getToken() && !!getActiveAccount(),
     retry: false,
   });
 }

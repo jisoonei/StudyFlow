@@ -36,7 +36,7 @@ function returnPair(pages: Session[]) {
 }
 export function recentBooks(rows: Session[], now: number) {
   const today = studyDay(now)*86400000 - 28800000
-  const events = summarize(rows.map(e=>({...e, occurredAt:e.timestamp})),now).rows
+  const events = summarize(rows,now).rows.map(e=>({...e,timestamp:e.at}))
   const books: Book[] = [];
   for (let offset = 6; offset >= 0; offset--) {
     const start = today - offset * 86400000;

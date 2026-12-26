@@ -63,6 +63,7 @@ class UserIdentity(Base):
 
 class Subject(Base):
     __tablename__ = "subjects"
+    archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
@@ -83,6 +84,8 @@ class StudySession(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    collection_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    collection_name_snapshot: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # subject_id 为空 = 专注记录（不绑科目）
     subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     task_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
@@ -115,6 +118,7 @@ class Profile(Base):
 
 
 class Collection(Base):
+    __mapper_args__ = {"batch": False}
     """待办集合：用户自命名，把同科目/同类型的任务归到一起。"""
 
     __tablename__ = "collections"
@@ -136,13 +140,14 @@ class Task(Base):
     __tablename__ = "tasks"
     subject_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     version: Mapped[str] = mapped_column(String(32), server_default="0")
-    __mapper_args__ = {"version_id_col": version, "version_id_generator": lambda _: uuid4().hex}
+    __mapper_args__ = {"batch": False,"version_id_col": version, "version_id_generator": lambda _: uuid4().hex}
 
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    timer_mode: Mapped[str] = mapped_column(String(8), default="down", server_default="down")
     planned_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     actual_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="todo")
@@ -230,3 +235,43 @@ class Organizer(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
     payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+# SQLite can recycle the largest deleted rowid. A historical reference must
+# never point at a newly created task or collection (including assistant writes).
+from sqlalchemy import event, func, select
+
+
+@event.listens_for(Task, "before_insert")
+@event.listens_for(Collection, "before_insert")
+def _retain_history_ids(mapper, connection, target):
+    if connection.dialect.name != "sqlite" or target.id is not None:
+        return
+    column = StudySession.task_id if isinstance(target, Task) else StudySession.collection_id
+    high = connection.scalar(select(func.max(column))) or 0
+    if high:
+        target.id = max(high, connection.scalar(select(func.max(type(target).id))) or 0) + 1
+
+
+class ChatArchive(Base):
+    __tablename__ = "chat_archives"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    epoch: Mapped[int] = mapped_column(Integer)
+    threads: Mapped[list] = mapped_column(JSON)
+
+
+class PushTarget(Base):
+    __tablename__ = "push_targets"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(12))
+    zone: Mapped[str] = mapped_column(String(64))
+    data: Mapped[dict] = mapped_column(JSON)
+    created: Mapped[int] = mapped_column(BigInteger)
+
+
+class PushReceipt(Base):
+    __tablename__ = "push_receipts"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created: Mapped[int] = mapped_column(BigInteger, index=True)

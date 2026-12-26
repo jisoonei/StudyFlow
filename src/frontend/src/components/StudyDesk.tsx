@@ -14,7 +14,9 @@ import {
 } from "react";
 import type { Session } from "../api/types";
 import { useAuth } from "../hooks/useAuth";
-import { useGetSessions, useGetSubjects } from "../hooks/useQueries";
+import { itemNames, itemNote } from "../lib/focusItems";
+import { validRecords } from "../lib/focusRange";
+import { useGetSessions, useGetSubjects, useGetTasks } from "../hooks/useQueries";
 import { passBook, reduceMotion } from "./studyDeskMotion";
 import "./StudyDesk.css";
 
@@ -138,6 +140,7 @@ type View = "reading" | "claim" | "stamping" | "receipt";
 export default function StudyDesk() {
   const events = useGetSessions();
   const { data: subjects } = useGetSubjects();
+  const { data: tasks } = useGetTasks();
   const { username } = useAuth();
   const [today, setToday] = useState(midnight);
   useEffect(() => {
@@ -154,7 +157,7 @@ export default function StudyDesk() {
     };
   }, [today]);
   const books = useMemo(
-    () => recentBooks(events.data ?? [], today),
+    () => recentBooks(validRecords(events.data ?? [],Date.now()), today),
     [events.data, today],
   );
   const [selected, select] = useState<number | null>(null);
@@ -195,8 +198,7 @@ export default function StudyDesk() {
   const ticket = view === "claim" || view === "stamping";
   const pair = book?.pair;
   const hasTicket = !!(pair || stamp);
-  const title = (e: Session) =>
-    e.title || subjects?.find((s) => s.id === e.subjectId)?.name || "自由专注";
+  const title = useMemo(()=>itemNames(subjects,tasks),[subjects,tasks]);
   const task = pair
     ? pair.first.title ||
       pair.first.notes?.split("：").slice(1).join("：") ||
@@ -309,7 +311,7 @@ export default function StudyDesk() {
             <time>{time(e)}</time>
             <div>
               <b>{title(e)}</b>
-              {e.notes && <small>{e.notes}</small>}
+              {itemNote(e,title(e)) && <small>{e.notes}</small>}
             </div>
             <span>{e.duration} 分</span>
           </li>

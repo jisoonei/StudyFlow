@@ -5,7 +5,7 @@ import { parse, type Prefill, type TaskDraft } from "./parse";
 
 export type Preview = Pick<
   Task,
-  "id" | "title" | "plannedMinutes" | "collectionId"
+  "id" | "title" | "plannedMinutes" | "subjectId"
 > & { group?: string };
 export type Reply = {
   text: string;
@@ -47,7 +47,7 @@ export function sameTask(a: Preview, b: Task) {
     a.id === b.id &&
     a.title === b.title &&
     a.plannedMinutes === b.plannedMinutes &&
-    a.collectionId === b.collectionId
+    a.subjectId === b.subjectId
   );
 }
 
@@ -119,11 +119,11 @@ export async function resolve(
       };
     }
     case "subjects": {
-      const rows = await api.getSubjects();
+      const rows = (await api.getSubjects()).filter(s=>!s.archived);
       return {
         text: rows.length
-          ? "你的科目有 " + rows.map((x) => x.name).join("、") + "。"
-          : "目前还没有科目。",
+          ? "你的事项有 " + rows.map((x) => x.name).join("、") + "。"
+          : "目前还没有事项。",
       };
     }
     case "recap":
@@ -205,9 +205,9 @@ export async function resolve(
           page: "plan",
         };
     }
-    if (list.length > 1) text = "匹配到多项待办，请根据集合和时长选择。";
+    if (list.length > 1) text = "匹配到多项待办，请根据事项和时长选择。";
   } else if (cmd.kind === "tasks" && cmd.ungrouped) {
-    list = rows.filter((t) => t.collectionId == null);
+    list = rows.filter((t) => t.subjectId == null);
   } else if (cmd.kind === "plan" && cmd.minutes && rows.length) {
     const limit = cmd.minutes;
     list = rows
@@ -232,15 +232,15 @@ export async function resolve(
   const duplicate = visible.some((t) =>
     list.some((other) => other.id !== t.id && other.title === t.title),
   );
-  const groups = duplicate ? await api.listCollections() : [];
+  const groups = duplicate ? await api.getSubjects() : [];
   const previews = visible.map(
-    ({ id, title, plannedMinutes, collectionId }) => ({
+    ({ id, title, plannedMinutes, subjectId }) => ({
       id,
       title,
       plannedMinutes,
-      collectionId,
+      subjectId,
       group: duplicate
-        ? (groups.find((g) => g.id === collectionId)?.name ?? "未分组")
+        ? (groups.find((g) => g.id === subjectId)?.name ?? "未关联")
         : undefined,
     }),
   );

@@ -13,10 +13,11 @@ import type { Prefill } from "../lib/companion/parse";
 import { current, resolve, sameTask, type Context, type Preview } from "../lib/companion/resolve";
 import { getToken } from "../lib/authToken";
 import { cn } from "@/lib/utils";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, ChartNoAxesColumnIncreasing, Heart, ListChecks, PencilLine } from "lucide-react";
-import { api } from "../api/client";
-import { earlier, storeThread, LIMIT, PAGE } from "../lib/companion/history";
+import {chatSync,queryFor} from "../lib/chatSync";
+import { api, request as http, USE_MOCK } from "../api/client";
+import { earlier, readThreads, storeThread, LIMIT, PAGE } from "../lib/companion/history";
 import { accountScopedKey, getActiveAccount } from "../lib/account";
 import { buildDashboardAnalytics } from "../lib/dashboardAnalytics";
 import { getActiveTimer } from "../lib/timer";
@@ -197,6 +198,44 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
   const wheelAt=useRef(-Infinity);
   const [confirmClear,setConfirmClear]=useState(false);
   const [thread,setThread] = useState("");
+  const [,refresh]=useState(0);
+  const ownerKey=getActiveAccount(), auth=getToken();
+  const cloud=useMemo(()=>{
+    if(!archiveKey||!saveHistory||!ownerKey||!auth||USE_MOCK)return;
+    const key=archiveKey+":pending";
+    const valid=()=>getActiveAccount()===ownerKey&&getToken()===auth&&localStorage.getItem(archiveKey+":off")!=="1";
+    let verified=false;
+    return chatSync({
+      get:()=>JSON.parse(localStorage.getItem(key)||"null"),
+      put:p=>localStorage.setItem(key,JSON.stringify(p)),
+      show:(items,reset)=>{
+        if(!valid())return;
+        // v1 entries were explicitly local. Keep them on this device only.
+        const legacyKey=archiveKey+":legacy";
+        const legacy=reset?[]:readThreads(legacyKey);
+        if(reset)localStorage.removeItem(legacyKey);
+        localStorage.setItem(archiveKey,JSON.stringify([...items,...legacy.filter(t=>!items.some(x=>x.id===t.id))]));
+        localStorage.setItem(archiveKey,JSON.stringify(readThreads(archiveKey)));
+        if(reset){locked.current=false;setBusy(false);openThread()}
+        refresh(n=>n+1);
+      },
+      async call(method,suffix,data){
+        if(!valid())throw Error();
+        if(!verified)verified=(await api.me()).username===ownerKey;
+        if(!verified||!valid())throw Error();
+        return http("/v1/chat/history"+suffix,{method,body:JSON.stringify(data)});
+      }
+    });
+  },[archiveKey,ownerKey,auth,saveHistory]);
+  useEffect(()=>{
+    if(!cloud)return;
+    if(archiveKey&&!localStorage.getItem(archiveKey+":pending")&&!localStorage.getItem(archiveKey+":legacy"))
+      localStorage.setItem(archiveKey+":legacy",JSON.stringify(readThreads(archiveKey)));
+    void cloud.sync();
+    window.addEventListener("online",cloud.sync);
+    const timer=setInterval(cloud.sync,60000);
+    return ()=>{clearInterval(timer);window.removeEventListener("online",cloud.sync)};
+  },[cloud,archiveKey]);
 
   useEffect(()=>{
     if (!saveHistory || !archiveKey || !messages.length || archiveKey!==accountScopedKey("studyflow:chat:v1")) return;
@@ -207,6 +246,8 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
         type,text:[text,recap && ("今日 "+recap.minutes+" 分钟，完成 "+recap.done+" 项，待办 "+recap.pending+" 项"),
           tasks?.rows.map(t=>t.title+" · "+t.plannedMinutes+" 分钟").join("、")].filter(Boolean).join(" ").slice(0,1500)
       })));
+      const active=readThreads(archiveKey)[0];
+      if(active)cloud?.save(active);
     } catch {toast.error("本机空间不足，对话未保存。",{id:"chat-storage"});}
   },[archiveKey,thread,messages,saveHistory]);
   function openThread(){
@@ -268,7 +309,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     if(list&&followLatest.current)list.scrollTop=messages.length?list.scrollHeight:0;
   },[messages,busy]);
   function loadPast(){
-    if(locked.current || !archiveKey || archiveKey!==accountScopedKey("studyflow:chat:v1"))return;
+    if(!saveHistory || locked.current || !archiveKey || archiveKey!==accountScopedKey("studyflow:chat:v1"))return;
     const next=earlier(archiveKey,thread,Math.min(shown+PAGE,Math.max(0,LIMIT-messages.length)));
     if(next.length<=past.length){
       toast.info(past.length?"已到最早的消息":"暂无更早消息",{id:"chat-start",duration:1200});
@@ -478,6 +519,17 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
     setHint("");
     if (!fromShortcut) setInput("");
     setMessages(prev=>[...prev,{id:++msgId,type:"user",text:question}]);
+    const previous=messages.slice().reverse().find(m=>m.type==="user")?.text||"";
+    if(!USE_MOCK && queryFor(question,previous)){
+      const seq=++request.current;
+      locked.current=true;setBusy(true);
+      const answer=await http<{answer:string|null}>("/v1/chat/assist",{
+        method:"POST",body:JSON.stringify({question:question.slice(0,500),previous:previous.slice(0,500)})
+      }).catch(()=>null);
+      if(seq!==request.current||auth!==getToken()||ownerKey!==getActiveAccount())return;
+      locked.current=false;setBusy(false);
+      if(answer?.answer)return append({text:answer.answer,action:{page:"history",label:"专注明细"}});
+    }
     if (localEnabled) return askLocal(question);
     const intent=getIntent(question);
     if(intent==="local"){append({text:getResponse(question)});return;}
@@ -495,7 +547,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
       if(intent==="tasks"){
         const rows=(await api.getTasks("todo")).filter(t=>t.status==="todo");
         if(!isCurrent())return;
-        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在学习计划中添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
+        append({text:rows.length?"先选一项适合现在开始的任务。下面是你的实际待办，时长来自原计划。":"目前没有待办任务，可以先在专注页添加一项。",tasks:{total:rows.length,rows:rows.slice(0,5).map(({id,title,plannedMinutes})=>({id,title,plannedMinutes}))}});
       }else{
         const [sessions,tasks]=await Promise.all([api.getSessions(),api.getTasks()]);
         if(!isCurrent())return;
@@ -555,11 +607,11 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                   {line.type==="ai"&&<CompanionAvatar className="sf-companion-message-avatar"/>}
                   <div className="sf-companion-message-content"><div className="sf-companion-bubble"><p>{line.text}</p></div></div>
                 </div>)}
-                {!!past.length && <div className="sf-past-end">以上为本机记录
+                {!!past.length && <div className="sf-past-end">历史记录
                   <button type="button" onClick={()=>{
                     if(!confirmClear)return setConfirmClear(true);
                     if(archiveKey && archiveKey===accountScopedKey("studyflow:chat:v1")){
-                      try{localStorage.removeItem(archiveKey);openThread();}catch{toast.error("清除失败");}
+                      try{localStorage.removeItem(archiveKey);localStorage.removeItem(archiveKey+":legacy");cloud?.clear();openThread();}catch{toast.error("清除失败");}
                     }
                   }}>{confirmClear?"确认清空全部对话":"清空"}</button>
                   {confirmClear&&<button type="button" onClick={()=>setConfirmClear(false)}>取消</button>}
@@ -589,7 +641,7 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
                       </button>}
                       {msg.tasks&&<div className="sf-companion-task-card"><div className="sf-companion-task-count">{msg.tasks.caption ?? "当前待办"} · {msg.tasks.total} 项</div>
                         {msg.tasks.rows.map(t=><div className="sf-companion-task-row" key={t.id}><span><strong>{t.title}</strong><small>{t.group && t.group+" · "}{t.plannedMinutes} 分钟</small></span><button type="button" onClick={()=>void selectTask(msg,t)}>开始 <ArrowRight size={14}/></button></div>)}
-                        <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加学习计划"} <ArrowRight size={15}/></button>
+                        <button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate("plan")}>{msg.tasks.total?"查看全部待办":"添加待办"} <ArrowRight size={15}/></button>
                       </div>}
                       {msg.action&&<button className="sf-companion-inline-link" type="button" onClick={()=>onNavigate(msg.action!.page)}>{msg.action.label} <ArrowRight size={15}/></button>}
                     </div>}
@@ -603,14 +655,14 @@ export default function StudyTipsPage({onNavigate,onStartTask,onPrefill}:Props){
             <form onSubmit={handleSubmit} className="sf-companion-form" data-ocid="study_tips.input.panel">
               <input ref={inputRef} onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}} value={input} onChange={e=>setInput(e.target.value)} aria-label="给学习搭子发消息" placeholder="和小水獭聊聊你的学习…" maxLength={600} data-ocid="study_tips.input"/>
               <div className="sf-companion-note">
-                <span>本地陪伴中</span><label><input type="checkbox" checked={saveHistory} disabled={busy} onChange={e=>{
+                <label><input type="checkbox" checked={saveHistory} disabled={busy} onChange={e=>{
                   if(!archiveKey)return;
                   try{
                     if(e.target.checked)localStorage.removeItem(archiveKey+":off");
                     else localStorage.setItem(archiveKey+":off","1");
                     setSaveHistory(e.target.checked);openThread();
                   }catch{toast.error("无法修改本机保存设置");}
-                }}/>本机保存</label>
+                }}/>保存对话</label>
               </div>
               <button type="submit" disabled={!input.trim() || busy} aria-label="发送消息"
                 data-ocid="study_tips.submit_button"

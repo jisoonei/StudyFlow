@@ -1,6 +1,7 @@
 import { itemNames, itemNote } from "../lib/focusItems";
 import { validRecords } from "../lib/focusRange";
 import { dateKey } from "../lib/calendar";
+import type {Period} from "../components/FocusRange";
 import Analysis from "../components/Analysis";
 import type { CalendarState } from "../components/Footprints";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ function formatDate(timestamp: number): string {
   });
 }
 
-type Range = "all" | "today" | "week" | "month";
+type Range = "selected" | "all" | "today" | "week" | "month";
 
 const RANGE_OPTIONS: Array<{ value: Range; label: string }> = [
   { value: "all", label: "全部" },
@@ -85,6 +86,7 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   const deleteSession = useDeleteSession();
   const updateDuration = useUpdateSessionDuration();
 
+  const [period,setPeriod]=useState<Period>();
   const [range, setRange] = useState<Range>("all");
   const [dayOverrides, setDayOverrides] = useState<Record<string, boolean>>({});
   const [dayLimit, setDayLimit] = useState(7);
@@ -117,11 +119,15 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
   }, [sessions, subjects, tasks]);
 
   const filtered = useMemo(() => {
+    if(range==="selected" && period) return records.filter(r=>{
+      const key=dateKey(r.time);
+      return key>=period.from && key<=period.to;
+    });
     if (range === "all") return records;
     const now = Date.now();
     const from = range === "month" ? dateKey(now).slice(0, 7) + "-01" : dateKey(now - (range === "today" ? 0 : 6 * 86400000));
     return records.filter((r) => dateKey(r.time) >= from && r.time <= now);
-  }, [records, range]);
+  }, [records, range, period]);
 
   const rangeMinutes = filtered.reduce((sum, r) => sum + r.minutes, 0);
   const datedRecords = useMemo(() => {
@@ -179,12 +185,15 @@ export default function HistoryPage({analysis, onTab, calendar, onChange}: {
         <h1 className="page-title">历史记录</h1>
         <div className="sf-tabs sf-history-tabs" aria-label="历史与分析">
           <button type="button" aria-pressed={analysis} onClick={() => onTab(true)}>专注统计</button>
-          <button type="button" aria-pressed={!analysis} onClick={() => onTab(false)}>专注明细</button>
+          <button type="button" aria-pressed={!analysis} onClick={() => {if(analysis)changeRange(period?"selected":"all");onTab(false)}}>专注明细</button>
         </div>
       </div>
 
-      {analysis ? <Analysis calendar={calendar} onChange={onChange}/> : <>
+      {analysis ? <Analysis period={period} onPeriod={setPeriod} calendar={calendar} onChange={onChange}/> : <>
       <div className="sf-history-range">
+        {period&&<button type="button" className="text-sm text-primary" aria-pressed={range==="selected"} onClick={()=>changeRange("selected")}>
+          {period.from}{period.from!==period.to?" 至 "+period.to:""}
+        </button>}
         <div className="sf-tabs" aria-label="记录范围">
           {RANGE_OPTIONS.map((opt) => (
             <button

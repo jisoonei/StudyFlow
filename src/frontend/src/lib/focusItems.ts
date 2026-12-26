@@ -19,7 +19,7 @@ type Slice<T> = {
 function itemName(row:Event, titles:Map<number,string>, legacy:Map<number,string>){
   const title=row.title?.trim();
   if(row.subjectId!=null && legacy.get(row.subjectId)?.trim()) return legacy.get(row.subjectId)!.trim();
-  if(row.taskId!=null) return titles.get(row.taskId)?.trim() || title || "任务专注";
+  if(row.taskId!=null) return title || titles.get(row.taskId)?.trim() || "任务专注";
   if(row.subjectId!=null) return legacy.get(row.subjectId)?.trim() || title || "历史专注";
   return title || row.notes?.trim().match(/^(?:自由专注|背诵|刷题|真题模拟)：(.+)$/s)?.[1]?.trim() || "自由专注";
 }

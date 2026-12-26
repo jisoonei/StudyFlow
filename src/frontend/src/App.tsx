@@ -91,6 +91,18 @@ export default function App() {
     return () => window.removeEventListener("popstate", restore);
   }, []);
 
+  useLayoutEffect(()=>{
+    if(!token||!username||!("serviceWorker" in navigator))return;
+    const url=new URL(location.href);
+    if(url.searchParams.get("view")==="reminders"){
+      url.searchParams.delete("view");
+      history.replaceState(history.state,"",url);
+      setCurrentPage("reminders");
+    }
+    const receive=(e:MessageEvent)=>{if(e.data==="sf-open-reminders")setCurrentPage("reminders")};
+    navigator.serviceWorker.addEventListener("message",receive);
+    return ()=>navigator.serviceWorker.removeEventListener("message",receive);
+  },[token,username]);
   if (isInitializing) {
     return (
       <div className="min-h-screen flex items-center justify-center sf-a1-canvas">

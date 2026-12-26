@@ -9,9 +9,9 @@
 | 编号 | 状态 / 执行者 | 目标与基线 | 范围 / 依赖 | 下一步 |
 |---|---|---|---|---|
 | FLOW-26-CF | GPT Work 已关闭冗余 Worker 预览构建，刷新确认 | 60b2491 → Cloudflare studyflow 设置 | 生产构建原已禁用。保留 Git 连接、Pages、业务分支和现网 | 正式登录页和 API health 通过。旧红叉保留；用本条登记提交检查新触发情况 |
-| FLOW-26-P1 | GPT Work 已整合，待阿里云登录 | #100 → #99 → feature/focus-23@52c658d；[网页 #101](https://github.com/jisoonei/StudyFlow/pull/101) 92c7709 ← main f61acfa | GitHub CI 和 Pages 预览通过，未切生产 | 登录 ECS 核实 ITEM-25，新备份及隔离恢复 → b226 → API 验收 → 合入网页；微信、推送关闭 |
-| FLOW-26-P0 | GPT Work 隔离验收通过，待预览与授权 | [#100 fix/flow-26-p0@77c92b7](https://github.com/jisoonei/StudyFlow/pull/100) → #99 feature/flow-26@9ce2b09 | 事项统计、清空回执与冲突重试。CI 51929638353 四项通过，Pages 成功，额外 Workers 构建失败 | 两个 PR 均为草稿，未合并、未切生产。P1 需先整合 #100 再核对 #99，网页单独提取，微信待真机 |
-| FLOW-26 | GPT Work 隔离验收通过，待预览确认及单独授权，未合并未部署 | feature/focus-23@0aa80c8 → [#99 feature/flow-26@9ce2b09](https://github.com/jisoonei/StudyFlow/pull/99) · CI 51592008639、51926771334 成功 | 双端区间联动，miniapp 日程三方合并，chat 历史 30 条与事项时长追问（无外部模型），push 默认关闭。后端 89、小程序 43、SQLite 升级 7 条、Web 1360/390/320、H5 320、微信编译。离线预览 StudyFlow-FLOW26.html 已验 | 正式仍 ITEM-25。上线先备份迁移 b226 再切服务，按 docs/API_CONTRACT.md 配置可选推送。待 VAPID、微信正式凭据与模板、域名、真机送达验证。回退停 worker、回原服务保留新增表 |
+| FLOW-26-P1 | GPT Work 已发布 API 和 Web | #100 → #99 → feature/focus-23@52c658d，b226；[网页 #101](https://github.com/jisoonei/StudyFlow/pull/101) → main@4b6427d | Pages 正式成功，线上资源 index-C71EluU1.js，回滚式写入验证通过 | 待登录态跨设备实测、微信真机。推送关闭，无外部模型 |
+| FLOW-26-P0 | 已随 P1 上线 | #100 → #99 | 事项统计、清空回执与冲突重试 | 旧 Workers 失败见 FLOW-26-CF |
+| FLOW-26 | Web/API 已随 P1 上线，小程序未发布 | feature/focus-23@0aa80c8 → [#99 feature/flow-26@9ce2b09](https://github.com/jisoonei/StudyFlow/pull/99) · CI 51592008639、51926771334 成功 | 双端区间联动，miniapp 日程三方合并，chat 历史 30 条与事项时长追问（无外部模型），push 默认关闭。后端 89、小程序 43、SQLite 升级 7 条、Web 1360/390/320、H5 320、微信编译。离线预览 StudyFlow-FLOW26.html 已验 | 待 VAPID、微信正式凭据与模板、域名、真机送达验证。回退停 worker、回原服务保留新增表 |
 | ITEM-25 | GPT Work 已获授权并发布 ECS 与网页，微信未正式发布 | [#97 0aa80c8](https://github.com/jisoonei/StudyFlow/pull/97) [#98 main f61acfa](https://github.com/jisoonei/StudyFlow/pull/98) · CI 51586983505 | 香港 ECS 16 表事务备份及 SHA256 已验，b22300000001 → b22500000001 新增 subjects.archived，行数/时长/触发器一致。sf-item25:bf15575 五文件摘要匹配，原 DB 未重建。应用事务双待办 75 分钟、重试、归档和回滚通过。HTTPS、401、CORS 通过。正式域名 index-v7rHBIYD.js 事项标记通过 | 回退先还原 #98，按 /home/studyflow/release-item25-bf15575/previous 恢复旧 compose sf-item23:c1225a0，仅重建 backend 并 reload nginx，保留新增列和原卷；同目录 pre.sql.gz。小程序 39 项、H5 320、微信编译通过，待正式 AppID、域名校验、真机及发布 |
 | FOCUS-24 | GPT Work 网页已部署，小程序待正式配置和真机 | [#94 76d7a6f](https://github.com/jisoonei/StudyFlow/pull/94)、[#95 1af32eb](https://github.com/jisoonei/StudyFlow/pull/95)、[#96 d3e4802](https://github.com/jisoonei/StudyFlow/pull/96) | 首页去重、事项名、书桌、统计起点同步与微信发布检查 | 微信游客包 FOCUS24 已生成，提醒和倒数日仍为小程序本机数据 |
 | ITEM-24 | GPT Work 网页已上线，小程序待正式上传 | [#92 a08362b](https://github.com/jisoonei/StudyFlow/pull/92)、[#93 90c75cc](https://github.com/jisoonei/StudyFlow/pull/93) | 双端统计按同名合并、色号按名称固定、原始明细保留 | 无 API 或数据变更 |
@@ -163,6 +163,12 @@
 - 实时仓库/部署证据优先于过期记录；批准的需求与规范决定目标，实际代码不自动推翻需求。GPT 记忆仅辅助，不替代核验。
 
 ## 最近记录
+
+### 2026-12-26 · FLOW-26-P1 正式发布
+
+- 香港 ECS /home/studyflow/release-flow26-52c658d 留存 pre.sql.gz、backup.sha256、previous.yml。断网副本首次因本机身份检查中止，临时库限定 127.0.0.1 后通过，副本已清理。生产 b22500000001 → b22600000001，仅增 chat_archives、push_targets、push_receipts。16 旧表行数、每日合计、3 触发器及索引通过。
+- 仅换 backend 为 sf-flow26:52c658d，Nginx reload，DB 实例未变。health 200、chat/history 与 push/config 未登录 401 后合入 #101。随后 tasks、organizer 401，CORS 正确，应用写入与对话隔离、清空回执事务回滚通过。Pages 成功，桌面/手机 UA 取到同版脚本，桌面登录页 1363px 无溢出。未做正式账号跨设备和微信真机验收，未启用推送。
+- 如需回退，网页恢复 f61acfa，核对配置漂移后按 previous.yml 切回 sf-item25:bf15575，仅重建 backend 并重载 Nginx，保留新增表和数据卷。
 
 ### 2026-12-26 · FLOW-26-P1 整合完成，待控制台登录
 
